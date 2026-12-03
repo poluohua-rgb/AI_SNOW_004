@@ -4,13 +4,13 @@
  *
  * 全部原创程序绘制，配色分区对照 t00.00（背面）、t13.00 / t58.50（正面）、t66.50（侧后）：
  *   衣身   宝蓝 #0F86CC 羽绒横格，缝处 #0B6EAA，背后棕色交叉背带 + 腰带 + 米黄补丁，
- *          正面一条斜挎带下到右胯，胸前金属扣；腰带前挂一大一小两只皮包（几何）。
+ *          正面一条斜挎带（一排子弹环）下到右胯、右肩一条竖背带，胸前金属扣；腰带前挂一大一小两只皮包（几何）。
  *   袖子   同色横格，肩外侧米白交叉编织 #EFE6D2。
  *   兜帽   同色，顶缝 + 帽檐一圈压线。
  *   毛边   #E9E0E5 绒毛笔触。
- *   脸     皮肤 #F3D9C8，浓八字眉与上翘大胡子 #3B2A22，霜白络腮胡，眯眼。
+ *   脸     皮肤 #F3D9C8，浓八字眉与上翘大胡子 #3B2A22，霜白络腮胡，闭着的笑眯眼。
  *   皮件   #8A5435（暗 #6E4128）粒面、压线、铜扣。
- *   手套   #3A3A40 针织；靴 #493D37 皮面与系带；绑腿暗棕。
+ *   手套   #6A5B51 暖灰褐针织；靴 #493D37 皮面与系带；绑腿暗棕。
  * helper1 加黄色领巾 #F2C230（画在 EXTRA）和左胸原创小徽章。
  * helper2 是青色光面短棉袄 #14AED3：无绗缝，拉链、插袋、下摆罗纹、浅褶明暗；额前白头带画在 EXTRA。
  */
@@ -195,10 +195,29 @@ function paintCoat(ctx, rng, variant) {
     });
     rivet(ctx, x, y);
   }
-  // 正面一条斜挎带：左肩（+X，u≈0.17）斜下到右胯（−X），胸口一个扣（t13.00 / t58.50）。
+  // 正面一条斜挎带：左肩（+X，u≈0.17）斜下到右胯（−X），胸口一个扣，肩下一排子弹环（t13.00 / t58.50）。
+  // 右肩（−X）一条背带几乎竖直落到腰带，和背面的那条接上。
   wrapX(ctx, R, () => {
+    strap(ctx, [[bodyX(-0.13), R.y - 10], [bodyX(-0.12), bodyY(0.56)], [bodyX(-0.1), beltY]], { ...leatherOpts, width: strapW - 6 });
     strap(ctx, [[bodyX(0.19), R.y - 10], [bodyX(0.12), bodyY(0.6)], [bodyX(0.0), bodyY(0.52)], [bodyX(-0.13), beltY]], { ...leatherOpts, width: strapW - 2 });
     buckle(ctx, bodyX(0.075), bodyY(0.565), 26, 30);
+    // 子弹环：斜带上 5 个浅灰小方环，环下压一道阴影。
+    for (let i = 0; i < 5; i += 1) {
+      const t = 0.12 + i * 0.13;
+      const x = bodyX(0.19 + (0.12 - 0.19) * t * 1.6);
+      const y = R.y - 10 + (bodyY(0.6) - R.y + 10) * t * 1.6;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(0.35);
+      ctx.fillStyle = 'rgba(30,15,5,0.45)';
+      ctx.fillRect(-7, -10, 14, 22);
+      ctx.fillStyle = '#A8AFB8';
+      roundRect(ctx, -6, -12, 12, 20, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(-4, -10, 3, 14);
+      ctx.restore();
+    }
   });
   // 腰带一圈。
   wrapX(ctx, R, () => {
@@ -538,34 +557,32 @@ function paintFace(ctx, rng) {
     softBlob(ctx, X(0.5), Y(0.52), 26, 22, 'rgba(250,200,180,0.9)');
     softBlob(ctx, X(0.48), Y(0.55), 9, 7, 'rgba(255,255,255,0.85)');
 
-    // 眯眼：上眼皮一道粗弧，下面一点深色眼珠和高光。
+    // 笑眯眼：一道向上拱的粗弧（闭着），外眼角一撇睫毛，弧下一点眼窝阴影（t13.00 / t58.50）。
     for (const s of [-1, 1]) {
       const ex = X(0.5 + s * 0.15);
       const ey = Y(0.6);
       ctx.save();
-      ctx.fillStyle = '#2A1C16';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey + 2, 17, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(ex - s * 5, ey - 2, 3.4, 0, Math.PI * 2);
-      ctx.fill();
+      softBlob(ctx, ex, ey + 8, 30, 12, 'rgba(170,100,90,0.35)');
       ctx.strokeStyle = '#2A1C16';
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(ex - 26, ey + 2);
-      ctx.quadraticCurveTo(ex, ey - 14, ex + 26, ey + 2);
+      ctx.moveTo(ex - 24, ey + 6);
+      ctx.quadraticCurveTo(ex, ey - 12, ex + 24, ey + 6);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ex + s * 22, ey + 4);
+      ctx.lineTo(ex + s * 32, ey + 10);
       ctx.stroke();
       // 眼角笑纹。
       ctx.lineWidth = 2;
       ctx.strokeStyle = 'rgba(120,70,60,0.5)';
       ctx.beginPath();
-      ctx.moveTo(ex + s * 30, ey + 4);
-      ctx.lineTo(ex + s * 40, ey + 12);
-      ctx.moveTo(ex + s * 30, ey - 2);
-      ctx.lineTo(ex + s * 42, ey - 4);
+      ctx.moveTo(ex + s * 32, ey + 14);
+      ctx.lineTo(ex + s * 42, ey + 20);
+      ctx.moveTo(ex + s * 32, ey - 2);
+      ctx.lineTo(ex + s * 44, ey - 4);
       ctx.stroke();
       ctx.restore();
     }
@@ -577,7 +594,7 @@ function paintFace(ctx, rng) {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = HEX.brow;
-      ctx.lineWidth = 26;
+      ctx.lineWidth = 32;
       ctx.beginPath();
       ctx.moveTo(inner[0], inner[1]);
       ctx.quadraticCurveTo((inner[0] + outer[0]) / 2, inner[1] - 10, outer[0], outer[1]);

@@ -5,8 +5,8 @@
  *   height = 1.00，handAnchor / backAnchor 对齐 units.BODY.stout。
  *   setTool('none' | 'scythe3' | 'mower4')，setGlow(0..1)，update(anim, t) 纯函数式写姿态。
  *
- * 比例表：约 0.78 × 0.95 × 0.46（含外张的袖子）。矮壮宽肩蓝袄：贴肩圆顶兜帽顶约 0.95，白毛脸圈连着霜白大胡子，
- * 大腿中段的白毛下摆（下面露出绑腿和皮靴），正面斜挎带 + 腰前一大一小棕皮包，背后 X 形背带 + 米色补丁（贴图），棕色绑腿和皮靴，深灰大手套。
+ * 比例表：约 0.78 × 0.95 × 0.46（含外张的袖子）。矮壮宽肩蓝袄：贴肩圆顶兜帽顶约 0.95，白毛脸圈连着垂到腰包的霜白大胡子，
+ * 大腿中段的白毛下摆（下面露出绑腿和皮靴），正面斜挎带（子弹环）+ 一条竖背带 + 腰前一大一小棕皮包，背后 X 形背带 + 米色补丁（贴图），棕色绑腿和皮靴，深灰大手套。
  * helper1 同体型，多一条黄色针织领巾、肩上一枚原创徽记，没有脚环。
  * helper2（柜台收银）是缩到 slim 身高 0.85 的修身版：胯下短款青色光面棉袄（青罗纹袖口）、额前宽白针织头带、灰裤、深棕手套，
  * 没有毛下摆、背带和腰包（t61.00）。
@@ -56,19 +56,20 @@ function torsoGeometry(variant) {
   // 白毛脸圈：上沿压到帽檐，下沿接胡子。
   // helper2 没有毛脸圈：额前一道宽白针织头带绕着兜帽一圈，前低后高（t61.00）。
   if (slim) head.push(toRegion(place(torus(0.134, 0.024, 6, 20), { pos: [0, 0.826, 0.012], rot: [Math.PI / 2 - 0.55, 0, 0], scale: [1.0, 1.05, 1.7] }), REGION.EXTRA));
-  else head.push(toRegion(place(torus(0.104, 0.05, 6, 16), { pos: [0, 0.826, 0.14], rot: [-0.14, 0, 0], scale: [1.08, 1.16, 0.8] }), REGION.FUR));
+  else head.push(toRegion(place(torus(0.112, 0.04, 6, 16), { pos: [0, 0.83, 0.14], rot: [-0.14, 0, 0], scale: [1.1, 1.2, 0.8] }), REGION.FUR));
 
   // 霜白大胡子盖住上胸：贴图用脸下半部的络腮胡（v 0..0.4）。
   const beard = mapUV(sphere(0.115, 12, 8, { thetaStart: 0.35, thetaLength: Math.PI - 0.35 }), (x, y) => [
     0.5 + x / 0.26,
     Math.max(0, Math.min(0.4, ((y + 0.115) / 0.23) * 0.4)),
   ]);
-  if (!slim) head.push(toRegion(place(beard, { pos: [0, 0.71, 0.13], scale: [1.02, 1.05, 0.62] }), REGION.FACE));
+  // 原片 t13.00 / t58.50 胡子是一大片，从下巴垂到腰包上沿，下端收尖。
+  if (!slim) head.push(toRegion(place(beard, { pos: [0, 0.637, 0.14], scale: [1.06, 1.72, 0.64] }), REGION.FACE));
   for (const g of head) parts.push(place(g, { pos: [0, -HEAD_DROP, 0] }));
 
   // 腰带前一大一小两只皮包：大的在右胯（−X），小的在左前。helper2 没有。
-  if (variant !== 'helper2') parts.push(toRegion(place(box(0.13, 0.11, 0.055, 0.022, 2), { pos: [-0.07, 0.385, 0.19], rot: [0.08, -0.3, 0.04] }), REGION.LEATHER));
-  if (variant !== 'helper2') parts.push(toRegion(place(box(0.08, 0.08, 0.045, 0.018, 2), { pos: [0.085, 0.395, 0.18], rot: [0.06, 0.42, -0.04] }), REGION.LEATHER));
+  if (variant !== 'helper2') parts.push(toRegion(place(box(0.18, 0.13, 0.07, 0.026, 2), { pos: [-0.035, 0.39, 0.2], rot: [0.1, -0.18, 0.04] }), REGION.LEATHER));
+  if (variant !== 'helper2') parts.push(toRegion(place(box(0.08, 0.08, 0.045, 0.018, 2), { pos: [0.1, 0.395, 0.18], rot: [0.06, 0.48, -0.04] }), REGION.LEATHER));
 
   if (variant === 'helper1') {
     parts.push(toRegion(place(torus(0.16, 0.04, 5, 18), { pos: [0, 0.655, 0.006], rot: [Math.PI / 2 - 0.12, 0, 0], scale: [1, 0.9, 1] }), REGION.EXTRA));
