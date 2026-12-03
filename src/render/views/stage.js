@@ -204,6 +204,13 @@ function itemPose(world, item, byId) {
   return { p: [p[0], p[1], p[2]], rot: item.rotY ?? 0 };
 }
 
+/** 付完的雇佣垫和扩展垫离场。工具垫留下，数字换成下一级价格。 */
+export function padShown(pad) {
+  if (!pad || pad.state === 'hidden') return false;
+  if (pad.state === 'done' && pad.icon !== 'tool') return false;
+  return true;
+}
+
 function makePad(pad) {
   const tex = createDynamicTexture(`pad-${pad.id}`, 256, 256);
   const material = new THREE.MeshBasicMaterial({
@@ -396,7 +403,7 @@ export function createStage(scene, layout) {
   function syncMarkers(world) {
     for (const view of pads) {
       const pad = (world.pads ?? []).find((item) => item.id === view.pad.id) ?? view.pad;
-      const hidden = pad.state === 'hidden';
+      const hidden = !padShown(pad);
       view.mesh.visible = !hidden;
       if (hidden) continue;
       let scale = 1;

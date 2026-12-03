@@ -8,6 +8,7 @@ import heroTrack from '../../src/timeline/data/hero-track.json' with { type: 'js
 import { replayTracks } from '../../src/timeline/loaders.js';
 import script from '../../src/timeline/script.js';
 import { createWorld } from '../../src/sim/world.js';
+import { padShown } from '../../src/render/views/stage.js';
 
 test('the timeline follows checkpoints, customers, and layout ids', () => {
   assert.equal(script.options.padQuirk, false);
@@ -59,4 +60,16 @@ test('padQuirk switches the expand pad between the filmed label and the remainde
   const normal = plain.pads.find((pad) => pad.icon === 'expand');
   assert.equal(normal.paid, 75);
   assert.equal(normal.display, 25);
+  assert.notEqual(normal.display, 0);
+  for (const pad of plain.pads) {
+    if (pad.icon === 'hire') {
+      assert.equal(pad.state, 'done');
+      assert.equal(pad.display, 0);
+      assert.equal(padShown(pad), false);
+    }
+  }
+  assert.equal(padShown(normal), true);
+  const tool = plain.pads.find((pad) => pad.icon === 'tool');
+  assert.equal(tool.display, 30);
+  assert.equal(padShown(tool), true);
 });
