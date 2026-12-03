@@ -1,6 +1,5 @@
 /**
- * 66.4–70s 扩建垫付款。钞票从主角柱顶走倒 U 落入垫心。
- * 垫心按原片改到脚点的画面右侧，主角留在轨迹上。
+ * 扩建垫上正在飞的钞票。主角留在轨迹上，拱按原片中线相对垫心来摆。
  */
 
 export function expandPad(world) {
@@ -18,4 +17,3 @@ export function archActive(world) {
   if (!pad || world.t < 60 || world.t > 71) return false;
   return (world.items ?? []).some((item) => billAimsAtExpand(item, pad));
 }
-

@@ -10,8 +10,10 @@ import { backgroundState } from '../../endcard/background.js';
 import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
-import { archSample } from '../vfx/arch.js';
-import { archActive, billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
+import { projectWorld } from '../../config/camera.js';
+import { sampleCameraTarget } from '../../timeline/loaders.js';
+import { archScreenOffset, unprojectScreen } from '../vfx/arch.js';
+import { billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
 import {
   createArrow,
   createChicken,
@@ -33,6 +35,19 @@ import { facingView, toolView } from './actorView.js';
 import { chickenView, cowView } from './animalView.js';
 
 const ITEM_CAP = 1536;
+
+/** 原片箭头中心相对 layout 投影点的世界偏移 [dx, dz]，按出场帧解出。 */
+const ARROW_NUDGE = Object.freeze({
+  fieldEntrance: [0.188, 0.164],
+  feed1: [-0.240, 0.314],
+  sell1: [-0.282, 0.653],
+  cash1: [0.292, 0.271],
+  hire1: [0.431, -0.072],
+});
+/** 扣掉镜头运动后，中心上下只剩大约 5 px。 */
+const ARROW_BOB_PX = 5;
+/** t=0 正面朝镜头。绕竖轴 1 秒一圈，和开场 0.5 秒转到背面一致。 */
+const ARROW_FACE = -Math.PI / 4;
 
 function eventTime(world, name) {
   const log = world.bus?.log;
@@ -110,7 +125,7 @@ function applyLocks(world, byId, layout) {
   const reveal = new Set(layout?.expansion?.reveal ?? []);
   const showT = expansionShowT(world);
   const showExp = showT != null && world.t + 1e-9 >= showT;
-  const sinkStart = showT == null ? null : showT - 0.06;
+  const sinkStart = showT;
   for (const obj of Object.values(byId)) {
     rememberBase(obj);
     const fenceId = obj.userData?.fenceId
@@ -126,9 +141,9 @@ function applyLocks(world, byId, layout) {
         obj.position.y = obj.userData.baseY;
         continue;
       }
-      const u = clamp((world.t - sinkStart) / 0.16, 0, 1);
+      const u = clamp((world.t - sinkStart) / 0.12, 0, 1);
       obj.visible = u < 0.98;
-      obj.position.y = obj.userData.baseY - 1.15 * (u ** 0.7);
+      obj.position.y = obj.userData.baseY - 1.25 * (u ** 1.15);
       continue;
     }
     const locked = Boolean(world.locked?.has(id));
@@ -145,28 +160,6 @@ function applyLocks(world, byId, layout) {
       obj.position.y = obj.userData.baseY;
     }
   }
-}
-
-function archShiftOf(world) {
-  if (!archActive(world)) return null;
-  const pad = expandPad(world);
-  const hero = world.actor?.('hero');
-  if (!pad || !hero) return null;
-  // 垫已经在轨迹脚点的画面右侧，付款时不再把主角从轨迹上挪开。
-  const stand = [hero.pos[0], hero.pos[1]];
-  return {
-    pad,
-    stand,
-    dx: 0,
-    dz: 0,
-  };
-}
-
-function cashColumnTop(world) {
-  const hero = world.actor?.('hero');
-  const stack = hero ? world.stack?.(hero.stacks?.cash) : null;
-  if (!stack?.items?.length) return 1.5;
-  return stackSlotPos(world, stack, stack.items.length - 1)[1];
 }
 
 function makeRig(actor) {
@@ -228,13 +221,6 @@ function itemPose(world, item, byId) {
       if (stack.anchor?.kind === 'actor') {
         const actor = world.actor(stack.anchor.actorId);
         rot = actor?.facing ?? rot;
-        if (actor?.id === 'hero') {
-          const shift = archShiftOf(world);
-          if (shift) {
-            p[0] += shift.dx;
-            p[2] += shift.dz;
-          }
-        }
         const lag = stack.sway?.lag?.[item.slot ?? 0] ?? 0;
         const vx = actor?.vel?.[0] ?? 0;
         const vz = actor?.vel?.[1] ?? 0;
@@ -404,11 +390,9 @@ export function createStage(scene, layout) {
       live.add(actor.id);
       const rig = ensureRig(actor);
       rig.root.visible = true;
-      const shift = actor.id === 'hero' ? archShiftOf(world) : null;
-      let px = shift ? shift.stand[0] : actor.pos[0];
-      let pz = shift ? shift.stand[1] : actor.pos[1];
-      let face = facingView(world, actor);
-      if (shift) face = Math.atan2(shift.pad.pos[0] - px, shift.pad.pos[1] - pz);
+      const px = actor.pos[0];
+      const pz = actor.pos[1];
+      const face = facingView(world, actor);
       rig.root.position.set(px, 0, pz);
       rig.root.rotation.set(0, face, 0);
       const shown = toolView(world, actor);
@@ -445,6 +429,8 @@ export function createStage(scene, layout) {
 
   function syncItems(world) {
     const counts = { bale: 0, milk: 0, cash: 0 };
+    const pad = expandPad(world);
+    const cam = world.tracks?.camera ? sampleCameraTarget(world.tracks.camera, world.t) : null;
     for (const item of world.items ?? []) {
       if (!item || item.state === 'consumed') continue;
       const view = items.views[item.type] ?? items.views.bale;
@@ -452,25 +438,25 @@ export function createStage(scene, layout) {
       if (n >= ITEM_CAP) continue;
       let { p, rot, rotX } = itemPose(world, item, env.byId);
       let pitch = rotX ?? 0;
+      let roll = 0;
       let lift = rotX ? view.height * 0.15 : view.height / 2;
-      const shift = archShiftOf(world);
-      if (shift && item.state === 'stacked' && item.type === 'cash' && p[1] > 4.15) continue;
-      if (shift && billAimsAtExpand(item, shift.pad)) {
+      if (cam && billAimsAtExpand(item, pad)) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
-        const launchY = Math.min(item.flight.p0?.[1] ?? 4.15, 4.15);
-        const sample = archSample(
-          [shift.stand[0], launchY, shift.stand[1]],
-          [shift.pad.pos[0], 0.3, shift.pad.pos[1]],
-          0.4,
-          u,
-        );
-        p = sample.pos;
+        const padPx = projectWorld([pad.pos[0], 0.15, pad.pos[1]], cam);
+        const [dx, dy] = archScreenOffset(u);
+        const [dx2, dy2] = archScreenOffset(Math.min(1, u + 0.05));
+        p = unprojectScreen(padPx[0] + dx, padPx[1] + dy, 1.2, cam);
         rot = -Math.PI / 4;
-        pitch = clamp(sample.pitch, -0.8, 0.5) * 0.45;
+        pitch = clamp(Math.atan2(dy2 - dy, dx2 - dx) * -0.15, -0.4, 0.4);
+        roll = 0;
         lift = 0;
+      } else if (item.state === 'flying' && item.flight) {
+        const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
+        pitch = u * Math.PI;
+        rot = (item.rotY ?? 0) + u * Math.PI * 0.75;
       }
       items.dummy.position.set(p[0], p[1] + lift, p[2]);
-      items.dummy.rotation.set(pitch, rot, 0);
+      items.dummy.rotation.set(pitch, rot, roll);
       items.dummy.scale.set(1, 1, 1);
       items.dummy.updateMatrix();
       view.mesh.setMatrixAt(n, items.dummy.matrix);
@@ -527,12 +513,17 @@ export function createStage(scene, layout) {
         shape: view.zone.shape,
       }), null);
     }
-    const target = targetOf(layout, world.flags?.guide);
+    const guideId = world.flags?.guide;
+    const target = targetOf(layout, guideId);
     arrow.visible = Boolean(target);
     if (target) {
-      const bob = Math.sin((world.t / PROP.arrow.bobPeriod) * Math.PI * 2) * (PROP.arrow.bobPx / PX_PER_UNIT_Y);
-      arrow.position.set(target[0], (PROP.arrow.hover ?? 0.9) + bob, target[1]);
-      arrow.rotation.y = (world.t / PROP.arrow.spinPeriod) * Math.PI * 2;
+      const nudge = ARROW_NUDGE[guideId] ?? [0, 0];
+      const bob = Math.sin((world.t / PROP.arrow.bobPeriod) * Math.PI * 2) * (ARROW_BOB_PX / PX_PER_UNIT_Y);
+      arrow.position.set(target[0] + nudge[0], (PROP.arrow.hover ?? 0.9) + bob, target[1] + nudge[1]);
+      arrow.rotation.order = 'YXZ';
+      arrow.rotation.y = ARROW_FACE + world.t * Math.PI * 2;
+      arrow.rotation.x = 0;
+      arrow.rotation.z = 0;
     }
   }
 

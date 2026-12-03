@@ -18,7 +18,7 @@ import { line, tint, tone } from './paint.js';
 
 const SPEC = {
   scythe3: { blade: HEX.scytheBlade, edge: HEX.scytheEdge, pole: HEX.scythePole, hub: HEX.scytheHub, root: 0.4, sweep: 0.5 },
-  mower4: { blade: HEX.mowerBlade, edge: HEX.mowerEdge, pole: HEX.mowerPole, hub: HEX.mowerHub, root: 0.55, sweep: 0.45 },
+  mower4: { blade: HEX.mowerBlade, edge: HEX.mowerEdge, pole: HEX.mowerPole, hub: HEX.mowerHub, root: 0.62, sweep: 0.68 },
 };
 
 function spec(kind) {

@@ -27,6 +27,7 @@ test('PROP keeps the old keys and the measured sizes', () => {
   assert.equal(PROP.wheatTuft.height, 0.93);
   assert.equal(PROP.tree.height, 1.95);
   assert.equal(PROP.mower.diameter, 1.25);
+  // 原片 f1440→f1442：同一把刀约转 58°，两帧 1/15 秒，合 2.4 转/秒。
   assert.equal(PROP.mower.rps, 2.4);
   assert.equal(PROP.arrow.spinPeriod, 0.95);
   assert.ok(Array.isArray(PROP.pallet.size));

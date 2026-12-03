@@ -4,14 +4,13 @@
  * 触发只看模拟事件（wheat:cut、vfx:pillar、expansion:unlock、tool:upgrade），不写死秒数。
  *
  * - 割麦碎屑：#F8D424 / #FFE566 扁片，每丛 8–12 片，约 0.32 s
- * - 4 刃刀光：#9B6BFF + #B8F2FF + #FFE055，同心弧加色，跟着刀盘转
- * - 出生光柱：软体积柱（不是细白激光棒），0.12 s 胀起，0.40 s 内上升消散
- * - 冰晶光幕 + 贴地雪雾：沿 layout.expansion.curtain，约 0.55 s
+ * - 4 刃刀光：满圆紫环 + 青弧，半径贴着刀盘，跟着刀盘转
+ * - 出生光柱：白芯青边的粗光柱，约 0.08 s 亮起，0.85 s 内消散
+ * - 冰晶：沿 yardSE 的细冰柱 + 贴地雪雾，约 0.5 s
  */
 
 import * as THREE from 'three';
 import { HEX } from '../../config/palette.js';
-import { PROP } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { rng } from '../../core/rng.js';
@@ -20,8 +19,8 @@ import { toolView } from '../views/actorView.js';
 
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
-const PILLAR_LIFE = 0.4;
-const CURTAIN_LIFE = 0.7;
+const PILLAR_LIFE = 0.85;
+const CURTAIN_LIFE = 0.5;
 const FACE_YAW = -Math.PI / 4;
 
 const COL_VERT = /* glsl */ `
@@ -38,11 +37,13 @@ const COL_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float x = abs(vUv.x - 0.5) * 2.0;
-    float radial = exp(-x * x * 1.15);
-    float vertical = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+    float radial = exp(-x * x * 2.4);
+    float vertical = smoothstep(0.0, 0.04, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+    float core = exp(-x * x * 14.0);
+    vec3 col = mix(uColor, vec3(1.0), core * 0.65);
     float alpha = radial * vertical * uOpacity;
-    if (alpha < 0.015) discard;
-    gl_FragColor = vec4(uColor, alpha);
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -64,12 +65,13 @@ const CRYSTAL_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float x = abs(vUv.x - 0.5) * 2.0;
-    float soft = exp(-x * x * 1.4);
-    float hang = smoothstep(0.0, 0.05, vUv.y) * smoothstep(1.0, 0.22, vUv.y);
-    float spark = 0.72 + 0.28 * sin(vUv.y * 36.0 + vUv.x * 8.0);
-    float alpha = soft * hang * spark * uOpacity;
-    if (alpha < 0.02) discard;
-    gl_FragColor = vec4(uColor, alpha);
+    float taper = smoothstep(1.05, 0.05, x + vUv.y * 0.55);
+    float body = taper * smoothstep(0.0, 0.06, vUv.y);
+    float spark = 0.62 + 0.38 * sin(vUv.y * 48.0);
+    vec3 col = mix(uColor, vec3(1.0), smoothstep(0.55, 0.0, x));
+    float alpha = body * spark * uOpacity;
+    if (alpha < 0.03) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -240,17 +242,13 @@ function makeArc(radius, tube, color, opacity, sweep) {
 function makeTrail() {
   const root = new THREE.Group();
   root.name = 'vfx-mower-trail';
-  const radius = ((PROP.mower?.diameter ?? 1.25) / 2) * 0.72;
-  const layers = [
-    { radius: radius * 0.72, tube: 0.045, color: '#8A5CFF', opacity: 0.72, sweep: Math.PI * 1.45 },
-    { radius: radius * 0.96, tube: 0.03, color: '#9EEBFF', opacity: 0.62, sweep: Math.PI * 1.2 },
-    { radius: radius * 1.14, tube: 0.022, color: '#FFD64D', opacity: 0.45, sweep: Math.PI * 0.95 },
-  ];
-  layers.forEach((layer, i) => {
-    const mesh = makeArc(layer.radius, layer.tube, layer.color, layer.opacity, layer.sweep);
-    mesh.rotation.z = i * 0.9;
-    root.add(mesh);
-  });
+  const radius = 0.5;
+  const ring = makeArc(radius, 0.045, '#C9A6FF', 0.28, Math.PI * 2);
+  const purple = makeArc(radius * 1.02, 0.03, '#7A4DFF', 0.48, Math.PI * 1.15);
+  const cyan = makeArc(radius * 0.88, 0.026, '#B8F4FF', 0.5, Math.PI * 0.95);
+  purple.rotation.z = 0.6;
+  cyan.rotation.z = 2.4;
+  root.add(ring, purple, cyan);
   root.visible = false;
   return root;
 }
@@ -315,9 +313,9 @@ function syncTrails(world, trails) {
 }
 
 const PALETTE = {
-  cyan: { core: '#8CF4FF', halo: '#DFFAFF' },
-  gold: { core: '#FFF3A8', halo: '#FFD84D' },
-  ice: { core: '#8AD8FF', halo: '#F4FBFF' },
+  cyan: { core: '#2ED4FF', halo: '#E7FAFF' },
+  gold: { core: '#E8A018', halo: '#FFE28A' },
+  ice: { core: '#9AD8FF', halo: '#F4FBFF' },
 };
 
 function pillarKind(payload) {
@@ -353,8 +351,9 @@ function makePillarSlot() {
     root.add(g);
     columns.push(g);
   }
-  const boardMat = shaderMat(COL_FRAG, '#8CF4FF', 0.7);
+  const boardMat = shaderMat(COL_FRAG, '#3DDCFF', 0.9);
   boardMat.blending = THREE.NormalBlending;
+  boardMat.depthTest = false;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1), boardMat);
   board.rotation.y = -Math.PI / 4;
   const boardGroup = new THREE.Group();
@@ -362,6 +361,8 @@ function makePillarSlot() {
   root.add(boardGroup);
   columns.push(boardGroup);
   const glowMat = shaderMat(PUFF_FRAG, '#8CF4FF', 0.8);
+  glowMat.blending = THREE.NormalBlending;
+  glowMat.depthTest = false;
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), glowMat);
   glow.rotation.x = -Math.PI / 2;
   glow.position.y = 0.04;
@@ -386,11 +387,11 @@ function placePillar(slot, world, payload) {
     return;
   }
   const random = rng('pillar', world.meta?.seed, `${payload.actorId ?? kind}|${Math.round((payload.t ?? 0) * 60)}`);
-  const height = 2.15 + random() * 0.3;
-  const rise = clamp(age / 0.12, 0, 1);
+  const height = 2.85;
+  const rise = clamp(age / 0.08, 0, 1);
   const riseE = 1 - (1 - rise) * (1 - rise);
-  const fade = age < 0.14 ? 1 : clamp(1 - (age - 0.14) / 0.26, 0, 1);
-  const h = height * (0.35 + 0.65 * riseE);
+  const fade = age < 0.32 ? 1 : clamp(1 - (age - 0.32) / 0.53, 0, 1);
+  const h = height * (0.55 + 0.45 * riseE);
   const colors = PALETTE[kind];
   slot.root.visible = true;
   slot.root.position.set(origin[0], 0, origin[1]);
@@ -398,7 +399,7 @@ function placePillar(slot, world, payload) {
     column.position.y = h * 0.5;
     column.scale.y = h;
   });
-  slot.coreMat.uniforms.uColor.value.set(colors.core);
+  slot.coreMat.uniforms.uColor.value.set(colors.halo);
   slot.coreMat.uniforms.uOpacity.value = 0;
   slot.haloMat.uniforms.uColor.value.set(colors.halo);
   slot.haloMat.uniforms.uOpacity.value = 0;
@@ -406,13 +407,13 @@ function placePillar(slot, world, payload) {
     const boardMat = slot.columns[3].children[0]?.material;
     if (boardMat?.uniforms) {
       boardMat.uniforms.uColor.value.set(colors.core);
-      boardMat.uniforms.uOpacity.value = 0.72 * fade;
+      boardMat.uniforms.uOpacity.value = (kind === 'gold' ? 0.7 : 0.92) * fade;
     }
   }
-  const spread = 0.55 + riseE * 0.45;
+  const spread = 0.7 + riseE * 0.35;
   slot.glow.scale.setScalar(spread);
   slot.glowMat.uniforms.uColor.value.set(colors.core);
-  slot.glowMat.uniforms.uOpacity.value = 0.28 * fade;
+  slot.glowMat.uniforms.uOpacity.value = 0.4 * fade;
   slot.sparks.forEach((spark) => {
     const ang = random() * Math.PI * 2;
     const rad = 0.05 + random() * 0.22 * spread;
@@ -420,7 +421,7 @@ function placePillar(slot, world, payload) {
     spark.mesh.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
     spark.mesh.lookAt(origin[0], y + 2, origin[1] + 4);
     spark.mat.uniforms.uColor.value.set(colors.halo);
-    spark.mat.uniforms.uOpacity.value = fade * (0.35 + random() * 0.4);
+    spark.mat.uniforms.uOpacity.value = fade * (0.75 + random() * 0.45);
   });
 }
 
@@ -455,29 +456,39 @@ function makeCurtain(layout) {
     const a = line[i];
     const b = line[i + 1];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.001;
-    const crystalsN = Math.max(1, Math.round(len / 0.72));
+    const crystalsN = Math.max(1, Math.round(len / 0.18));
+    const toward = [-0.707, 0.707];
     for (let k = 0; k < crystalsN; k += 1) {
       const u = (k + 0.5) / crystalsN;
-      const mat = shaderMat(CRYSTAL_FRAG, k % 2 ? '#C5F4FF' : '#F7FCFF', 0.55);
+      const mat = shaderMat(CRYSTAL_FRAG, k % 3 === 0 ? '#B9E4FF' : '#F7FCFF', 0.95);
       mat.blending = THREE.NormalBlending;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.05), mat);
-      mesh.position.set(a[0] + (b[0] - a[0]) * u, 0.58, a[1] + (b[1] - a[1]) * u);
+      mat.depthTest = false;
+      const h = 0.72 + (k % 4) * 0.16;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.13 + (k % 3) * 0.02, h), mat);
+      const x = a[0] + (b[0] - a[0]) * u + toward[0] * 0.22;
+      const z = a[1] + (b[1] - a[1]) * u + toward[1] * 0.22;
+      mesh.position.set(x, h * 0.45, z);
       mesh.rotation.y = FACE_YAW;
-      mesh.renderOrder = 6;
+      mesh.renderOrder = 8;
       root.add(mesh);
-      crystals.push({ mesh, mat, baseY: 0.58 });
+      crystals.push({ mesh, mat, phase: k * 0.7 + i, h });
     }
-    const puffsN = Math.max(1, Math.round(len / 0.5));
+    const puffsN = Math.max(1, Math.round(len / 0.42));
     for (let k = 0; k < puffsN; k += 1) {
       const u = (k + 0.35) / puffsN;
-      const mat = shaderMat(PUFF_FRAG, '#F7FBFF', 0.45);
+      const mat = shaderMat(PUFF_FRAG, '#F4FAFF', 0.55);
       mat.blending = THREE.NormalBlending;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), mat);
-      mesh.position.set(a[0] + (b[0] - a[0]) * u, 0.28, a[1] + (b[1] - a[1]) * u);
+      mat.depthTest = false;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), mat);
+      mesh.position.set(
+        a[0] + (b[0] - a[0]) * u + toward[0] * 0.22,
+        0.16,
+        a[1] + (b[1] - a[1]) * u + toward[1] * 0.22,
+      );
       mesh.rotation.y = FACE_YAW;
       mesh.renderOrder = 5;
       root.add(mesh);
-      puffs.push({ mesh, mat, phase: k * 0.4 + i, baseY: 0.28 });
+      puffs.push({ mesh, mat, phase: k * 0.5 + i });
     }
   }
   root.visible = false;
@@ -486,28 +497,25 @@ function makeCurtain(layout) {
 
 function syncCurtain(world, curtain) {
   const logged = eventTime(world, Events.EXPANSION_UNLOCK);
-  const t0 = world.mode === 'play' ? logged : (logged == null ? null : Math.max(logged, 70.3));
+  const t0 = world.mode === 'play' ? logged : (logged == null ? null : 70.2);
   const age = t0 == null ? 99 : world.t - t0;
   if (age < 0 || age > CURTAIN_LIFE || (curtain.puffs.length === 0 && curtain.crystals.length === 0)) {
     curtain.root.visible = false;
     return;
   }
-  const rise = clamp(age / 0.16, 0, 1);
-  const riseE = 1 - (1 - rise) * (1 - rise);
-  const fade = age < 0.2 ? 1 : clamp(1 - (age - 0.2) / 0.5, 0, 1);
+  const rise = clamp(age / 0.05, 0, 1);
+  const fade = age < 0.12 ? 1 : clamp(1 - (age - 0.12) / 0.08, 0, 1);
   curtain.root.visible = fade > 0.02;
   for (const crystal of curtain.crystals) {
-    const h = 0.35 + 0.65 * riseE;
-    crystal.mesh.scale.y = h;
-    crystal.mesh.position.y = crystal.baseY * h;
-    crystal.mat.uniforms.uOpacity.value = 0.42 * fade * riseE;
+    const flicker = 0.72 + 0.28 * Math.sin(crystal.phase + age * 22);
+    crystal.mesh.scale.y = rise;
+    crystal.mesh.position.y = crystal.h * 0.5 * rise;
+    crystal.mat.uniforms.uOpacity.value = 0.92 * fade * flicker;
   }
   for (const puff of curtain.puffs) {
-    const bob = 0.9 + 0.1 * Math.sin(puff.phase + age * 5);
-    puff.mesh.position.y = puff.baseY + age * 0.35 * bob;
-    const grow = 0.75 + riseE * 0.55;
-    puff.mesh.scale.set(grow, grow * 0.85, 1);
-    puff.mat.uniforms.uOpacity.value = 0.32 * fade * bob;
+    const bob = 0.85 + 0.15 * Math.sin(puff.phase + age * 6);
+    puff.mesh.scale.set(rise, rise, 1);
+    puff.mat.uniforms.uOpacity.value = 0.5 * fade * bob;
   }
 }
 
