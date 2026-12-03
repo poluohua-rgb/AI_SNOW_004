@@ -1,16 +1,155 @@
 /**
- * OWNER: WP11 — 整文件替换。
- * createAudioEngine({ muted }) 在用户手势之后才能真正 resume AudioContext。
- * 骨架不发声。onEvent(name, payload) 是事件到音效的入口。
+ * OWNER: WP11。实时回放用的引擎。画面锁定的那条音轨在 offline.js，
+ * 这里同一套 ingest，方便 app 接上 bus 之后喇叭里也有声音。
  */
 
-export function createAudioEngine({ muted = false } = {}) {
+import { Events } from '../contracts.js';
+import { LOOP_SECONDS, renderBgmBed } from './bgm.js';
+import { createMix, dbToAmp, mulberry32 } from './mixer.js';
+import { createSfxState, ingest, renderCues } from './sfx.js';
+
+const NAMES = Object.freeze([
+  Events.TOOL_UPGRADE,
+  Events.HIRE,
+  Events.EXPANSION_UNLOCK,
+  'expansion.unlock',
+  Events.WHEAT_CUT,
+  Events.ITEM_LAUNCH,
+  Events.ITEM_LAND,
+  Events.BALE_SPAWN,
+  Events.SALE,
+  Events.PAD_PAY_TICK,
+  Events.PAD_SPAWN,
+  'pad:spawn',
+  Events.PAD_COMPLETE,
+  Events.ZONE_ENTER,
+  Events.ENDCARD_START,
+  'endcard:blurStart',
+  'endcard:logoIn',
+  'endcard:badgesAndCTA',
+  'endcard:swipe1Tap',
+  'endcard:swipe2',
+  'video:end',
+  Events.AUDIO_BGM,
+]);
+
+function freshContext() {
+  const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!Ctx) return null;
+  try {
+    return new Ctx();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {{ muted?: boolean }} [options]
+ */
+export function createAudioEngine(options = {}) {
+  const state = createSfxState();
+  let muted = Boolean(options.muted);
+  /** @type {AudioContext | null} */
+  let ctx = null;
+  /** @type {GainNode | null} */
+  let bedGain = null;
+  let bedStarted = false;
+  let played = 0;
+
+  function context() {
+    if (!ctx) ctx = freshContext();
+    return ctx;
+  }
+
+  function playNewCues() {
+    const audio = context();
+    if (!audio || muted) {
+      played = state.cues.length;
+      return;
+    }
+    const fresh = state.cues.slice(played);
+    played = state.cues.length;
+    if (!fresh.length) return;
+    const origin = fresh[0].t;
+    const mix = createMix(0.7, audio.sampleRate);
+    renderCues(
+      mix,
+      fresh.map((item) => ({ ...item, t: Math.max(0, item.t - origin) })),
+      mulberry32(0xa11),
+    );
+    const buffer = audio.createBuffer(2, mix.n, audio.sampleRate);
+    buffer.copyToChannel(mix.l, 0);
+    buffer.copyToChannel(mix.r, 1);
+    const src = audio.createBufferSource();
+    src.buffer = buffer;
+    src.connect(audio.destination);
+    src.start();
+  }
+
+  function startBed() {
+    const audio = context();
+    if (!audio || bedStarted || muted) return;
+    bedStarted = true;
+    const mix = createMix(LOOP_SECONDS, audio.sampleRate);
+    renderBgmBed(mix, mulberry32(0xb6));
+    const buffer = audio.createBuffer(2, mix.n, audio.sampleRate);
+    buffer.copyToChannel(mix.l, 0);
+    buffer.copyToChannel(mix.r, 1);
+    const src = audio.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    bedGain = audio.createGain();
+    bedGain.gain.value = dbToAmp(-28.6);
+    src.connect(bedGain);
+    bedGain.connect(audio.destination);
+    src.start();
+  }
+
   return {
-    muted,
-    setMuted(value) {
-      this.muted = Boolean(value);
+    get muted() {
+      return muted;
     },
-    unlock() {},
-    onEvent(_name, _payload) {},
+
+    setMuted(value) {
+      muted = Boolean(value);
+      if (bedGain && muted) bedGain.gain.value = 0;
+    },
+
+    unlock() {
+      const audio = context();
+      if (audio && audio.state === 'suspended') audio.resume();
+    },
+
+    /**
+     * @param {string} name
+     * @param {object} [payload]
+     */
+    onEvent(name, payload = {}) {
+      if (name === Events.AUDIO_BGM) {
+        if (muted) return;
+        startBed();
+        const audio = context();
+        if (!audio || !bedGain) return;
+        const from = dbToAmp(payload.fromDb ?? -28.6);
+        const to = dbToAmp(payload.toDb ?? -19.9);
+        const dur = payload.dur ?? 0.8;
+        const now = audio.currentTime;
+        bedGain.gain.cancelScheduledValues(now);
+        bedGain.gain.setValueAtTime(from, now);
+        bedGain.gain.linearRampToValueAtTime(Math.max(to, 1e-4), now + dur);
+        return;
+      }
+      const before = state.cues.length;
+      ingest(state, name, payload);
+      if (state.cues.length !== before) playNewCues();
+    },
+
+    /** app 接上之后，回放过程中的事件会进喇叭。seek 会把整段 log 重放一遍。 */
+    attach(bus) {
+      const offs = NAMES.map((name) => bus.on(name, (payload) => this.onEvent(name, payload)));
+      return () => {
+        for (const off of offs) off();
+      };
+    },
   };
 }

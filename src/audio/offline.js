@@ -1,38 +1,113 @@
 /**
- * OWNER: WP11 — 整文件替换。
- * renderAudioWav() -> Promise<ArrayBuffer>，48 kHz 立体声 16-bit，时长默认 77.78s。
- * 骨架写出静音 WAV，只为把 __replica.renderAudioWav 的返回类型定下来。
- * 不要在截图路径里调用，缓冲大约 15 MB。
+ * OWNER: WP11。离线混音，给并排视频的 replica 音轨。
+ * Node 没有 OfflineAudioContext，样本在 mixer 里算完再写成 16-bit WAV。
+ * 截图路径不要调这个：77.78 s、48 kHz、立体声大约 15 MB。
  */
 
 import { AUDIO_DURATION } from '../config/units.js';
+import { Events } from '../contracts.js';
+import { createWorld } from '../sim/world.js';
+import cameraTrack from '../timeline/data/camera-track.json' with { type: 'json' };
+import heroTrack from '../timeline/data/hero-track.json' with { type: 'json' };
+import { replayTracks } from '../timeline/loaders.js';
+import { applyBgmEnvelope, renderBgmBed } from './bgm.js';
+import { createMix, dbToAmp, mulberry32, peakOf, rmsBetween, scaleMix } from './mixer.js';
+import { createSfxState, ingest, renderCues } from './sfx.js';
 
-function writeString(view, offset, text) {
-  for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+const SAMPLE_RATE = 48000;
+const BED_TARGET_DB = -21;
+
+/** 吉他床身收掉高频，3.5 kHz 以上的起音留给音效。 */
+function lowpassMix(mix, cutoff) {
+  const a = Math.exp((-2 * Math.PI * cutoff) / mix.sampleRate);
+  let l = 0;
+  let r = 0;
+  for (let i = 0; i < mix.n; i += 1) {
+    l = a * l + (1 - a) * mix.l[i];
+    r = a * r + (1 - a) * mix.r[i];
+    mix.l[i] = l;
+    mix.r[i] = r;
+  }
 }
 
 /**
- * @param {{ duration?: number, sampleRate?: number }} [opts]
- * @returns {Promise<ArrayBuffer>}
+ * @param {{ sampleRate: number, n: number, l: Float32Array, r: Float32Array }} mix
  */
-export async function renderAudioWav({ duration = AUDIO_DURATION, sampleRate = 48000 } = {}) {
-  const channels = 2;
-  const samples = Math.max(1, Math.floor(duration * sampleRate));
-  const dataBytes = samples * channels * 2;
-  const buffer = new ArrayBuffer(44 + dataBytes);
+function writeWav(mix) {
+  const n = mix.n;
+  const buffer = new ArrayBuffer(44 + n * 4);
   const view = new DataView(buffer);
-  writeString(view, 0, 'RIFF');
-  view.setUint32(4, 36 + dataBytes, true);
-  writeString(view, 8, 'WAVE');
-  writeString(view, 12, 'fmt ');
+  const writeStr = (offset, text) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + n * 4, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * channels * 2, true);
-  view.setUint16(32, channels * 2, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, mix.sampleRate, true);
+  view.setUint32(28, mix.sampleRate * 4, true);
+  view.setUint16(32, 4, true);
   view.setUint16(34, 16, true);
-  writeString(view, 36, 'data');
-  view.setUint32(40, dataBytes, true);
+  writeStr(36, 'data');
+  view.setUint32(40, n * 4, true);
+  let offset = 44;
+  for (let i = 0; i < n; i += 1) {
+    const l = Math.max(-1, Math.min(1, mix.l[i]));
+    const r = Math.max(-1, Math.min(1, mix.r[i]));
+    view.setInt16(offset, (l * 32767) | 0, true);
+    view.setInt16(offset + 2, (r * 32767) | 0, true);
+    offset += 4;
+  }
   return buffer;
+}
+
+function collect(world) {
+  const fades = [];
+  const state = createSfxState();
+  for (const event of world.bus.log) {
+    if (event.name === Events.AUDIO_BGM) {
+      const payload = event.payload ?? {};
+      fades.push({
+        t0: payload.t0 ?? payload.t ?? 0,
+        dur: payload.dur ?? 0,
+        fromDb: payload.fromDb ?? -28.6,
+        toDb: payload.toDb ?? -19.9,
+        action: payload.action ?? 'fadeIn',
+      });
+      continue;
+    }
+    ingest(state, event.name, event.payload);
+  }
+  fades.sort((a, b) => a.t0 - b.t0);
+  return { fades, cues: state.cues };
+}
+
+/**
+ * @param {{ duration?: number, sampleRate?: number }} [options]
+ * @returns {Promise<ArrayBuffer>}
+ */
+export async function renderAudioWav({ duration = AUDIO_DURATION, sampleRate = SAMPLE_RATE } = {}) {
+  const world = createWorld({
+    mode: 'replay',
+    tracks: replayTracks(cameraTrack, heroTrack),
+  });
+  world.seek(Math.min(duration, world.meta.duration));
+  const { fades, cues } = collect(world);
+
+  const mix = createMix(duration, sampleRate);
+  const rng = mulberry32(0xa11c0);
+  renderBgmBed(mix, rng);
+  lowpassMix(mix, 1500);
+  applyBgmEnvelope(mix, fades);
+
+  const steady = rmsBetween(mix, 4, 12);
+  if (steady > 1e-6) scaleMix(mix, dbToAmp(BED_TARGET_DB) / steady);
+
+  renderCues(mix, cues, mulberry32(0x5f5));
+  const peak = peakOf(mix);
+  if (peak > 0.98) scaleMix(mix, 0.98 / peak);
+  return writeWav(mix);
 }
