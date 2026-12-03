@@ -135,8 +135,8 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   assert.ok(enteringFocus.x + enteringFocus.w > 80, 'the center card is already on screen at 72.50');
   near(backgroundState(2162 / 30).blurPx, 0, 0.001, 'sharp frame before blur');
   assert.equal(backgroundState(73.5).zoom, 1);
-  near(backgroundState(72.1).blurPx, 0.8, 0.05, 'blur onset sigma');
-  near(backgroundState(73.5).blurPx, 17.6, 0.05, 'steady blur sigma');
+  near(backgroundState(72.1).blurPx, 0.6, 0.05, 'blur onset sigma');
+  near(backgroundState(73.5).blurPx, 13.2, 0.05, 'steady blur sigma');
   assert.ok(endcardPose(72.8).logo.burst, 'logo snowflake burst at 72.8');
   assert.ok(endcardPose(73.5).cta.flash, 'button starburst at 73.5');
   const behind = endcardFlakes(74.8).filter((flake) => flake.layer === 'back');

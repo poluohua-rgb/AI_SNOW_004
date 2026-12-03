@@ -22,7 +22,7 @@ export function createBubbles(overlay) {
   const wantTex = createDynamicTexture('bubble-want', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
   const want2Tex = createDynamicTexture('bubble-want-2', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
   const doneTex = createDynamicTexture('bubble-done', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
-  wantTex.redraw((ctx) => paintBubble(ctx, { state: 'want', count: 4 }), null);
+  wantTex.redraw((ctx) => paintBubble(ctx, { state: 'want', count: 1 }), null);
   want2Tex.redraw((ctx) => paintBubble(ctx, { state: 'want', count: 2 }), null);
   doneTex.redraw((ctx) => paintBubble(ctx, { state: 'done' }), null);
   const quads = [];

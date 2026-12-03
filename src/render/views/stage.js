@@ -29,6 +29,7 @@ import { stackSlotPos } from '../../sim/stacks.js';
 import { syncOutline } from '../materials/outline.js';
 import { addOutline } from '../materials/outline.js';
 import { createDynamicTexture } from '../../textures/texCache.js';
+import { footRingTexture } from '../../textures/characters/tools.js';
 import { PAD_DECAL, paintPadFace, paintZoneDecal, zoneDecalSize } from '../../textures/ui/paint.js';
 import { createWorldFx } from '../vfx/worldFx.js';
 import { facingView, toolView } from './actorView.js';
@@ -370,6 +371,9 @@ export function createStage(scene, layout) {
   const rigs = new Map();
   const ring = createFootRing();
   scene.add(ring);
+  const ringDisc = ring.children[0];
+  const ringIdle = ringDisc?.material?.map ?? null;
+  const ringServe = footRingTexture('serve');
   const arrow = createArrow();
   scene.add(arrow);
   const pads = (layout?.pads ?? []).map(makePad);
@@ -449,6 +453,10 @@ export function createStage(scene, layout) {
       if (actor.id === 'hero') {
         ring.visible = true;
         ring.position.set(px, 0.02, pz);
+        if (ringDisc?.material) {
+          const map = actor.serving ? ringServe : ringIdle;
+          if (map && ringDisc.material.map !== map) ringDisc.material.map = map;
+        }
       }
     }
     for (const [id, rig] of rigs) {

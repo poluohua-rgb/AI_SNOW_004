@@ -45,11 +45,10 @@ function digitPath(ctx, ch, w, sw) {
       break;
     }
     case '4':
-      ctx.moveTo(w * 0.58, s * 0.6);
-      ctx.lineTo(s * 0.8, 0.70);
-      ctx.lineTo(w, 0.70);
-      ctx.moveTo(w * 0.67, 0.30);
-      ctx.lineTo(w * 0.67, 1);
+      ctx.moveTo(w * 0.68, 1);
+      ctx.lineTo(w * 0.68, s * 0.35);
+      ctx.lineTo(s * 0.45, 0.64);
+      ctx.lineTo(w - s * 0.15, 0.64);
       break;
     case '5': {
       const r = cx - s * 0.9;

@@ -4,7 +4,7 @@
   "queue1": {
     "station": "counter1",
     "initial": 6,
-    "spacing": 0.6,
+    "spacing": 0.468,
     "walkSpeed": 1.5,
     "exitSpeed": 1.8,
     "orderMilk": 4,

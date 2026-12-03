@@ -203,10 +203,27 @@ export function hubTexture(kind) {
 /** 平面宽 = 脚环外径 / FOOT_RING_FILL。 */
 export const FOOT_RING_FILL = 0.8;
 
-const RING_CORE = '#66E8FF';
-const RING_OUTLINE = 'rgba(26,92,122,0.9)';
+const RING_TONES = {
+  cyan: {
+    core: '#66E8FF',
+    outline: 'rgba(26,92,122,0.9)',
+    halo: 'rgba(110,230,245,0.28)',
+    glow: null,
+    inner: '160,240,250',
+  },
+  serve: {
+    core: '#4CE858',
+    outline: 'rgba(18,92,28,0.9)',
+    halo: 'rgba(90,230,100,0.32)',
+    glow: '#C8FFC4',
+    inner: '170,250,170',
+  },
+};
 
-function footRingPainter(ctx, w, h) {
+function footRingPainter(tone) {
+  const palette = RING_TONES[tone] ?? RING_TONES.cyan;
+  const glow = palette.glow ?? HEX.footRingGlow;
+  return (ctx, w, h) => {
   const cx = w / 2;
   const cy = h / 2;
   const outer = (w / 2) * FOOT_RING_FILL;
@@ -220,22 +237,22 @@ function footRingPainter(ctx, w, h) {
     const a1 = (i + 1) * (Math.PI / 2) - gapHalf;
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(110,230,245,0.28)';
+    ctx.strokeStyle = palette.halo;
     ctx.lineWidth = band * 2.4;
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);
     ctx.stroke();
-    ctx.strokeStyle = RING_OUTLINE;
+    ctx.strokeStyle = palette.outline;
     ctx.lineWidth = band + 7;
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);
     ctx.stroke();
-    ctx.strokeStyle = RING_CORE;
+    ctx.strokeStyle = palette.core;
     ctx.lineWidth = band;
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);
     ctx.stroke();
-    ctx.strokeStyle = HEX.footRingGlow;
+    ctx.strokeStyle = glow;
     ctx.lineWidth = band * 0.62;
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);
@@ -248,17 +265,19 @@ function footRingPainter(ctx, w, h) {
     ctx.restore();
   }
   const inner = ctx.createRadialGradient(cx, cy, 0, cx, cy, outer - band);
-  inner.addColorStop(0, 'rgba(160,240,250,0)');
-  inner.addColorStop(0.75, 'rgba(160,240,250,0.04)');
-  inner.addColorStop(1, 'rgba(160,240,250,0.14)');
+  inner.addColorStop(0, `rgba(${palette.inner},0)`);
+  inner.addColorStop(0.75, `rgba(${palette.inner},0.04)`);
+  inner.addColorStop(1, `rgba(${palette.inner},0.14)`);
   ctx.fillStyle = inner;
   ctx.beginPath();
   ctx.arc(cx, cy, outer - band, 0, Math.PI * 2);
   ctx.fill();
+  };
 }
 
-export function footRingTexture() {
-  const tex = getTexture('char-foot-ring', { w: 256, h: 256, painter: footRingPainter });
+export function footRingTexture(tone = 'cyan') {
+  const key = tone === 'serve' ? 'char-foot-ring-serve' : 'char-foot-ring';
+  const tex = getTexture(key, { w: 256, h: 256, painter: footRingPainter(tone) });
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.anisotropy = 4;

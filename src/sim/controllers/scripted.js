@@ -36,10 +36,10 @@ export function stepActor(world, actor) {
   const slide = windowed(world.tracks.hero, world.t);
   actor.anim.speed = slide.speed;
   actor.facing = trackFacing(world.tracks.hero, world.t, actor.facing);
-  if (slide.speed < WALKING) {
-    const toward = faceCustomer(world, actor);
-    if (toward != null) actor.facing = toward;
-  }
+  const near = nearestCustomer(world, actor);
+  const close = near != null && (slide.speed < WALKING || near.dist < 1.9);
+  actor.serving = close;
+  if (close) actor.facing = readableFacing(near.angle);
   if (actor.anim.mode !== 'harvest') actor.anim.mode = slide.speed >= WALKING ? 'run' : 'idle';
   settleTool(world, actor, slide.speed);
 }
@@ -67,6 +67,10 @@ function applyKeys(world, actor, keys) {
   else if (Array.isArray(sample.face) && sample.face.length >= 2) {
     actor.facing = Math.atan2(sample.face[0], sample.face[1]);
   }
+  const near = nearestCustomer(world, actor);
+  const close = near != null && (sample.mode === 'sell' || speed < WALKING || near.dist < 1.9);
+  actor.serving = close;
+  if (close) actor.facing = readableFacing(near.angle);
   settleTool(world, actor, speed);
 }
 
@@ -87,9 +91,20 @@ function windowed(track, t) {
   return { dx, dz, speed: Math.hypot(dx, dz) / (2 * WINDOW) };
 }
 
-/** 停下并靠近柜台顾客时面朝顾客，否则用最近一段真正在走的方向。 */
-function faceCustomer(world, actor) {
-  let best = null;
+/** 鼻尖朝镜头的方向。服务时脸要能被看见，不能收成纯侧影。 */
+const CAMERA_FACE = -Math.PI / 4;
+const FACE_LIMIT = 50 * Math.PI / 180;
+
+function readableFacing(angle) {
+  let delta = Math.atan2(Math.sin(angle - CAMERA_FACE), Math.cos(angle - CAMERA_FACE));
+  if (delta > FACE_LIMIT) delta = FACE_LIMIT;
+  else if (delta < -FACE_LIMIT) delta = -FACE_LIMIT;
+  return CAMERA_FACE + delta;
+}
+
+/** 柜台前 2.2 单位内的队首顾客。停下，或已经贴到 1.9 以内，就转向他们。 */
+function nearestCustomer(world, actor) {
+  let angle = null;
   let bestD = 2.2;
   for (const record of world.customers ?? []) {
     if (record.state !== 'atCounter') continue;
@@ -100,19 +115,23 @@ function faceCustomer(world, actor) {
     const dist = Math.hypot(dx, dz);
     if (dist < bestD) {
       bestD = dist;
-      best = Math.atan2(dx, dz);
+      angle = Math.atan2(dx, dz);
     }
   }
-  return best;
+  return angle == null ? null : { angle, dist: bestD };
 }
 
-/** 够快就用窗口方向；停下时沿用上一段真正在走的方向。 */
+/** 够快就用窗口方向；停下时沿用上一段真正在走的方向。开场还没有过去可看，就用即将迈出的那一步。 */
 function trackFacing(track, t, fallback) {
   const now = windowed(track, t);
   if (now.speed >= WALKING) return Math.atan2(now.dx, now.dz);
   for (let k = 1; k <= 90; k += 1) {
     const past = windowed(track, t - k / 30);
     if (past.speed >= WALKING) return Math.atan2(past.dx, past.dz);
+  }
+  for (let k = 1; k <= 24; k += 1) {
+    const ahead = windowed(track, t + k / 30);
+    if (ahead.speed >= WALKING) return Math.atan2(ahead.dx, ahead.dz);
   }
   return fallback;
 }

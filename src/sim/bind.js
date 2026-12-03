@@ -16,6 +16,15 @@ function asList(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/** 4×2 麦捆按木板宽度收间距，外缘落在板内。食槽和手里的捆仍用 STACK.bale。 */
+function palletDx(prop, nx) {
+  const baleW = STACK.bale.size[0];
+  const boardW = prop.size?.[0] ?? 0;
+  if (!(boardW > 0) || nx < 2) return baleW;
+  const fitted = (boardW / 2 - baleW / 2) / ((nx - 1) / 2);
+  return Math.min(baleW, Math.max(0.12, fitted));
+}
+
 /** 蓝篮左后方的筐底。柜台局部 +Z 朝顾客，篮心在台面偏前。 */
 function counterMilkPos(station) {
   const length = 1.4;
@@ -232,7 +241,7 @@ export function bind(world) {
         kind: 'grid',
         nx,
         nz,
-        dx: STACK.bale.size[0],
+        dx: palletDx(prop, nx),
         dz: STACK.bale.size[2],
         dy: STACK.bale.dy,
       },

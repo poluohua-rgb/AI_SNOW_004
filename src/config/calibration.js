@@ -21,10 +21,10 @@ export const CALIBRATION = Object.freeze({
   pushInEnd: 72.1,
   cashArcHeight: 0.6,
   /**
-   * 结算页冻结帧。72.10s（f2163）起糊，72.53s 收到高斯 σ=17.6 px（麦田梯度衰减对齐原片），放大 1。
+   * 结算页冻结帧。72.10s（f2163）起糊，72.53s 收到高斯 σ=13.2 px，放大 1。
    * 实际曲线在 endcard/background.js，这里只留稳态 σ 供对照。
    */
-  endcardBlurPx: 17.6,
+  endcardBlurPx: 13.2,
   endcardZoom: 1,
   shadowNormalBias: 0.02,
 });

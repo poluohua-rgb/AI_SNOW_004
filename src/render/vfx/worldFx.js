@@ -7,7 +7,8 @@
  * - 割麦碎屑：#F8D424 弯月碎片，每丛 10–14 片，约 0.45 s
  * - 4 刃刀光：贴刀盘的淡蓝紫环，透明度 0.26，没有实心霓虹带
  * - 出生光柱：十几条窄光丝，两侧 cos² 收到 0，顶底淡出，约 0.85 s
- * - 冰晶：只贴近处围栏（不横穿中庭），低矮雪雾，约 0.5 s
+ * - 冰晶：70.30–70.85 沿二区新围栏、counter2 和 pool2 近缘，竖直闪丝加贴地碎雪。
+ *   不放在 yardSE 上，中庭泥地不冒白烟。峰值在解锁后 0.20 秒（70.50）。
  */
 
 import * as THREE from 'three';
@@ -24,7 +25,7 @@ import { filmedCutsSince } from '../../timeline/wheatTrack.js';
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
 const PILLAR_LIFE = 0.85;
-const CURTAIN_LIFE = 0.5;
+const CURTAIN_LIFE = 0.56;
 const FACE_YAW = -Math.PI / 4;
 
 const COL_VERT = /* glsl */ `
@@ -450,19 +451,21 @@ function activePillars(world) {
   return found;
 }
 
+function pushPoly(segs, poly, close) {
+  if (!poly || poly.length < 2) return;
+  for (let i = 0; i < poly.length - 1; i += 1) segs.push([poly[i], poly[i + 1]]);
+  if (close && poly.length > 2) segs.push([poly[poly.length - 1], poly[0]]);
+}
+
 function curtainSegments(layout) {
   const segs = [];
-  const pushNear = (poly, limit) => {
-    for (let i = 0; i < (poly?.length ?? 0) - 1; i += 1) {
-      const a = poly[i];
-      const b = poly[i + 1];
-      if ((a[1] + b[1]) * 0.5 > limit) continue;
-      segs.push([a, b]);
-    }
-  };
-  const yard = (layout?.fences ?? []).find((fence) => fence.id === 'yardSE');
-  pushNear(yard?.polyline, 99);
-  pushNear(layout?.expansion?.curtain, 2.9);
+  // 新解锁的西南围栏。yardSE 是中庭那道会沉下去的门，冰丝放上去会变成中庭白烟。
+  pushPoly(segs, layout?.expansion?.curtain, false);
+  const fence = (layout?.fences ?? []).find((item) => item.id === 'expSW_pool');
+  pushPoly(segs, fence?.polyline, false);
+  const station = (id) => (layout?.stations ?? []).find((item) => item.id === id);
+  pushPoly(segs, station('counter2')?.polygon, true);
+  pushPoly(segs, station('pool2')?.polygon, true);
   return segs;
 }
 
@@ -475,17 +478,17 @@ function makeCurtain(layout) {
   for (let i = 0; i < segs.length; i += 1) {
     const [a, b] = segs[i];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.001;
-    const crystalsN = Math.max(1, Math.round(len / 0.18));
-    const toward = [0, 0];
+    const crystalsN = Math.max(1, Math.round(len / 0.16));
     for (let k = 0; k < crystalsN; k += 1) {
       const u = (k + 0.5) / crystalsN;
-      const mat = shaderMat(CRYSTAL_FRAG, k % 3 === 0 ? '#B9E4FF' : '#F7FCFF', 0.95);
-      mat.blending = THREE.NormalBlending;
+      const mat = shaderMat(CRYSTAL_FRAG, k % 3 === 0 ? '#EAF7FF' : '#FFFFFF', 0.95);
+      mat.blending = THREE.AdditiveBlending;
       mat.depthTest = false;
-      const h = 0.85 + (k % 4) * 0.18;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.11 + (k % 3) * 0.02, h), mat);
-      const x = a[0] + (b[0] - a[0]) * u + toward[0] * 0.22;
-      const z = a[1] + (b[1] - a[1]) * u + toward[1] * 0.22;
+      const h = 0.42 + (k % 6) * 0.1;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.07 + (k % 3) * 0.015, h), mat);
+      // 往镜头方向挪一点，闪丝立在围栏的雪地一侧，不压进中庭泥地。
+      const x = a[0] + (b[0] - a[0]) * u - 0.1;
+      const z = a[1] + (b[1] - a[1]) * u + 0.1;
       mesh.position.set(x, h * 0.45, z);
       mesh.rotation.y = FACE_YAW;
       mesh.renderOrder = 8;
@@ -495,14 +498,14 @@ function makeCurtain(layout) {
     const puffsN = Math.max(1, Math.round(len / 0.42));
     for (let k = 0; k < puffsN; k += 1) {
       const u = (k + 0.35) / puffsN;
-      const mat = shaderMat(PUFF_FRAG, '#F4FAFF', 0.55);
-      mat.blending = THREE.NormalBlending;
+      const mat = shaderMat(PUFF_FRAG, '#F7FBFF', 0.4);
+      mat.blending = THREE.AdditiveBlending;
       mat.depthTest = false;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.2), mat);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.26), mat);
       mesh.position.set(
-        a[0] + (b[0] - a[0]) * u + toward[0] * 0.16,
-        0.1,
-        a[1] + (b[1] - a[1]) * u + toward[1] * 0.16,
+        a[0] + (b[0] - a[0]) * u - 0.22,
+        0.06,
+        a[1] + (b[1] - a[1]) * u + 0.22,
       );
       mesh.rotation.y = FACE_YAW;
       mesh.renderOrder = 5;
@@ -515,34 +518,36 @@ function makeCurtain(layout) {
 }
 
 function syncCurtain(world, curtain) {
-  const logged = eventTime(world, Events.EXPANSION_UNLOCK);
-  const t0 = world.mode === 'play' ? logged : (logged == null ? null : 70.2);
+  const t0 = eventTime(world, Events.EXPANSION_UNLOCK);
   const age = t0 == null ? 99 : world.t - t0;
   if (age < 0 || age > CURTAIN_LIFE || (curtain.puffs.length === 0 && curtain.crystals.length === 0)) {
     curtain.root.visible = false;
     return;
   }
-  const rise = clamp(age / 0.05, 0, 1);
-  const fade = age < 0.12 ? 1 : clamp(1 - (age - 0.12) / 0.08, 0, 1);
+  // 解锁那一帧（70.30）冰丝已经立起来，0.20 秒（70.50）最亮，70.85 收干净。
+  const rise = clamp(0.75 + age / 0.1, 0, 1);
+  const fade = age < 0.22 ? 1 : clamp(1 - (age - 0.22) / 0.30, 0, 1);
+  const peak = Math.exp(-((age - 0.2) ** 2) / 0.03);
   const cam = world.tracks?.camera ? sampleCameraTarget(world.tracks.camera, world.t) : null;
   const onFence = (mesh) => {
     if (!cam) return true;
     const px = projectWorld([mesh.position.x, mesh.position.y, mesh.position.z], cam);
-    return px[1] > 680 && px[1] < 1120 && px[0] > -10 && px[0] < 700;
+    // 只要画面下半的新边界。中庭泥地在这条线上面，不放白烟。
+    return px[1] > 700 && px[1] < 1240 && px[0] > 40 && px[0] < 720;
   };
   curtain.root.visible = fade > 0.02;
   for (const crystal of curtain.crystals) {
-    const flicker = 0.72 + 0.28 * Math.sin(crystal.phase + age * 22);
+    const flicker = 0.65 + 0.35 * Math.sin(crystal.phase + age * 28);
     crystal.mesh.visible = onFence(crystal.mesh);
     crystal.mesh.scale.y = rise;
     crystal.mesh.position.y = crystal.h * 0.5 * rise;
-    crystal.mat.uniforms.uOpacity.value = 0.95 * fade * flicker;
+    crystal.mat.uniforms.uOpacity.value = (0.55 + 0.45 * peak) * fade * flicker;
   }
   for (const puff of curtain.puffs) {
-    const bob = 0.85 + 0.15 * Math.sin(puff.phase + age * 6);
+    const bob = 0.8 + 0.2 * Math.sin(puff.phase + age * 6);
     puff.mesh.visible = onFence(puff.mesh);
     puff.mesh.scale.set(rise, rise, 1);
-    puff.mat.uniforms.uOpacity.value = 0.62 * fade * bob;
+    puff.mat.uniforms.uOpacity.value = 0.42 * fade * bob * (0.55 + 0.45 * peak);
   }
 }
 

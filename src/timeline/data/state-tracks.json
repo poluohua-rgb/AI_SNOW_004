@@ -9893,7 +9893,7 @@
           "waiting": 6,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
@@ -10060,7 +10060,7 @@
           "waiting": 6,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
@@ -10227,7 +10227,7 @@
           "waiting": 6,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
@@ -10394,7 +10394,7 @@
           "waiting": 6,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
@@ -10561,7 +10561,7 @@
           "waiting": 6,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
