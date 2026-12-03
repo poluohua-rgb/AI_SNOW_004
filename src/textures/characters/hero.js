@@ -85,21 +85,23 @@ function paintCoat(ctx, rng, variant) {
   const strapW = 38;
   const beltY = bodyY(0.42);
   const leatherOpts = { width: strapW, hex: HEX.strap, darkHex: HEX.strapShade };
-  // 背面交叉背带：肩 → 对侧腰。
-  const crossY = bodyY(0.585);
-  strap(ctx, [[bodyX(0.385), R.y - 10], [bodyX(0.5), crossY], [bodyX(0.6), beltY]], leatherOpts);
-  strap(ctx, [[bodyX(0.615), R.y - 10], [bodyX(0.5), crossY], [bodyX(0.4), beltY]], leatherOpts);
-  // 交叉处的皮垫和铆钉。
-  ctx.fillStyle = HEX.strapShade;
-  roundRect(ctx, bodyX(0.5) - 26, crossY - 22, 52, 44, 10);
-  ctx.fill();
-  ctx.fillStyle = HEX.strap;
-  roundRect(ctx, bodyX(0.5) - 22, crossY - 18, 44, 36, 8);
-  ctx.fill();
-  stitch(ctx, [[bodyX(0.5) - 17, crossY - 13], [bodyX(0.5) + 17, crossY - 13], [bodyX(0.5) + 17, crossY + 13], [bodyX(0.5) - 17, crossY + 13], [bodyX(0.5) - 17, crossY - 13]], {
-    color: 'rgba(240,214,170,0.8)', width: 1.4, dash: [4, 3],
-  });
-  rivet(ctx, bodyX(0.5), crossY);
+  // 背面两条背带：从两肩几乎竖直落到腰带，下端略向内收（t00.00 背面）。
+  for (const [top, bottom] of [[0.395, 0.44], [0.605, 0.56]]) {
+    strap(ctx, [[bodyX(top), R.y - 10], [bodyX((top + bottom) / 2), bodyY(0.56)], [bodyX(bottom), beltY]], leatherOpts);
+    // 与腰带相接处的皮扣片和铆钉。
+    const x = bodyX(bottom);
+    const y = beltY - 30;
+    ctx.fillStyle = HEX.strapShade;
+    roundRect(ctx, x - 24, y - 20, 48, 40, 8);
+    ctx.fill();
+    ctx.fillStyle = HEX.strap;
+    roundRect(ctx, x - 20, y - 16, 40, 32, 6);
+    ctx.fill();
+    stitch(ctx, [[x - 15, y - 11], [x + 15, y - 11], [x + 15, y + 11], [x - 15, y + 11], [x - 15, y - 11]], {
+      color: 'rgba(240,214,170,0.8)', width: 1.4, dash: [4, 3],
+    });
+    rivet(ctx, x, y);
+  }
   // 正面一条斜挎带：左肩（+X，u≈0.17）斜下到右胯（−X），胸口一个扣（t13.00 / t58.50）。
   wrapX(ctx, R, () => {
     strap(ctx, [[bodyX(0.19), R.y - 10], [bodyX(0.12), bodyY(0.6)], [bodyX(0.0), bodyY(0.52)], [bodyX(-0.13), beltY]], { ...leatherOpts, width: strapW - 2 });
