@@ -12,7 +12,7 @@
  * 每帧状态：S 立着（长高 ≥ 0.85）、G 正在长、C 没有丛顶且丛身一半以上是泥地（割了、
  * 看得见）、U 其余（被主角、帮手、草捆挡住，或出画）。
  * 时间表：S 之后第一次连续 3 帧 C 算割了；割的那一帧取最后一个 S 和第一个 C 之间
- * 主角或帮手第一次走到 0.75 以内的那帧，没有就取最后一个 S 的下一帧。
+ * 主角或帮手第一次够到的那帧（镰刀 0.75，主角换上四刃刀盘后 1.2），没有就取最后一个 S 的下一帧。
  * 之后第一次 G 或 S 是冒芽，第一次 S 是长成；中间被挡住时按实测的冒芽时长往前推。
  * 开场头两秒内就看到 C 的，cut 记 0；更晚才第一次看到、且已经是 C 的，按再生时长往前找割的那帧。原片没拍到长成的，按实测时长补。
  * 补出来的丛（第三列 0）和从没割过的丛不进表，整段都是长成。
@@ -25,6 +25,7 @@ import { sampleCameraTarget, sampleSeries } from '../src/timeline/loaders.js';
 import cameraTrack from '../src/timeline/data/camera-track.json' with { type: 'json' };
 import heroTrack from '../src/timeline/data/hero-track.json' with { type: 'json' };
 import helperTracks from '../src/timeline/data/helper-tracks.json' with { type: 'json' };
+import stateTracks from '../src/timeline/data/state-tracks.json' with { type: 'json' };
 import { streamFrames, W, H, FPS } from './wheat-lib.mjs';
 import { loadTuftOffsets, TIP_H } from './wheat-tufts.mjs';
 import { ROOT_SHIFT } from './wheat-layout-tufts.mjs';
@@ -34,6 +35,9 @@ const PEAKS = '/tmp/wheat-tip-peaks.json';
 const OUT = 'src/timeline/data/wheat-track.json';
 const OFF = 255;
 const REGROW_TOL = 6;
+/** 镰刀按 0.75 认"走到了"（含主角轨迹误差）；换上四刃刀盘后按刀盘伸出的 1.2（src/sim/wheat.js）。 */
+const REACH = { scythe3: 0.75, mower4: 1.2 };
+const MOWER_FROM = stateTracks.snapshots.find((s) => s.hero.tool === 'mower4')?.t ?? Infinity;
 
 export function isDirt(r, g, b) {
   return r > 80 && r < 215 && g > 0.48 * r && g < 0.72 * r && b > 0.3 * r && b < 0.58 * r;
@@ -138,7 +142,7 @@ function actorPositions(f) {
   const t = f / FPS;
   const out = [];
   const hero = sampleSeries(heroTrack.smoothed ?? heroTrack.pos, heroTrack.fps, t);
-  if (hero) out.push(hero);
+  if (hero) out.push([hero[0], hero[1], t >= MOWER_FROM ? REACH.mower4 : REACH.scythe3]);
   for (const key of ['helper1', 'helper2']) {
     const keys = helperTracks[key] ?? [];
     if (!keys.length || t < keys[0].t || t > keys[keys.length - 1].t) continue;
@@ -147,7 +151,7 @@ function actorPositions(f) {
     const a = keys[k];
     const b = keys[Math.min(k + 1, keys.length - 1)];
     const u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
-    out.push([a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u]);
+    out.push([a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u, REACH.scythe3]);
   }
   return out;
 }
@@ -215,7 +219,7 @@ export function cyclesFromStates(rawStates, x, z, growFrames, regrowFrames = 0, 
       else clusters.push([c, c]);
     }
     const actorNear = (from, to) => {
-      for (let j = from; j <= to; j += 1) if (near(j).some(([ax, az]) => Math.hypot(ax - x, az - z) < 0.75)) return j;
+      for (let j = from; j <= to; j += 1) if (near(j).some(([ax, az, r = REACH.scythe3]) => Math.hypot(ax - x, az - z) < r)) return j;
       return -1;
     };
     let bound = Math.max(0, lastS + 1);
