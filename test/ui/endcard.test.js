@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { CARD, cardBoxes, centerOffset, slot } from '../../src/endcard/carousel.js';
+import { handPosition } from '../../src/endcard/hand.js';
+import { CTA_BOX, DISCLAIMER, LOGO_BOX, endcardPose } from '../../src/endcard/pose.js';
+import { BUBBLE_SIZE, HUD_DIGIT_BOX, HUD_LAYOUT, WATERMARK_SIZE, WATERMARK_SPOTS } from '../../src/textures/ui/paint.js';
+import { BUBBLE_DONE_SCALE } from '../../src/ui/bubbles.js';
+import { FAMILIES } from '../../src/ui/fonts.js';
+import { watermarkAlphas } from '../../src/ui/watermark.js';
+
+function near(actual, expect, tol, label) {
+  assert.ok(Math.abs(actual - expect) <= tol, `${label}: ${actual} vs ${expect}`);
+}
+
+test('HUD, watermark, and bubbles use the measured boxes', () => {
+  assert.deepEqual(HUD_LAYOUT.bounds, { x: 28, y: 68, w: 162, h: 58 });
+  assert.deepEqual(HUD_LAYOUT.capsule, { x: 76, y: 75, w: 112, h: 45 });
+  assert.deepEqual(HUD_LAYOUT.icon, { x: 29, y: 69, w: 76, h: 58 });
+  assert.deepEqual(HUD_DIGIT_BOX, { x: 104, y: 80, w: 82, h: 36 });
+  assert.deepEqual(WATERMARK_SPOTS.left, { x: 44, y: 1152 });
+  assert.deepEqual(WATERMARK_SPOTS.right, { x: 506, y: 1152 });
+  assert.deepEqual(WATERMARK_SPOTS.leftLate, { x: 47, y: 1152 });
+  assert.deepEqual(WATERMARK_SIZE, { w: 174, h: 56 });
+  assert.equal(BUBBLE_SIZE.w, 88);
+  assert.equal(BUBBLE_SIZE.h, 100);
+  assert.equal(BUBBLE_DONE_SCALE, 0.62);
+  const early = watermarkAlphas(2, 'left');
+  assert.ok(early.left > 0.99 && early.right < 0.01);
+  const mid = watermarkAlphas(25, 'right');
+  assert.ok(mid.right > 0.99 && mid.left < 0.01);
+  const late = watermarkAlphas(50, 'left');
+  assert.ok(late.leftLate > 0.99 && late.right < 0.01);
+  assert.equal(watermarkAlphas(73, 'none').left, 0);
+});
+
+test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', () => {
+  const rest = slot(0);
+  near(rest.x, 236, 0.1, 'center x');
+  near(rest.y, 302, 0.1, 'center y');
+  near(rest.x + rest.w, 483, 0.1, 'center right');
+  near(rest.y + rest.h, 736, 0.1, 'center bottom');
+  near(slot(1).scale, 0.92, 0.001, 'next scale');
+  near(slot(2).scale, 0.84, 0.001, 'outer scale');
+  const right = slot(1);
+  near(right.x + right.w, 611, 2, 'next right edge');
+  const left = slot(-1);
+  near(left.x, 111, 2, 'next left edge');
+  const farRight = slot(2);
+  near(farRight.x + farRight.w, 689, 2, 'outer right edge');
+  const farLeft = slot(-2);
+  near(farLeft.x, 33, 2, 'outer left edge');
+
+  for (const [t, index] of [[73.5, 0], [74.5, 1], [76.5, 2], [77.633, 3]]) {
+    const pose = endcardPose(t);
+    near(pose.center, index, 0.001, `center ${t}`);
+    const focus = pose.cards.find((card) => card.index === index);
+    near(focus.x, CARD.x, 0.2, `card x ${t}`);
+    near(focus.y, CARD.y, 0.2, `card y ${t}`);
+    near(focus.w, CARD.w, 0.2, `card w ${t}`);
+    near(focus.h, CARD.h, 0.2, `card h ${t}`);
+  }
+
+  const full = endcardPose(73.5);
+  near(full.logo.x, 148, 0.1, 'logo x');
+  near(full.logo.y, 121, 0.1, 'logo y');
+  near(full.logo.w, LOGO_BOX.w, 0.1, 'logo w');
+  assert.ok(full.logo.alpha > 0.99);
+  assert.ok(full.badges.left.alpha > 0.99);
+  assert.ok(full.badges.right.alpha > 0.99);
+  near(full.badges.left.x, 88, 0.1, 'badge left');
+  near(full.badges.right.x, 400, 0.1, 'badge right');
+  near(full.cta.x, CTA_BOX.x, 0.1, 'cta x');
+  near(full.cta.y, 984, 0.1, 'cta y');
+  near(full.cta.x + full.cta.w, 547, 0.1, 'cta right');
+  assert.ok(full.cta.sweep > 0.45 && full.cta.sweep < 0.55, `sweep ${full.cta.sweep}`);
+  assert.equal(full.hand, null);
+  assert.equal(DISCLAIMER, 'Not actual gameplay. Images for promotion purposes only.');
+
+  const swipe1 = handPosition(74.5);
+  const swipe2 = handPosition(76.5);
+  assert.ok(swipe1 && swipe2);
+  near(swipe1.x, swipe2.x, 0.1, 'glove x matches after each swipe');
+  near(swipe1.y, 668, 0.1, 'glove y');
+  assert.equal(swipe1.pressed, false);
+  assert.equal(handPosition(74.2).pressed, true);
+  assert.equal(handPosition(76.3).pressed, true);
+  assert.ok(centerOffset(74.2) > 0.2 && centerOffset(74.2) < 0.8);
+  assert.equal(cardBoxes(73.5).length, 5);
+});
+
+test('OFL fonts are packaged', () => {
+  assert.equal(FAMILIES.display, 'Lilita One');
+  assert.equal(FAMILIES.ui, 'Montserrat');
+  for (const file of [
+    'assets/fonts/LilitaOne-Regular.woff2',
+    'assets/fonts/Montserrat-700.woff2',
+    'assets/fonts/Montserrat-900.woff2',
+    'LICENSES/LilitaOne-OFL.txt',
+    'LICENSES/Montserrat-OFL.txt',
+  ]) {
+    const bytes = readFileSync(file);
+    assert.ok(bytes.length > 400, file);
+  }
+  assert.match(readFileSync('LICENSES/LilitaOne-OFL.txt', 'utf8'), /SIL Open Font License/);
+  assert.match(readFileSync('LICENSES/Montserrat-OFL.txt', 'utf8'), /SIL Open Font License/);
+});

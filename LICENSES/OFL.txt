@@ -1,1 +1,8 @@
-WP10 adds the OFL texts for Lilita One and Montserrat when those fonts land in assets/fonts/.
+Lilita One and Montserrat are under the SIL Open Font License.
+
+The license text shipped with each family is in:
+
+- LICENSES/LilitaOne-OFL.txt
+- LICENSES/Montserrat-OFL.txt
+
+The font files are assets/fonts/LilitaOne-Regular.woff2, assets/fonts/Montserrat-700.woff2, and assets/fonts/Montserrat-900.woff2.

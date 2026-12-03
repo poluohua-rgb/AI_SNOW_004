@@ -1,4 +1,52 @@
-/** OWNER: WP10 — 整文件替换。手套路径。骨架不画。 */
-export function handPosition(_t) {
-  return null;
+/**
+ * OWNER: WP10。手套两次左滑。
+ * 73.60 从右下进入，74.00–74.40 和 76.00–76.50 各向左滑一次。
+ * 滑完停在 t74.50 / t76.50 量到的那一块：约 (148, 668)，132×96。
+ */
+
+export const GLOVE = Object.freeze({ w: 132, h: 96 });
+
+const PARK = Object.freeze({ x: 292, y: 660 });
+const AFTER = Object.freeze({ x: 148, y: 668 });
+
+function ease(u) {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * (3 - 2 * t);
+}
+
+function mix(a, b, u) {
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+}
+
+/**
+ * @param {number} t
+ * @returns {{ x: number, y: number, w: number, h: number, pressed: boolean } | null}
+ */
+export function handPosition(t) {
+  if (t < 73.6) return null;
+  let at = PARK;
+  let pressed = false;
+  if (t < 73.9) {
+    const u = ease((t - 73.6) / 0.3);
+    at = mix({ x: 620, y: 860 }, PARK, u);
+  } else if (t < 74) {
+    at = PARK;
+  } else if (t < 74.4) {
+    const u = ease((t - 74) / 0.4);
+    at = mix(PARK, AFTER, u);
+    pressed = u > 0.2 && u < 0.75;
+  } else if (t < 74.9) {
+    at = AFTER;
+  } else if (t < 75.25) {
+    at = mix(AFTER, PARK, ease((t - 74.9) / 0.35));
+  } else if (t < 76) {
+    at = PARK;
+  } else if (t < 76.5) {
+    const u = ease((t - 76) / 0.5);
+    at = mix(PARK, AFTER, u);
+    pressed = u > 0.25 && u < 0.8;
+  } else {
+    at = AFTER;
+  }
+  return { x: at.x, y: at.y, w: GLOVE.w, h: GLOVE.h, pressed };
 }
