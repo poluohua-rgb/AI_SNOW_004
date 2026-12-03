@@ -28,6 +28,7 @@ import { createDynamicTexture } from '../../textures/texCache.js';
 import { PAD_DECAL, paintPadFace, paintZoneDecal, zoneDecalSize } from '../../textures/ui/paint.js';
 import { createWorldFx } from '../vfx/worldFx.js';
 import { facingView, toolView } from './actorView.js';
+import { chickenView, cowView } from './animalView.js';
 
 const ITEM_CAP = 1536;
 
@@ -133,7 +134,7 @@ function mountAnimals(layout, byId) {
     const spots = host?.userData?.animals;
     if (!host || !spots?.length) continue;
     spots.forEach((spot, index) => {
-      const animal = station.type === 'coop' ? createChicken(index) : createCow();
+      const animal = station.type === 'coop' ? createChicken(index) : createCow(index);
       const pivot = new THREE.Group();
       pivot.position.copy(spot.pos);
       pivot.rotation.y = spot.rotY ?? 0;
@@ -143,13 +144,6 @@ function mountAnimals(layout, byId) {
     });
   }
   return list;
-}
-
-function stationFed(world, stationId) {
-  for (const stack of world.stacks ?? []) {
-    if (stack.stationId === stationId && stack.type === 'bale' && stack.items.length > 0) return true;
-  }
-  return false;
 }
 
 function makeItems() {
@@ -376,13 +370,8 @@ export function createStage(scene, layout) {
 
   function syncAnimals(world) {
     for (const entry of animals) {
-      const eating = stationFed(world, entry.stationId);
-      const phase = (world.t / 0.5 + entry.index * 0.17) % 1;
-      if (entry.kind === 'coop') {
-        entry.animal.update({ flap: phase < 0.35, phase }, world.t);
-      } else {
-        entry.animal.update({ eating, phase }, world.t);
-      }
+      const anim = entry.kind === 'coop' ? chickenView(world, entry) : cowView(world, entry);
+      entry.animal.update(anim, world.t);
     }
   }
 
