@@ -2,7 +2,7 @@
  * OWNER: WP04
  * createChicken(seedIndex) -> { root, update({ flap, phase, cycle, reveal, sit }, t), seed }
  *
- * 尺寸（model-proportions §3，f=2160 / t72.00）：宽 0.35 × 高 0.81（爪到冠）× 长 0.53（喙到尾羽）。
+ * 尺寸：高 0.68（爪到冠），宽 0.29 × 长 0.44（喙到尾羽）；按 t72.00 鸡和鸡舍、冰池的并排比例定。
  * 水滴形胖身子（车床体），大头、凸出的大白眼、黄喙、红冠和肉垂，奶黄扇形翅膀，橙红尾羽簇。
  * 原点在脚底中心，面向 +Z。
  *
@@ -46,8 +46,8 @@ const HEAD_R = 0.112;
 const SHEAR = 0.16;
 const SIT_DROP = 0.05;
 const LOOK_UP = -32 * DEG;
-/** 轮廓按 0.86 高建，整体缩到 PROP.chicken.height（0.81）。 */
-const MODEL_SCALE = 0.94;
+/** 轮廓按 0.86 高建，整体缩到 PROP.chicken.height。 */
+const MODEL_SCALE = PROP.chicken.height / 0.86;
 
 function hash01(i, salt) {
   const x = Math.sin((i + 1) * 91.7 + salt * 271.3) * 43758.5453;
