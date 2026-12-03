@@ -8,7 +8,7 @@
  *   袖子   同色横格，肩外侧米白交叉编织 #EFE6D2。
  *   兜帽   同色，顶缝 + 帽檐一圈压线。
  *   毛边   #E9E0E5 绒毛笔触。
- *   脸     皮肤 #F3D9C8，浓八字眉与上翘大胡子 #3B2A22，霜白络腮胡，闭着的笑眯眼。
+ *   脸     皮肤 #F3D9C8，霜白八字眉、上翘大胡子和络腮胡（#E2DCDA / #E7E1DF），深色闭眼笑弧和咧嘴笑口。
  *   皮件   #8A5435（暗 #6E4128）粒面、压线、铜扣。
  *   手套   #6A5B51 暖灰褐针织；靴 #493D37 皮面与系带；绑腿暗棕。
  * helper1 加黄色领巾 #F2C230（画在 EXTRA）和左胸原创小徽章。
@@ -39,6 +39,7 @@ import {
 } from './paint.js';
 
 const STITCH_BLUE = 'rgba(150,210,245,0.55)';
+const BROW_FROST = '#E2DCDA';
 
 /** 衣身上的世界高度 → canvas y。 */
 function bodyY(y) {
@@ -564,7 +565,7 @@ function paintFace(ctx, rng) {
       ctx.save();
       softBlob(ctx, ex, ey + 8, 30, 12, 'rgba(170,100,90,0.35)');
       ctx.strokeStyle = '#2A1C16';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 11;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(ex - 24, ey + 6);
@@ -587,14 +588,14 @@ function paintFace(ctx, rng) {
       ctx.restore();
     }
 
-    // 浓八字眉：内端高、外端低，粗毛笔触叠出来。
+    // 霜白八字眉（t08.50 放大看眉和胡子同色，只有眼缝是深色）：内端高、外端低，灰褐细毛压出体积。
     for (const s of [-1, 1]) {
       const inner = [X(0.5 + s * 0.06), Y(0.72)];
       const outer = [X(0.5 + s * 0.29), Y(0.64)];
       ctx.save();
       ctx.lineCap = 'round';
-      ctx.strokeStyle = HEX.brow;
-      ctx.lineWidth = 32;
+      ctx.strokeStyle = BROW_FROST;
+      ctx.lineWidth = 24;
       ctx.beginPath();
       ctx.moveTo(inner[0], inner[1]);
       ctx.quadraticCurveTo((inner[0] + outer[0]) / 2, inner[1] - 10, outer[0], outer[1]);
@@ -603,7 +604,7 @@ function paintFace(ctx, rng) {
         const t = rng();
         const x = inner[0] + (outer[0] - inner[0]) * t;
         const y = inner[1] + (outer[1] - inner[1]) * t - 6 + (rng() - 0.5) * 18;
-        ctx.strokeStyle = rng() < 0.7 ? '#4A372D' : '#1E1410';
+        ctx.strokeStyle = rng() < 0.7 ? '#B5AAA6' : '#FFFFFF';
         ctx.lineWidth = 2 + rng() * 2;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -613,10 +614,10 @@ function paintFace(ctx, rng) {
       ctx.restore();
     }
 
-    // 上翘大胡子：两瓣，从人中往两侧下垂再翘起。
+    // 上翘大胡子：两瓣，从人中往两侧下垂再翘起；和络腮胡同为霜白，靠下沿阴影和发丝分出来。
     for (const s of [-1, 1]) {
       ctx.save();
-      ctx.fillStyle = HEX.brow;
+      ctx.fillStyle = BROW_FROST;
       ctx.beginPath();
       ctx.moveTo(X(0.5), Y(0.44));
       ctx.bezierCurveTo(X(0.5 + s * 0.12), Y(0.5), X(0.5 + s * 0.24), Y(0.44), X(0.5 + s * 0.3), Y(0.37));
@@ -624,7 +625,7 @@ function paintFace(ctx, rng) {
       ctx.bezierCurveTo(X(0.5 + s * 0.3), Y(0.33), X(0.5 + s * 0.16), Y(0.33), X(0.5), Y(0.38));
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#5E473A';
+      ctx.strokeStyle = '#A99D99';
       ctx.lineWidth = 2;
       for (let i = 0; i < 14; i += 1) {
         const t = 0.1 + i * 0.06;
@@ -635,8 +636,8 @@ function paintFace(ctx, rng) {
       }
       ctx.restore();
     }
-    // 嘴：胡子下面一道短弧。
-    line(ctx, [[X(0.45), Y(0.33)], [X(0.5), Y(0.315)], [X(0.55), Y(0.33)]], '#6A3A30', 5);
+    // 嘴：胡子下面一道咧开的笑弧（原片放大后能看到的深色笑口）。
+    line(ctx, [[X(0.38), Y(0.36)], [X(0.44), Y(0.32)], [X(0.5), Y(0.308)], [X(0.56), Y(0.32)], [X(0.62), Y(0.36)]], '#4A2620', 10);
   });
 }
 
