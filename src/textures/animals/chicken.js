@@ -33,8 +33,8 @@ export const CHICKEN_REGION = Object.freeze({
 });
 
 /** 胸前橙色“围兜”的下沿（v），两侧到背后升高到 ORANGE_SIDE_V。 */
-const ORANGE_FRONT_V = 0.24;
-const ORANGE_SIDE_V = 0.46;
+const ORANGE_FRONT_V = 0.3;
+const ORANGE_SIDE_V = 0.52;
 const FEET = '#8A7A6A';
 
 function toHex(c) {
@@ -127,7 +127,7 @@ function paintBody(ctx, rng, look) {
       const hex = orange
         ? lerpHex(look.orange, look.orangeLight, rng() * 0.5)
         : lerpHex(look.belly, look.bellyLight, rng() * 0.6);
-      const edgeHex = orange ? tone(look.orange, 0.8, 0.6) : tone(look.orange, 0.95, 0.55);
+      const edgeHex = orange ? tone(look.orange, 0.82, 0.4) : tone(look.orange, 1, 0.3);
       scale(ctx, rng, x, y, fw * 1.05, fw * 0.9, hex, edgeHex);
     }
   }
@@ -299,7 +299,7 @@ function lookFor(rng) {
   return {
     orange: warm > 0 ? lerpHex(HEX.chickenHead, '#D9581C', warm * 0.4) : lerpHex(HEX.chickenHead, '#F08A2E', -warm * 0.4),
     orangeLight: lighter(HEX.chickenHead, 0.22),
-    belly: lerpHex(HEX.chickenBelly, rng() < 0.5 ? '#F5C77A' : '#E9A858', rng() * 0.5),
+    belly: lerpHex(HEX.chickenBelly, rng() < 0.5 ? '#F6B24C' : '#EE9E3E', 0.3 + rng() * 0.3),
     bellyLight: lighter(HEX.chickenBelly, 0.3),
     wing: lerpHex('#F2A93A', '#F7C043', rng() * 0.6),
     tail: lerpHex(HEX.chickenTail, '#C2401A', rng() * 0.35),

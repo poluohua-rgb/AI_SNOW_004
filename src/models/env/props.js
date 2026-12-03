@@ -25,8 +25,8 @@ export function createCrate() {
   const { width, height } = DIMS.crate;
   if (!crateMats) {
     // 原片木箱顶面最亮，朝镜头右侧的 +Z 面稍暗，左侧 -X 面最暗（t46.00：#D8A052 / 约 #B87030 / #99511D）。
-    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT, color: '#E6CDB8' });
-    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT, color: '#C2A08A' });
+    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT, color: '#F4DAC4' });
+    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT, color: '#CEAC94' });
     const top = envMat({ map: crateTexture('top'), tint: WOOD_TINT });
     // 关键帧里朝 -X 的面斜撑是 \，朝 +Z 的面是 /。
     crateMats = [sideB, sideB, top, top, side, side];
@@ -156,7 +156,7 @@ export function createRock(i = 0) {
   }
   const flat = geo;
   flat.computeVertexNormals();
-  // 原片岩石是圆润的软折面：切面法线向平滑法线插 0.35，toon 分界就落在面内而不是棱上。
+  // 原片岩石是圆润的软折面：切面法线向平滑法线插 0.2，toon 分界就落在面内而不是棱上。
   const n = flat.attributes.normal;
   const smooth = new Map();
   const keyOf = (v) => `${pos.getX(v).toFixed(4)},${pos.getY(v).toFixed(4)},${pos.getZ(v).toFixed(4)}`;
@@ -171,9 +171,9 @@ export function createRock(i = 0) {
   const nv = new THREE.Vector3();
   for (let v = 0; v < n.count; v += 1) {
     const s = smooth.get(keyOf(v)).clone().normalize();
-    nv.set(n.getX(v), n.getY(v), n.getZ(v)).lerp(s, 0.35).normalize();
+    nv.set(n.getX(v), n.getY(v), n.getZ(v)).lerp(s, 0.2).normalize();
     n.setXYZ(v, nv.x, nv.y, nv.z);
-    const k = 0.4 + 0.6 * Math.max(0, nv.dot(toLight)) ** 1.6;
+    const k = 0.34 + 0.66 * Math.max(0, nv.dot(toLight)) ** 1.4;
     colors.push(k, k, k);
   }
   flat.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

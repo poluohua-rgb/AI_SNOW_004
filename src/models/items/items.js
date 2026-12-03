@@ -4,7 +4,7 @@
  *
  * size 是 units.STACK 的 [w, h, d]（高 = 层距），堆叠和摆放按它算。modelSize 是模型实际外形，
  * 按 annotations/model-proportions.md：麦束 0.41 × 0.22 × 0.21，奶瓶 0.14 × 0.32 × 0.14，
- * 钞票砖 0.26 × 0.056 × 0.148（review-a ISS-17：原片单捆比表里小，约 0.74 × 0.67）。奶瓶有收窄的瓶颈（颈径约 0.58 瓶身）。几何体的原点在 size 盒子中心、底面贴着 size 盒子底面，
+ * 钞票砖 0.35 × 0.056 × 0.20（薄片，地上单捆约 3.4 个栅栏桩距长）。奶瓶有收窄的瓶颈（颈径约 0.58 瓶身）。几何体的原点在 size 盒子中心、底面贴着 size 盒子底面，
  * 所以 position.y = 底 + size[1] / 2 时物体正好落地；比层距高的部分往上伸。
  *
  * 一个网格一种材质（贴图图集），可以直接做 InstancedMesh。outline 是描边参数，视图自己 addOutline。
@@ -23,7 +23,7 @@ import { weldNormals } from './normals.js';
 export const ITEM_MODEL_SIZE = Object.freeze({
   bale: Object.freeze([0.41, 0.22, 0.21]),
   milk: Object.freeze([0.14, 0.32, 0.14]),
-  cash: Object.freeze([0.26, 0.056, 0.148]),
+  cash: Object.freeze([0.35, 0.056, 0.2]),
 });
 
 /** 暗面/亮面比，按原片同一物体的背光面和受光面实测。 */

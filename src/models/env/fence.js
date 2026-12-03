@@ -2,7 +2,7 @@
  * OWNER: WP05
  * fencePostAsset({ corner? }) -> { geometry, materials, outline }
  *   六棱铅笔桩：桩身 + 尖顶，平直着色（每个棱面一明一暗），木纹贴图顶部 30% 是雪帽。
- *   宽 0.09（局部 X，沿栅栏线）、深 0.086、高 0.47，原点在桩底中心。给 InstancedMesh 用。
+ *   宽 0.104（局部 X，沿栅栏线）、深 0.098、高 0.47，原点在桩底中心。给 InstancedMesh 用。
  *   corner: true 时是转角高桩 0.17 × 0.66 × 0.17（同一几何按比例放大）。
  *
  * fencePoints(polyline, step) -> [x, z, rotY, heightScale, isCorner][]

@@ -7,7 +7,7 @@
  */
 
 export const DIMS = Object.freeze({
-  fencePost: Object.freeze({ width: 0.09, height: 0.47, depth: 0.086, step: 0.105 }),
+  fencePost: Object.freeze({ width: 0.104, height: 0.47, depth: 0.098, step: 0.105 }),
   cornerPost: Object.freeze({ width: 0.17, height: 0.66 }),
   wheatTuft: Object.freeze({ diameter: 0.38, height: 0.93, step: 0.42, jitter: 0.05, blades: 8 }),
   crate: Object.freeze({ width: 0.357, height: 0.391 }),
