@@ -25,7 +25,7 @@ function digitPath(ctx, ch, w, sw) {
     case '1':
       ctx.moveTo(w - s, 1);
       ctx.lineTo(w - s, s);
-      ctx.lineTo(0.02, s);
+      ctx.lineTo(0.03, 0.27);
       break;
     case '2': {
       const r = cx - s;
