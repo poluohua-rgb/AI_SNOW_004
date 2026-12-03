@@ -3,7 +3,7 @@
  * createCounter({ length?, depth? }?) -> Object3D
  *   售奶台：木台面 + 四条立柱 + 横撑，台面高 0.36。默认 1.40（局部 X）× 0.64（局部 Z），counter2 传 { length: 1.2, depth: 0.62 }。
  *   局部 +Z 是顾客侧（counter1 rotY = -π/2 时朝世界 -X），+X 端（世界 SE）放收银机，
- *   台面中央偏顾客侧放蓝色镂空奶筐（0.42 × 0.24 × 0.42），-X 端空出来给奶瓶塔。
+ *   台面中央偏顾客侧放蓝色圆角开口奶筐（0.34 × 0.22 × 0.34），-X 端空出来给奶瓶塔。
  *
  * userData（局部坐标）：
  *   topY: 台面高度
@@ -16,8 +16,6 @@
 import * as THREE from 'three';
 import { HEX, SHADE_TINT } from '../../config/palette.js';
 import {
-  basketBottomTexture,
-  basketSideTexture,
   registerBodyTexture,
   registerKeypadTexture,
 } from '../../textures/env/counter.js';
@@ -27,29 +25,52 @@ import { addMesh, envMat, linearTint, WOOD_TINT } from './_geo.js';
 
 const PLASTIC_TINT = linearTint(SHADE_TINT.default);
 
+function roundedRectCurve(w, d, r, y) {
+  const pts = [];
+  const hw = w / 2 - r;
+  const hd = d / 2 - r;
+  const corners = [[hw, hd, 0], [-hw, hd, 0.5], [-hw, -hd, 1], [hw, -hd, 1.5]];
+  for (const [cx, cz, a0] of corners) {
+    for (let i = 0; i <= 4; i += 1) {
+      const a = (a0 + i / 8) * Math.PI;
+      pts.push(new THREE.Vector3(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r));
+    }
+  }
+  return new THREE.CatmullRomCurve3(pts, true, 'centripetal');
+}
+
+/** 圆角开口筐：粗圆管口沿 + 一圈竖圆条 + 实心底板，没有横档。 */
 function createBasket() {
   const [w, h, d] = DIMS.basket.size;
   const g = new THREE.Group();
   g.name = 'basket';
-  const side = envMat({ map: basketSideTexture(), tint: PLASTIC_TINT, side: THREE.DoubleSide });
-  side.alphaTest = 0.5;
-  side.transparent = false;
-  const bottom = envMat({ map: basketBottomTexture(), tint: PLASTIC_TINT });
-  const rim = envMat({ color: HEX.milkCrate, tint: PLASTIC_TINT });
-  addMesh(g, new THREE.BoxGeometry(w - 0.02, 0.02, d - 0.02), bottom, { y: 0.01, outline: false });
-  const plane = (pw) => new THREE.PlaneGeometry(pw, h);
-  addMesh(g, plane(w), side, { y: h / 2, z: d / 2, outline: false });
-  addMesh(g, plane(w), side, { y: h / 2, z: -d / 2, ry: Math.PI, outline: false });
-  addMesh(g, plane(d), side, { y: h / 2, x: w / 2, ry: Math.PI / 2, outline: false });
-  addMesh(g, plane(d), side, { y: h / 2, x: -w / 2, ry: -Math.PI / 2, outline: false });
-  const bar = 0.03;
-  addMesh(g, new THREE.BoxGeometry(w + 0.01, bar, bar), rim, { y: h - bar / 2, z: d / 2 });
-  addMesh(g, new THREE.BoxGeometry(w + 0.01, bar, bar), rim, { y: h - bar / 2, z: -d / 2 });
-  addMesh(g, new THREE.BoxGeometry(bar, bar, d + 0.01), rim, { y: h - bar / 2, x: w / 2 });
-  addMesh(g, new THREE.BoxGeometry(bar, bar, d + 0.01), rim, { y: h - bar / 2, x: -w / 2 });
-  // 四角立筋。
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    addMesh(g, new THREE.BoxGeometry(bar, h, bar), rim, { x: (x * w) / 2, y: h / 2, z: (z * d) / 2, outline: false });
+  const blue = envMat({ color: HEX.milkCrate, tint: PLASTIC_TINT });
+  const floor = envMat({ color: '#2483CB', tint: PLASTIC_TINT });
+  const corner = 0.07;
+  const tube = 0.019;
+  const shape = new THREE.Shape();
+  const hw = w / 2 - 0.012;
+  const hd = d / 2 - 0.012;
+  const rc = corner - 0.012;
+  shape.moveTo(-hw + rc, -hd);
+  shape.lineTo(hw - rc, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + rc);
+  shape.lineTo(hw, hd - rc);
+  shape.quadraticCurveTo(hw, hd, hw - rc, hd);
+  shape.lineTo(-hw + rc, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - rc);
+  shape.lineTo(-hw, -hd + rc);
+  shape.quadraticCurveTo(-hw, -hd, -hw + rc, -hd);
+  const plate = new THREE.ExtrudeGeometry(shape, { depth: 0.024, bevelEnabled: false, curveSegments: 6 });
+  plate.rotateX(Math.PI / 2);
+  plate.translate(0, 0.024, 0);
+  addMesh(g, plate, floor);
+  const rimCurve = roundedRectCurve(w, d, corner, h - tube);
+  addMesh(g, new THREE.TubeGeometry(rimCurve, 72, tube, 8, true), blue, { name: 'basket-rim' });
+  const slatH = h - tube - 0.02;
+  const slat = new THREE.CylinderGeometry(0.0115, 0.0115, slatH, 6);
+  for (const p of roundedRectCurve(w, d, corner, 0).getSpacedPoints(24).slice(0, 24)) {
+    addMesh(g, slat, blue, { x: p.x, y: 0.02 + slatH / 2, z: p.z, outline: false });
   }
   return g;
 }

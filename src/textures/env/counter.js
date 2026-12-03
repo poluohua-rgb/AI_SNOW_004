@@ -1,6 +1,6 @@
 /**
  * OWNER: WP05
- * 售奶台小件：蓝色镂空奶筐侧壁（带透明孔）、收银机键盘面板、收银机机身。
+ * 售奶台小件：收银机键盘面板、收银机机身（奶筐是纯几何，不用贴图）。
  */
 
 import { getTexture } from '../texCache.js';
@@ -17,75 +17,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** 奶筐侧壁：上沿实心加厚，下面 2 行 × 4 列圆角方孔（alpha 0）。 */
-export function basketSideTexture() {
-  return getTexture('env.counter.basketSide', {
-    w: 256,
-    h: 128,
-    painter(ctx, w, h) {
-      const blue = hexRgb(HEX.milkCrate);
-      ctx.fillStyle = rgbCss(blue);
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = rgbCss(mixRgb(blue, [255, 255, 255], 0.28));
-      ctx.fillRect(0, 0, w, 16);
-      ctx.fillStyle = rgbCss(scaleRgb(blue, 0.78));
-      ctx.fillRect(0, 16, w, 4);
-      ctx.globalCompositeOperation = 'destination-out';
-      const cols = 4;
-      const rows = 2;
-      const mx = 14;
-      const top = 30;
-      const gap = 12;
-      const cw = (w - mx * 2 - gap * (cols - 1)) / cols;
-      const ch = (h - top - 14 - gap * (rows - 1)) / rows;
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
-          roundRect(ctx, mx + c * (cw + gap), top + r * (ch + gap), cw, ch, 7);
-          ctx.fill();
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      // 孔周的立体感：孔下沿一条亮边。
-      ctx.strokeStyle = rgbCss(mixRgb(blue, [255, 255, 255], 0.22), 0.8);
-      ctx.lineWidth = 2;
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
-          const x = mx + c * (cw + gap);
-          const y = top + r * (ch + gap) + ch + 1.5;
-          ctx.beginPath();
-          ctx.moveTo(x + 6, y);
-          ctx.lineTo(x + cw - 6, y);
-          ctx.stroke();
-        }
-      }
-    },
-  });
-}
-
-/** 奶筐底：格栅。 */
-export function basketBottomTexture() {
-  return getTexture('env.counter.basketBottom', {
-    w: 128,
-    h: 128,
-    painter(ctx, w, h) {
-      const blue = scaleRgb(hexRgb(HEX.milkCrate), 0.82);
-      ctx.fillStyle = rgbCss(blue);
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = rgbCss(scaleRgb(blue, 0.75));
-      ctx.lineWidth = 3;
-      for (let i = 1; i < 6; i += 1) {
-        ctx.beginPath();
-        ctx.moveTo((i / 6) * w, 0);
-        ctx.lineTo((i / 6) * w, h);
-        ctx.moveTo(0, (i / 6) * h);
-        ctx.lineTo(w, (i / 6) * h);
-        ctx.stroke();
-      }
-    },
-  });
-}
-
-/** 收银机斜面键盘：深灰底板，4 行彩色方键，左上小显示窗。 */
+/** 收银机斜面键盘：深灰底板，4 × 5 浅色小键（角上几颗彩键），前沿黑色显示条。 */
 export function registerKeypadTexture() {
   return getTexture('env.counter.keypad', {
     w: 128,
@@ -98,26 +30,31 @@ export function registerKeypadTexture() {
       roundRect(ctx, 8, 8, w - 16, h - 16, 8);
       ctx.fill();
       const rows = [
-        [HEX.keyRed, HEX.keyRed, HEX.white, HEX.white],
-        [HEX.keyYellow, HEX.white, HEX.white, HEX.white],
-        [HEX.keyGreen, HEX.white, HEX.white, HEX.white],
-        [HEX.keyGreen, HEX.keyGreen, HEX.white, HEX.keyYellow],
+        [HEX.keyRed, HEX.white, HEX.white, HEX.white, HEX.keyYellow],
+        [HEX.white, HEX.white, HEX.white, HEX.white, HEX.white],
+        [HEX.white, HEX.white, HEX.white, HEX.white, HEX.keyGreen],
+        [HEX.white, HEX.white, HEX.white, HEX.white, HEX.keyGreen],
       ];
       const kx = 16;
-      const ky = 16;
-      const ks = (w - 32 - 3 * 6) / 4;
+      const ky = 14;
+      const gap = 5;
+      const ks = (w - 32 - 4 * gap) / 5;
       rows.forEach((row, r) => {
         row.forEach((hex, c) => {
-          const x = kx + c * (ks + 6);
-          const y = ky + r * (ks + 6);
+          const x = kx + c * (ks + gap);
+          const y = ky + r * (ks + gap);
           ctx.fillStyle = rgbCss(scaleRgb(hexRgb(hex), 0.7));
-          roundRect(ctx, x, y + 2, ks, ks, 4);
+          roundRect(ctx, x, y + 2, ks, ks, 3);
           ctx.fill();
           ctx.fillStyle = hex;
-          roundRect(ctx, x, y, ks, ks - 2, 4);
+          roundRect(ctx, x, y, ks, ks - 2, 3);
           ctx.fill();
         });
       });
+      // 靠顾客一侧的黑色显示条。
+      ctx.fillStyle = '#16191E';
+      roundRect(ctx, 14, h - 34, w - 28, 18, 4);
+      ctx.fill();
     },
   });
 }

@@ -151,25 +151,34 @@ export function createRock(i = 0) {
     const k = jitter.get(key);
     let y = pos.getY(n) * k;
     // 原片岩石顶上是一大块略斜的亮面：削平顶部。
-    y = Math.min(0.24 + pos.getX(n) * 0.14, Math.max(-0.1, y));
+    y = Math.min(0.3 + pos.getX(n) * 0.14, Math.max(-0.1, y));
     pos.setXYZ(n, (pos.getX(n) * k + y * 0.12) * w * 1.08, (y + 0.1) * (h / 0.62) * 0.9, pos.getZ(n) * k * d);
   }
   const flat = geo;
   flat.computeVertexNormals();
-  // 关键帧里岩石的每个切面明暗不同（左上亮、右下暗），toon 的硬分界只给两档，这里按切面朝向烘一层顶点色。
-  const toLight = new THREE.Vector3(-0.59, 0.74, 0.32).normalize();
+  // 原片岩石是圆润的软折面：切面法线向平滑法线插 0.35，toon 分界就落在面内而不是棱上。
   const n = flat.attributes.normal;
+  const smooth = new Map();
+  const keyOf = (v) => `${pos.getX(v).toFixed(4)},${pos.getY(v).toFixed(4)},${pos.getZ(v).toFixed(4)}`;
+  for (let v = 0; v < n.count; v += 1) {
+    const key = keyOf(v);
+    const acc = smooth.get(key) ?? new THREE.Vector3();
+    acc.x += n.getX(v); acc.y += n.getY(v); acc.z += n.getZ(v);
+    smooth.set(key, acc);
+  }
+  const toLight = new THREE.Vector3(-0.59, 0.74, 0.32).normalize();
   const colors = [];
-  const face = new THREE.Vector3();
-  for (let v = 0; v < n.count; v += 3) {
-    face.set(n.getX(v) + n.getX(v + 1) + n.getX(v + 2), n.getY(v) + n.getY(v + 1) + n.getY(v + 2), n.getZ(v) + n.getZ(v + 1) + n.getZ(v + 2)).normalize();
-    const k = 0.56 + 0.42 * Math.max(0, face.dot(toLight)) + (random() - 0.5) * 0.08;
-    for (let c = 0; c < 3; c += 1) colors.push(k, k, k);
+  const nv = new THREE.Vector3();
+  for (let v = 0; v < n.count; v += 1) {
+    const s = smooth.get(keyOf(v)).clone().normalize();
+    nv.set(n.getX(v), n.getY(v), n.getZ(v)).lerp(s, 0.35).normalize();
+    n.setXYZ(v, nv.x, nv.y, nv.z);
+    const k = 0.4 + 0.6 * Math.max(0, nv.dot(toLight)) ** 1.6;
+    colors.push(k, k, k);
   }
   flat.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   if (!rockMat) {
     rockMat = envMat({ color: HEX.rockLit, tint: tintFromPair(HEX.rockLit, HEX.rockShade), vertexColors: true });
-    rockMat.flatShading = true;
   }
   addMesh(root, flat, rockMat, { name: 'rock-body' });
   root.userData.size = new THREE.Vector3(w, h, d);
