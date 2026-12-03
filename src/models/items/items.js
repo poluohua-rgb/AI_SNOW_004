@@ -117,7 +117,7 @@ function baleGeometry() {
     Math.max(0, Math.min(1, x / L + 0.5)),
     Math.atan2(z, y) / (Math.PI * 2) + 0.5,
   ];
-  return seatOnStack(roundedBox([L, H, D], 0.05, [28, 8, 8], { deform, uvOf }), H, STACK.bale.size[1]);
+  return seatOnStack(roundedBox([L, H, D], 0.05, [12, 4, 4], { deform, uvOf }), H, STACK.bale.size[1]);
 }
 
 function milkGeometry() {
@@ -128,7 +128,7 @@ function milkGeometry() {
     [r, H * 0.58], [r * 0.98, H * 0.64], [r * 0.9, H * 0.7], [r * 0.74, H * 0.75], [r * 0.6, H * 0.785],
     [r * 0.58, H * MILK_V.capLo - 0.004], [r * 0.68, H * MILK_V.capLo], [r * 0.7, H * 0.83], [r * 0.7, H * 0.95], [r * 0.67, H * 0.985], [r * 0.6, H], [0, H],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  const geo = new THREE.LatheGeometry(prof, 24);
+  const geo = new THREE.LatheGeometry(prof, 12);
   const p = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i += 1) uv.setY(i, p.getY(i) / H);
@@ -152,7 +152,7 @@ function cashGeometry() {
     else s = x + L / 2;
     return [s / per, (1 - tf) * Math.max(0, Math.min(1, y / H + 0.5))];
   };
-  return seatOnStack(roundedBox([L, H, D], 0.016, [16, 4, 10], { uvOf }), H, STACK.cash.size[1]);
+  return seatOnStack(roundedBox([L, H, D], 0.016, [8, 3, 6], { uvOf }), H, STACK.cash.size[1]);
 }
 
 const TABLE = {
