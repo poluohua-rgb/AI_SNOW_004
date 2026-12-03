@@ -1,4 +1,795 @@
 {
-  "helper1": [],
-  "helper2": []
+  "units": "H",
+  "coordinateFrame": "layout.json (mosaic-aligned world space; see annotations/annotations.md for camera-track drift notes)",
+  "fps": 30,
+  "helper1": [
+    {
+      "t": 20.3,
+      "frame": 609,
+      "x": 3.85,
+      "z": -1.65,
+      "mode": "spawn",
+      "tool": "scythe3",
+      "note": "cyan beam spawn in wheat field"
+    },
+    {
+      "t": 20.6,
+      "frame": 618,
+      "x": 3.87,
+      "z": -1.64,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 21.0,
+      "frame": 630,
+      "x": 4.53,
+      "z": -1.64,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 21.4,
+      "frame": 642,
+      "x": 5.14,
+      "z": -1.57,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "note": "bales auto-arc to pallet1"
+    },
+    {
+      "t": 21.8,
+      "frame": 654,
+      "x": 5.76,
+      "z": -1.48,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 22.2,
+      "frame": 666,
+      "x": 6.48,
+      "z": -1.52,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 22.6,
+      "frame": 678,
+      "x": 7.17,
+      "z": -1.48,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 23.0,
+      "frame": 690,
+      "x": 7.65,
+      "z": -1.45,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 23.5,
+      "frame": 705,
+      "x": 8.05,
+      "z": -1.55,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 24.0,
+      "frame": 720,
+      "x": 8.2,
+      "z": -1.65,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true,
+      "note": "NE turn-around"
+    },
+    {
+      "t": 24.5,
+      "frame": 735,
+      "x": 8.05,
+      "z": -1.7,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 25.0,
+      "frame": 750,
+      "x": 7.73,
+      "z": -1.48,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 25.4,
+      "frame": 762,
+      "x": 7.05,
+      "z": -1.48,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 25.8,
+      "frame": 774,
+      "x": 6.25,
+      "z": -1.72,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 26.2,
+      "frame": 786,
+      "x": 5.8,
+      "z": -1.6,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 26.6,
+      "frame": 798,
+      "x": 5.06,
+      "z": -1.85,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 27.0,
+      "frame": 810,
+      "x": 4.48,
+      "z": -1.9,
+      "mode": "harvest",
+      "tool": "scythe3"
+    },
+    {
+      "t": 27.6,
+      "frame": 828,
+      "x": 3.55,
+      "z": -1.9,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 28.5,
+      "frame": 855,
+      "x": 4.95,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 29.5,
+      "frame": 885,
+      "x": 6.6,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 30.5,
+      "frame": 915,
+      "x": 8.2,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 31.5,
+      "frame": 945,
+      "x": 7.0,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 32.5,
+      "frame": 975,
+      "x": 5.35,
+      "z": -1.85,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 33.5,
+      "frame": 1005,
+      "x": 3.7,
+      "z": -1.9,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 34.5,
+      "frame": 1035,
+      "x": 4.8,
+      "z": -1.85,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true,
+      "note": "pallet1 reaches full 4x2x2=16 bales"
+    },
+    {
+      "t": 36.0,
+      "frame": 1080,
+      "x": 7.2,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 37.5,
+      "frame": 1125,
+      "x": 8.2,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 39.0,
+      "frame": 1170,
+      "x": 5.8,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 40.5,
+      "frame": 1215,
+      "x": 3.6,
+      "z": -1.85,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 42.0,
+      "frame": 1260,
+      "x": 5.9,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 43.5,
+      "frame": 1305,
+      "x": 8.1,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 45.0,
+      "frame": 1350,
+      "x": 5.8,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "offscreen": true
+    },
+    {
+      "t": 46.0,
+      "frame": 1380,
+      "x": 4.49,
+      "z": -1.59,
+      "mode": "upgrade",
+      "tool": "mower4",
+      "note": "simultaneous ice-blue beam upgrade to 4-blade mower"
+    },
+    {
+      "t": 46.4,
+      "frame": 1392,
+      "x": 4.83,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 46.8,
+      "frame": 1404,
+      "x": 4.31,
+      "z": -1.79,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 47.0,
+      "frame": 1410,
+      "x": 4.06,
+      "z": -1.83,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "SW turn-around"
+    },
+    {
+      "t": 47.4,
+      "frame": 1422,
+      "x": 4.32,
+      "z": -1.81,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 47.8,
+      "frame": 1434,
+      "x": 5.28,
+      "z": -1.84,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 48.4,
+      "frame": 1452,
+      "x": 6.24,
+      "z": -1.69,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 49.0,
+      "frame": 1470,
+      "x": 7.1,
+      "z": -1.6,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 49.6,
+      "frame": 1488,
+      "x": 8.0,
+      "z": -1.55,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 50.2,
+      "frame": 1506,
+      "x": 8.68,
+      "z": -1.4,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 50.6,
+      "frame": 1518,
+      "x": 9.32,
+      "z": -1.47,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 51.0,
+      "frame": 1530,
+      "x": 9.51,
+      "z": -1.79,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "NE turn-around"
+    },
+    {
+      "t": 51.4,
+      "frame": 1542,
+      "x": 8.93,
+      "z": -1.5,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 52.2,
+      "frame": 1566,
+      "x": 7.57,
+      "z": -1.46,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 52.6,
+      "frame": 1578,
+      "x": 6.94,
+      "z": -1.55,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 53.0,
+      "frame": 1590,
+      "x": 6.24,
+      "z": -1.58,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 53.4,
+      "frame": 1602,
+      "x": 5.5,
+      "z": -1.93,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 54.0,
+      "frame": 1620,
+      "x": 4.63,
+      "z": -1.98,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "flings bales to pallet1 as hero empties it"
+    },
+    {
+      "t": 54.4,
+      "frame": 1632,
+      "x": 4.0,
+      "z": -2.01,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 54.6,
+      "frame": 1638,
+      "x": 3.67,
+      "z": -2.02,
+      "mode": "harvest",
+      "tool": "mower4"
+    },
+    {
+      "t": 56.0,
+      "frame": 1680,
+      "x": 5.8,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 58.0,
+      "frame": 1740,
+      "x": 8.9,
+      "z": -1.65,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 60.0,
+      "frame": 1800,
+      "x": 6.0,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 62.0,
+      "frame": 1860,
+      "x": 3.8,
+      "z": -1.95,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 64.0,
+      "frame": 1920,
+      "x": 7.0,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 66.0,
+      "frame": 1980,
+      "x": 9.2,
+      "z": -1.65,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 68.0,
+      "frame": 2040,
+      "x": 6.2,
+      "z": -1.8,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 70.0,
+      "frame": 2100,
+      "x": 3.8,
+      "z": -1.95,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    },
+    {
+      "t": 72.2,
+      "frame": 2166,
+      "x": 6.8,
+      "z": -1.75,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true
+    }
+  ],
+  "helper2": [
+    {
+      "t": 41.0,
+      "frame": 1230,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "spawn",
+      "note": "golden-white vertical beam at sell1 (f=1229..1239)"
+    },
+    {
+      "t": 41.4,
+      "frame": 1242,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "note": "stands at sell1, auto-serving queue1"
+    },
+    {
+      "t": 43.5,
+      "frame": 1305,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ]
+    },
+    {
+      "t": 46.0,
+      "frame": 1380,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "offscreen": true
+    },
+    {
+      "t": 50.0,
+      "frame": 1500,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "offscreen": true
+    },
+    {
+      "t": 54.0,
+      "frame": 1620,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "offscreen": true
+    },
+    {
+      "t": 56.8,
+      "frame": 1704,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "idle",
+      "note": "counter1 milk depleted; prepares milk fetch"
+    },
+    {
+      "t": 57.0,
+      "frame": 1710,
+      "x": -1.77,
+      "z": -0.31,
+      "mode": "run"
+    },
+    {
+      "t": 57.2,
+      "frame": 1716,
+      "x": -1.74,
+      "z": -0.72,
+      "mode": "run"
+    },
+    {
+      "t": 57.4,
+      "frame": 1722,
+      "x": -1.77,
+      "z": -1.09,
+      "mode": "run"
+    },
+    {
+      "t": 57.6,
+      "frame": 1728,
+      "x": -1.77,
+      "z": -1.5,
+      "mode": "run",
+      "note": "enters pool1 SE edge"
+    },
+    {
+      "t": 57.8,
+      "frame": 1734,
+      "x": -1.67,
+      "z": -1.97,
+      "mode": "collect",
+      "note": "starts picking up 2-column milk stack"
+    },
+    {
+      "t": 58.0,
+      "frame": 1740,
+      "x": -1.52,
+      "z": -2.42,
+      "mode": "collect"
+    },
+    {
+      "t": 58.3,
+      "frame": 1749,
+      "x": -1.3,
+      "z": -2.74,
+      "mode": "collect",
+      "note": "deepest point in pool1"
+    },
+    {
+      "t": 58.6,
+      "frame": 1758,
+      "x": -1.2,
+      "z": -2.3,
+      "mode": "collect",
+      "note": "stack reaches ~20 bottles (2x10)"
+    },
+    {
+      "t": 58.8,
+      "frame": 1764,
+      "x": -1.21,
+      "z": -2.01,
+      "mode": "run",
+      "note": "carrying 22 milk bottles (2x11), walking SE to counter1"
+    },
+    {
+      "t": 59.0,
+      "frame": 1770,
+      "x": -1.23,
+      "z": -1.72,
+      "mode": "run"
+    },
+    {
+      "t": 59.2,
+      "frame": 1776,
+      "x": -1.35,
+      "z": -1.33,
+      "mode": "run"
+    },
+    {
+      "t": 59.4,
+      "frame": 1782,
+      "x": -1.52,
+      "z": -0.91,
+      "mode": "unload",
+      "note": "milk bottles arc from back into counter1"
+    },
+    {
+      "t": 59.6,
+      "frame": 1788,
+      "x": -1.64,
+      "z": -0.46,
+      "mode": "unload"
+    },
+    {
+      "t": 59.8,
+      "frame": 1794,
+      "x": -1.66,
+      "z": -0.08,
+      "mode": "unload"
+    },
+    {
+      "t": 60.0,
+      "frame": 1800,
+      "x": -1.73,
+      "z": -0.15,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "note": "back at sell1, resumes auto-selling"
+    },
+    {
+      "t": 60.5,
+      "frame": 1815,
+      "x": -1.67,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ]
+    },
+    {
+      "t": 62.5,
+      "frame": 1875,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "note": "hero dumps giant 3rd-round milk tower"
+    },
+    {
+      "t": 65.0,
+      "frame": 1950,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ]
+    },
+    {
+      "t": 68.5,
+      "frame": 2055,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ]
+    },
+    {
+      "t": 70.6,
+      "frame": 2118,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "note": "still selling at counter1 when camera pans SE"
+    },
+    {
+      "t": 72.2,
+      "frame": 2166,
+      "x": -1.7,
+      "z": -0.25,
+      "mode": "sell",
+      "face": [
+        -1,
+        0
+      ],
+      "offscreen": true
+    }
+  ]
 }

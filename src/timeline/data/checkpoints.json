@@ -1,1 +1,1135 @@
-[]
+{
+  "fps": 30,
+  "duration": 77.667,
+  "totalFrames": 2330,
+  "items": [
+    {
+      "id": "S8-01",
+      "t": 0.0,
+      "frame": 0,
+      "kind": "state",
+      "target": "scene.init",
+      "expect": {
+        "hud": 0,
+        "watermark": "left",
+        "guideArrow": "fieldEntrance",
+        "heroRing": true
+      },
+      "tol": 0,
+      "specRef": "S8-01",
+      "note": "720x1280 opening frame: hero at origin, HUD=0, left watermark, cyan arrow at fieldEntrance"
+    },
+    {
+      "id": "WM-01",
+      "t": 0.0,
+      "frame": 0,
+      "kind": "event",
+      "target": "watermark:left",
+      "expect": "left",
+      "tol": 0.033
+    },
+    {
+      "id": "AR-01",
+      "t": 0.0,
+      "frame": 0,
+      "kind": "event",
+      "target": "guide:fieldEntrance",
+      "expect": "visible",
+      "tol": 0.033
+    },
+    {
+      "id": "S8-02",
+      "t": 0.5,
+      "frame": 15,
+      "kind": "state",
+      "target": "hero.runNE",
+      "expect": {
+        "guideArrow": "fieldEntrance",
+        "hud": 0
+      },
+      "tol": 0.05,
+      "specRef": "S8-02"
+    },
+    {
+      "id": "AR-02",
+      "t": 0.9,
+      "frame": 27,
+      "kind": "event",
+      "target": "guide:none",
+      "expect": "hidden",
+      "tol": 0.1,
+      "note": "arrow disappears as hero enters wheat field (gone by f=30)"
+    },
+    {
+      "id": "S8-03",
+      "t": 1.5,
+      "frame": 45,
+      "kind": "state",
+      "target": "hero.harvest1",
+      "expect": {
+        "tool": "scythe3",
+        "guideArrow": null,
+        "hud": 0
+      },
+      "tol": 0.05,
+      "specRef": "S8-03"
+    },
+    {
+      "id": "S8-04",
+      "t": 2.5,
+      "frame": 75,
+      "kind": "state",
+      "target": "hero.harvest1_arc",
+      "expect": {
+        "tool": "scythe3",
+        "balesArcing": true
+      },
+      "tol": 0.05,
+      "specRef": "S8-04"
+    },
+    {
+      "id": "S8-05",
+      "t": 4.5,
+      "frame": 135,
+      "kind": "count",
+      "target": "hero.bale",
+      "expect": 16,
+      "tol": 0,
+      "specRef": "S8-05",
+      "note": "exact 16 hay bales in single vertical column on hero back (verified on zoom_hay1_135.png)"
+    },
+    {
+      "id": "AR-03",
+      "t": 5.333,
+      "frame": 160,
+      "kind": "event",
+      "target": "guide:feed1",
+      "expect": "visible",
+      "tol": 0.17
+    },
+    {
+      "id": "S8-06",
+      "t": 5.5,
+      "frame": 165,
+      "kind": "state",
+      "target": "guide.feed1",
+      "expect": {
+        "guideArrow": "feed1",
+        "heroBales": 16
+      },
+      "tol": 0.05,
+      "specRef": "S8-06"
+    },
+    {
+      "id": "AR-04",
+      "t": 6.0,
+      "frame": 180,
+      "kind": "event",
+      "target": "guide:none",
+      "expect": "hidden",
+      "tol": 0.1,
+      "note": "hero enters feed1, arrow hides and bales pour into both troughs"
+    },
+    {
+      "id": "S8-07",
+      "t": 6.5,
+      "frame": 195,
+      "kind": "count",
+      "target": "shed1.troughBales",
+      "expect": 16,
+      "tol": 1,
+      "specRef": "S8-07",
+      "note": "feed1 green border, 6 cows (2x3) eating, 8+8=16 bales in dual troughs"
+    },
+    {
+      "id": "S8-08",
+      "t": 8.5,
+      "frame": 255,
+      "kind": "state",
+      "target": "pool1.pickup1",
+      "expect": {
+        "pool1MilkFlowing": true,
+        "heroInPool": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-08"
+    },
+    {
+      "id": "AR-05",
+      "t": 9.5,
+      "frame": 285,
+      "kind": "event",
+      "target": "guide:sell1",
+      "expect": "visible",
+      "tol": 0.17
+    },
+    {
+      "id": "S8-09",
+      "t": 10.0,
+      "frame": 300,
+      "kind": "state",
+      "target": "hero.milk1",
+      "expect": {
+        "columns": 2,
+        "guideArrow": "sell1"
+      },
+      "tol": 0.05,
+      "specRef": "S8-09"
+    },
+    {
+      "id": "TW-M1",
+      "t": 10.5,
+      "frame": 315,
+      "kind": "count",
+      "target": "hero.milk",
+      "expect": 32,
+      "tol": 2,
+      "note": "2 columns x 16 rows = 32 milk bottles counted on f=315 (towers_milk.jpg)"
+    },
+    {
+      "id": "AR-06",
+      "t": 11.0,
+      "frame": 330,
+      "kind": "event",
+      "target": "guide:none",
+      "expect": "hidden",
+      "tol": 0.1
+    },
+    {
+      "id": "S8-10",
+      "t": 11.5,
+      "frame": 345,
+      "kind": "state",
+      "target": "counter1.unload1",
+      "expect": {
+        "sell1Active": true,
+        "counterColumns": "2x2",
+        "queueVisible": 6
+      },
+      "tol": 0.1,
+      "specRef": "S8-10"
+    },
+    {
+      "id": "SL-01",
+      "t": 12.4,
+      "frame": 372,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #1 green checkmark, cash flies f=378"
+    },
+    {
+      "id": "S8-11",
+      "t": 13.0,
+      "frame": 390,
+      "kind": "state",
+      "target": "counter1.selling1",
+      "expect": {
+        "bubble": "milk4_x1",
+        "cash1Present": true,
+        "hud": 0
+      },
+      "tol": 0.05,
+      "specRef": "S8-11"
+    },
+    {
+      "id": "SL-02",
+      "t": 13.4,
+      "frame": 402,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #2 green checkmark, cash flies f=408"
+    },
+    {
+      "id": "SL-03",
+      "t": 14.4,
+      "frame": 432,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #3 green checkmark, cash flies f=438"
+    },
+    {
+      "id": "SL-04",
+      "t": 15.4,
+      "frame": 462,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #4 green checkmark, cash flies f=468"
+    },
+    {
+      "id": "S8-12",
+      "t": 15.5,
+      "frame": 465,
+      "kind": "state",
+      "target": "counter1.checkmark",
+      "expect": {
+        "bubble": "check",
+        "snowVisible": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-12"
+    },
+    {
+      "id": "AR-07",
+      "t": 15.6,
+      "frame": 468,
+      "kind": "event",
+      "target": "guide:cash1",
+      "expect": "visible",
+      "tol": 0.067
+    },
+    {
+      "id": "WM-02",
+      "t": 16.0,
+      "frame": 480,
+      "kind": "event",
+      "target": "watermark:swapToRightStart",
+      "expect": "crossfade_R",
+      "tol": 0.1,
+      "note": "right watermark starts fading in at f=480; left fades out f=495..498"
+    },
+    {
+      "id": "SL-05",
+      "t": 16.4,
+      "frame": 492,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #5 green checkmark, cash flies f=498"
+    },
+    {
+      "id": "WM-03",
+      "t": 16.6,
+      "frame": 498,
+      "kind": "event",
+      "target": "watermark:right",
+      "expect": "right",
+      "tol": 0.067
+    },
+    {
+      "id": "S8-13",
+      "t": 17.0,
+      "frame": 510,
+      "kind": "state",
+      "target": "watermark.right_cashArrow",
+      "expect": {
+        "watermark": "right",
+        "guideArrow": "cash1",
+        "hud": 0
+      },
+      "tol": 0.05,
+      "specRef": "S8-13"
+    },
+    {
+      "id": "HUD-01",
+      "t": 17.133,
+      "frame": 514,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 1,
+      "tol": 0,
+      "note": "cash1 pickup begins, guide arrow hides"
+    },
+    {
+      "id": "SL-06",
+      "t": 17.4,
+      "frame": 522,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.067,
+      "note": "sale #6 green checkmark; cash lands in cash1 after hero leaves"
+    },
+    {
+      "id": "HUD-02",
+      "t": 17.433,
+      "frame": 523,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 10,
+      "tol": 0
+    },
+    {
+      "id": "HUD-03",
+      "t": 17.633,
+      "frame": 529,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 16,
+      "tol": 0
+    },
+    {
+      "id": "HUD-04",
+      "t": 17.833,
+      "frame": 535,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 20,
+      "tol": 0,
+      "note": "reaches 20; hire1(20) and hire2(25) pads appear"
+    },
+    {
+      "id": "AR-08",
+      "t": 18.0,
+      "frame": 540,
+      "kind": "event",
+      "target": "guide:hire1",
+      "expect": "visible",
+      "tol": 0.1
+    },
+    {
+      "id": "TW-C1",
+      "t": 18.0,
+      "frame": 540,
+      "kind": "count",
+      "target": "hero.cash",
+      "expect": 20,
+      "tol": 0
+    },
+    {
+      "id": "S8-14",
+      "t": 18.5,
+      "frame": 555,
+      "kind": "state",
+      "target": "pads.hire1_hire2",
+      "expect": {
+        "hud": 20,
+        "heroCash": 20,
+        "guideArrow": "hire1",
+        "pads": [
+          "hire1",
+          "hire2"
+        ]
+      },
+      "tol": 0.05,
+      "specRef": "S8-14"
+    },
+    {
+      "id": "AR-09",
+      "t": 19.0,
+      "frame": 570,
+      "kind": "event",
+      "target": "guide:none",
+      "expect": "hidden",
+      "tol": 0.1,
+      "note": "last guide arrow disappears permanently"
+    },
+    {
+      "id": "PAD-01",
+      "t": 19.233,
+      "frame": 577,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 19,
+      "tol": 1,
+      "note": "hire1(20) payment begins"
+    },
+    {
+      "id": "S8-15",
+      "t": 19.5,
+      "frame": 585,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 14,
+      "tol": 1,
+      "specRef": "S8-15",
+      "note": "paying hire1 pad, f=583=15, f=586=13"
+    },
+    {
+      "id": "HUD-05",
+      "t": 20.233,
+      "frame": 607,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 0,
+      "tol": 0,
+      "note": "hire1 paid off (20->0)"
+    },
+    {
+      "id": "S8-16",
+      "t": 20.3,
+      "frame": 609,
+      "kind": "event",
+      "target": "hire:helper1",
+      "expect": "spawn",
+      "tol": 0.1,
+      "specRef": "S8-16",
+      "note": "cyan-white beam in wheat field; tool(20) and expand(100) pads pop in"
+    },
+    {
+      "id": "S8-17",
+      "t": 20.5,
+      "frame": 615,
+      "kind": "state",
+      "target": "helper1.active",
+      "expect": {
+        "helper1Tool": "scythe3",
+        "pads": [
+          "tool",
+          "hire2",
+          "expand"
+        ]
+      },
+      "tol": 0.1,
+      "specRef": "S8-17"
+    },
+    {
+      "id": "S8-18",
+      "t": 25.0,
+      "frame": 750,
+      "kind": "state",
+      "target": "harvest2.dual",
+      "expect": {
+        "heroAndHelper1Visible": true,
+        "wheatRegrowing": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-18"
+    },
+    {
+      "id": "S8-19",
+      "t": 27.0,
+      "frame": 810,
+      "kind": "state",
+      "target": "pallet1.pickup1",
+      "expect": {
+        "heroPickingPallet1": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-19"
+    },
+    {
+      "id": "TW-H2",
+      "t": 27.5,
+      "frame": 825,
+      "kind": "count",
+      "target": "hero.bale",
+      "expect": 21,
+      "tol": 2,
+      "note": "20 bales stacked + 1 arcing off pallet1 on f=825 (towers_hay.jpg)"
+    },
+    {
+      "id": "S8-20",
+      "t": 32.5,
+      "frame": 975,
+      "kind": "state",
+      "target": "pool1.pickup2",
+      "expect": {
+        "milkTowerExceedsTop": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-20"
+    },
+    {
+      "id": "TW-M2",
+      "t": 33.5,
+      "frame": 1005,
+      "kind": "count",
+      "target": "hero.milk",
+      "expect": 48,
+      "tol": 4,
+      "note": "2 columns x 23+ visible rows extending past frame top on f=1005"
+    },
+    {
+      "id": "S8-21",
+      "t": 34.5,
+      "frame": 1035,
+      "kind": "state",
+      "target": "counter1.unload2",
+      "expect": {
+        "counterMilkTall": true,
+        "pallet1Full": 16
+      },
+      "tol": 0.1,
+      "specRef": "S8-21"
+    },
+    {
+      "id": "SL-07",
+      "t": 35.367,
+      "frame": 1061,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.1
+    },
+    {
+      "id": "SL-08",
+      "t": 36.3,
+      "frame": 1089,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.1
+    },
+    {
+      "id": "SL-09",
+      "t": 37.467,
+      "frame": 1124,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.1
+    },
+    {
+      "id": "SL-10",
+      "t": 38.4,
+      "frame": 1152,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.1
+    },
+    {
+      "id": "SL-11",
+      "t": 39.333,
+      "frame": 1180,
+      "kind": "event",
+      "target": "sale:counter1",
+      "expect": 4,
+      "tol": 0.1
+    },
+    {
+      "id": "HUD-06",
+      "t": 39.333,
+      "frame": 1180,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 9,
+      "tol": 0
+    },
+    {
+      "id": "HUD-07",
+      "t": 39.633,
+      "frame": 1189,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 18,
+      "tol": 0
+    },
+    {
+      "id": "HUD-08",
+      "t": 39.833,
+      "frame": 1195,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 25,
+      "tol": 0
+    },
+    {
+      "id": "S8-22",
+      "t": 40.033,
+      "frame": 1201,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 29,
+      "tol": 0,
+      "specRef": "S8-22",
+      "note": "peak HUD=29, hero steps onto hire2(25) pad"
+    },
+    {
+      "id": "TW-C2",
+      "t": 40.033,
+      "frame": 1201,
+      "kind": "count",
+      "target": "hero.cash",
+      "expect": 29,
+      "tol": 0
+    },
+    {
+      "id": "PAD-02",
+      "t": 40.133,
+      "frame": 1204,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 26,
+      "tol": 1,
+      "note": "hire2(25) payment begins"
+    },
+    {
+      "id": "HUD-09",
+      "t": 40.533,
+      "frame": 1216,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 15,
+      "tol": 1
+    },
+    {
+      "id": "HUD-10",
+      "t": 40.933,
+      "frame": 1228,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 4,
+      "tol": 0,
+      "note": "hire2 paid off (29->4)"
+    },
+    {
+      "id": "S8-23",
+      "t": 41.0,
+      "frame": 1230,
+      "kind": "event",
+      "target": "hire:helper2",
+      "expect": "spawn",
+      "tol": 0.1,
+      "specRef": "S8-23",
+      "note": "HUD=4; golden-white beam at sell1 (f=1229..1239), helper2 spawns"
+    },
+    {
+      "id": "HUD-11",
+      "t": 41.933,
+      "frame": 1258,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 8,
+      "tol": 0
+    },
+    {
+      "id": "HUD-12",
+      "t": 42.433,
+      "frame": 1273,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 16,
+      "tol": 0
+    },
+    {
+      "id": "S8-24",
+      "t": 43.433,
+      "frame": 1303,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 20,
+      "tol": 0,
+      "specRef": "S8-24",
+      "note": "helper2 auto-sales bring hero cash back to exactly 20"
+    },
+    {
+      "id": "WM-04",
+      "t": 44.6,
+      "frame": 1338,
+      "kind": "event",
+      "target": "watermark:swapToLeftStart",
+      "expect": "crossfade_L",
+      "tol": 0.1
+    },
+    {
+      "id": "PAD-03",
+      "t": 44.633,
+      "frame": 1339,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 19,
+      "tol": 1,
+      "note": "tool(20) payment begins"
+    },
+    {
+      "id": "S8-25",
+      "t": 45.0,
+      "frame": 1350,
+      "kind": "state",
+      "target": "watermark.left_toolPay",
+      "expect": {
+        "watermark": "left",
+        "hud": 10
+      },
+      "tol": 1,
+      "specRef": "S8-25",
+      "note": "watermark back on left (f=1350); HUD=10 at f=1351, 12 at f=1348"
+    },
+    {
+      "id": "HUD-13",
+      "t": 45.533,
+      "frame": 1366,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 0,
+      "tol": 0,
+      "note": "tool(20) paid off"
+    },
+    {
+      "id": "S8-26",
+      "t": 46.0,
+      "frame": 1380,
+      "kind": "event",
+      "target": "tool.upgrade:mower4",
+      "expect": {
+        "padValue": 30,
+        "hud": 0
+      },
+      "tol": 0.1,
+      "specRef": "S8-26",
+      "note": "dual ice-blue beams on hero and helper1; both switch to 4-blade mower; tool pad -> 30"
+    },
+    {
+      "id": "S8-27",
+      "t": 48.5,
+      "frame": 1455,
+      "kind": "state",
+      "target": "harvest3.mower4",
+      "expect": {
+        "tool": "mower4",
+        "purpleCyanTrail": true,
+        "helper1Mower4": true
+      },
+      "tol": 0.1,
+      "specRef": "S8-27"
+    },
+    {
+      "id": "TW-H3",
+      "t": 54.5,
+      "frame": 1635,
+      "kind": "count",
+      "target": "hero.bale",
+      "expect": 30,
+      "tol": 3,
+      "note": "27+ bales visible past top frame edge after sweeping pallet1 on f=1635"
+    },
+    {
+      "id": "S8-28",
+      "t": 56.0,
+      "frame": 1680,
+      "kind": "state",
+      "target": "shed1.feed3",
+      "expect": {
+        "highArcFeed": true,
+        "cowsEating": 6
+      },
+      "tol": 0.1,
+      "specRef": "S8-28"
+    },
+    {
+      "id": "H2-01",
+      "t": 57.2,
+      "frame": 1716,
+      "kind": "event",
+      "target": "helper2:leaveCounter",
+      "expect": "run_to_pool1",
+      "tol": 0.1
+    },
+    {
+      "id": "S8-29",
+      "t": 58.5,
+      "frame": 1755,
+      "kind": "state",
+      "target": "pool1.dualCollect",
+      "expect": {
+        "helper2InPool": true,
+        "helper2MilkColumns": 2,
+        "queueCount": 5
+      },
+      "tol": 0.1,
+      "specRef": "S8-29"
+    },
+    {
+      "id": "TW-H2M",
+      "t": 58.8,
+      "frame": 1764,
+      "kind": "count",
+      "target": "helper2.milk",
+      "expect": 22,
+      "tol": 2,
+      "note": "2 columns x 11 rows = 22 bottles counted on zoom_h2_1764.png"
+    },
+    {
+      "id": "H2-02",
+      "t": 60.0,
+      "frame": 1800,
+      "kind": "event",
+      "target": "helper2:returnCounter",
+      "expect": "sell",
+      "tol": 0.1
+    },
+    {
+      "id": "TW-M3",
+      "t": 62.0,
+      "frame": 1860,
+      "kind": "count",
+      "target": "hero.milk",
+      "expect": 50,
+      "tol": 5,
+      "note": "2 columns x 24+ visible rows past frame top on f=1860"
+    },
+    {
+      "id": "HUD-14",
+      "t": 64.867,
+      "frame": 1946,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 3,
+      "tol": 0,
+      "note": "mega cash pickup begins"
+    },
+    {
+      "id": "HUD-15",
+      "t": 65.467,
+      "frame": 1964,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 33,
+      "tol": 0
+    },
+    {
+      "id": "HUD-16",
+      "t": 66.067,
+      "frame": 1982,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 62,
+      "tol": 0
+    },
+    {
+      "id": "HUD-17",
+      "t": 66.333,
+      "frame": 1990,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 75,
+      "tol": 0,
+      "note": "exact peak=75 at f=1990 (hud_peaks.png)"
+    },
+    {
+      "id": "S8-30",
+      "t": 66.5,
+      "frame": 1995,
+      "kind": "state",
+      "target": "expand.rainbowArch",
+      "expect": {
+        "hud": 65,
+        "rainbowCashArch": true,
+        "padId": "expand"
+      },
+      "tol": 2,
+      "specRef": "S8-30",
+      "note": "iconic green cash rainbow arch pouring into expand(100); HUD drops 75->0 across f=1990..2030"
+    },
+    {
+      "id": "HUD-18",
+      "t": 67.667,
+      "frame": 2030,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 0,
+      "tol": 0,
+      "note": "first batch of 75 paid; expand pad green bar=75%, original video pad label quirk shows '75'"
+    },
+    {
+      "id": "S8-31",
+      "t": 68.0,
+      "frame": 2040,
+      "kind": "state",
+      "target": "expand.afterBatch1",
+      "expect": {
+        "hud": 0,
+        "padProgress": 0.75,
+        "padQuirkText": 75,
+        "padLogicalRemaining": 25
+      },
+      "tol": 0.02,
+      "specRef": "S8-31"
+    },
+    {
+      "id": "HUD-19",
+      "t": 68.767,
+      "frame": 2063,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 18,
+      "tol": 0
+    },
+    {
+      "id": "HUD-20",
+      "t": 69.433,
+      "frame": 2083,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 25,
+      "tol": 0,
+      "note": "exact 2nd pickup peak=25 at f=2083 (hud_peaks.png); 2nd payment begins f=2084"
+    },
+    {
+      "id": "HUD-21",
+      "t": 70.067,
+      "frame": 2102,
+      "kind": "hud",
+      "target": "cash",
+      "expect": 0,
+      "tol": 0,
+      "note": "expand(100) fully paid (75+25=100)"
+    },
+    {
+      "id": "EXP-01",
+      "t": 70.3,
+      "frame": 2109,
+      "kind": "event",
+      "target": "expansion:sinkAndCurtain",
+      "expect": {
+        "yardSESinking": true,
+        "iceCurtainRising": true
+      },
+      "tol": 0.067,
+      "note": "yardSE fence half-sunk on f=2109, completely gone by f=2112"
+    },
+    {
+      "id": "S8-32",
+      "t": 70.5,
+      "frame": 2115,
+      "kind": "state",
+      "target": "expansion.revealed",
+      "expect": {
+        "yardSEGone": true,
+        "iceCurtainVisible": true,
+        "counter2Visible": true,
+        "pool2Visible": true
+      },
+      "tol": 0.05,
+      "specRef": "S8-32"
+    },
+    {
+      "id": "CUST-Y",
+      "t": 70.6,
+      "frame": 2118,
+      "kind": "event",
+      "target": "customer:yellowEnter",
+      "expect": "path2",
+      "tol": 0.067,
+      "note": "yellow customer #1 enters bottom-left; arrives counter2 at f=2132 (71.07s); #2 behind at f=2127"
+    },
+    {
+      "id": "S8-33",
+      "t": 72.0,
+      "frame": 2160,
+      "kind": "state",
+      "target": "coop1.panEnd",
+      "expect": {
+        "chickens": 8,
+        "coopGrid": "2x4",
+        "pallet2Visible": true,
+        "cratesSE": 3,
+        "watermark": "left"
+      },
+      "tol": 0.05,
+      "specRef": "S8-33"
+    },
+    {
+      "id": "WM-05",
+      "t": 72.267,
+      "frame": 2168,
+      "kind": "event",
+      "target": "endcard:blurStart",
+      "expect": {
+        "blurStarted": true,
+        "watermarkFading": true
+      },
+      "tol": 0.067
+    },
+    {
+      "id": "WM-06",
+      "t": 72.467,
+      "frame": 2174,
+      "kind": "event",
+      "target": "watermark:hidden",
+      "expect": "none",
+      "tol": 0.067,
+      "note": "HUD and watermark gone; 5-card carousel slides in (f=2176)"
+    },
+    {
+      "id": "EC-01",
+      "t": 72.8,
+      "frame": 2184,
+      "kind": "event",
+      "target": "endcard:logoIn",
+      "expect": "visible",
+      "tol": 0.067
+    },
+    {
+      "id": "EC-02",
+      "t": 73.067,
+      "frame": 2192,
+      "kind": "event",
+      "target": "endcard:badgesAndCTA",
+      "expect": "visible",
+      "tol": 0.067
+    },
+    {
+      "id": "S8-34",
+      "t": 73.5,
+      "frame": 2205,
+      "kind": "state",
+      "target": "endcard.full",
+      "expect": {
+        "cards": 5,
+        "centerCard": 0,
+        "logo": true,
+        "badges": 2,
+        "cta": "PLAY NOW"
+      },
+      "tol": 0.05,
+      "specRef": "S8-34"
+    },
+    {
+      "id": "EC-03",
+      "t": 74.133,
+      "frame": 2224,
+      "kind": "event",
+      "target": "endcard:swipe1Tap",
+      "expect": "card0->card1",
+      "tol": 0.067
+    },
+    {
+      "id": "S8-35",
+      "t": 74.5,
+      "frame": 2235,
+      "kind": "state",
+      "target": "endcard.card1",
+      "expect": {
+        "centerCard": 1,
+        "theme": "logging_truck"
+      },
+      "tol": 0.1,
+      "specRef": "S8-35"
+    },
+    {
+      "id": "EC-04",
+      "t": 76.267,
+      "frame": 2288,
+      "kind": "event",
+      "target": "endcard:swipe2",
+      "expect": "card1->card2",
+      "tol": 0.067
+    },
+    {
+      "id": "S8-36",
+      "t": 76.5,
+      "frame": 2295,
+      "kind": "state",
+      "target": "endcard.card2",
+      "expect": {
+        "centerCard": 2,
+        "theme": "ice_cliff_weight"
+      },
+      "tol": 0.1,
+      "specRef": "S8-36"
+    },
+    {
+      "id": "EC-END",
+      "t": 77.633,
+      "frame": 2329,
+      "kind": "event",
+      "target": "video:end",
+      "expect": {
+        "centerCard": 3,
+        "audioFaded": true
+      },
+      "tol": 0.033
+    }
+  ]
+}

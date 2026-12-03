@@ -1,4 +1,475 @@
 {
-  "queue1": { "initial": 0, "spawn": [], "walkSpeed": 1.6 },
-  "yellow": { "t": 70.8, "path": [] }
+  "units": "H",
+  "fps": 30,
+  "queue1": {
+    "station": "counter1",
+    "initial": 6,
+    "spacing": 0.6,
+    "walkSpeed": 1.5,
+    "exitSpeed": 1.8,
+    "orderMilk": 4,
+    "orderPay": 4,
+    "serviceCadenceSec": 1.0,
+    "spawn": [
+      {
+        "t": 0.0,
+        "frame": 0,
+        "count": 6,
+        "variant": "customerCyan",
+        "note": "initial 6 queued cyan-jacket customers along path1"
+      },
+      {
+        "t": 12.6,
+        "frame": 378,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 13.6,
+        "frame": 408,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 14.6,
+        "frame": 438,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 15.6,
+        "frame": 468,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 16.6,
+        "frame": 498,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 17.6,
+        "frame": 528,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 35.5,
+        "frame": 1065,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 36.5,
+        "frame": 1095,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 37.6,
+        "frame": 1128,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 38.6,
+        "frame": 1158,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 39.5,
+        "frame": 1185,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 41.6,
+        "frame": 1248,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 42.3,
+        "frame": 1269,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 43.2,
+        "frame": 1296,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 60.6,
+        "frame": 1818,
+        "count": 1,
+        "variant": "customerCyan",
+        "note": "continuous replenishment ~1/s through t=70.6s"
+      },
+      {
+        "t": 61.6,
+        "frame": 1848,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 62.6,
+        "frame": 1878,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 63.6,
+        "frame": 1908,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 64.6,
+        "frame": 1938,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 65.6,
+        "frame": 1968,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 66.6,
+        "frame": 1998,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 67.6,
+        "frame": 2028,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 68.6,
+        "frame": 2058,
+        "count": 1,
+        "variant": "customerCyan"
+      },
+      {
+        "t": 69.6,
+        "frame": 2088,
+        "count": 1,
+        "variant": "customerCyan"
+      }
+    ],
+    "sales": [
+      {
+        "round": 1,
+        "t": 12.4,
+        "frame": 372,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 378
+      },
+      {
+        "round": 1,
+        "t": 13.4,
+        "frame": 402,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 408
+      },
+      {
+        "round": 1,
+        "t": 14.4,
+        "frame": 432,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 438
+      },
+      {
+        "round": 1,
+        "t": 15.4,
+        "frame": 462,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 468
+      },
+      {
+        "round": 1,
+        "t": 16.4,
+        "frame": 492,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 498
+      },
+      {
+        "round": 1,
+        "t": 17.4,
+        "frame": 522,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 528,
+        "note": "lands in cash1 just after hero exits with 20"
+      },
+      {
+        "round": 2,
+        "t": 35.37,
+        "frame": 1061,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 1068
+      },
+      {
+        "round": 2,
+        "t": 36.3,
+        "frame": 1089,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 1096
+      },
+      {
+        "round": 2,
+        "t": 37.47,
+        "frame": 1124,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 1131
+      },
+      {
+        "round": 2,
+        "t": 38.4,
+        "frame": 1152,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 1159
+      },
+      {
+        "round": 2,
+        "t": 39.33,
+        "frame": 1180,
+        "seller": "hero",
+        "pay": 4,
+        "cashFlyFrame": 1186
+      },
+      {
+        "round": 3,
+        "t": 41.6,
+        "frame": 1248,
+        "seller": "helper2",
+        "pay": 4,
+        "note": "helper2 first auto-sale (HUD 4->8)"
+      },
+      {
+        "round": 3,
+        "t": 42.23,
+        "frame": 1267,
+        "seller": "helper2",
+        "pay": 8,
+        "note": "2 rapid sales / accumulated cash (HUD 8->16)"
+      },
+      {
+        "round": 3,
+        "t": 43.23,
+        "frame": 1297,
+        "seller": "helper2",
+        "pay": 4,
+        "note": "HUD 16->20"
+      },
+      {
+        "round": 4,
+        "t": 60.53,
+        "frame": 1816,
+        "seller": "helper2",
+        "pay": 4,
+        "note": "resumes after pool1 milk fetch"
+      },
+      {
+        "round": 4,
+        "t": 61.53,
+        "frame": 1846,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 62.53,
+        "frame": 1876,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 63.53,
+        "frame": 1906,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 64.53,
+        "frame": 1936,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 65.53,
+        "frame": 1966,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 66.53,
+        "frame": 1996,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 67.53,
+        "frame": 2026,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 68.53,
+        "frame": 2056,
+        "seller": "helper2",
+        "pay": 4
+      },
+      {
+        "round": 4,
+        "t": 69.1,
+        "frame": 2073,
+        "seller": "helper2",
+        "pay": 4,
+        "note": "pushes hero final pickup 18->25"
+      }
+    ]
+  },
+  "yellow": {
+    "station": "counter2",
+    "variant": "customerYellow",
+    "t": 70.6,
+    "frame": 2118,
+    "walkSpeed": 4.85,
+    "path": [
+      [
+        -5.65,
+        2.25
+      ],
+      [
+        -4.85,
+        2.27
+      ],
+      [
+        -4.66,
+        2.31
+      ],
+      [
+        -4.31,
+        2.27
+      ],
+      [
+        -3.99,
+        2.24
+      ],
+      [
+        -3.69,
+        2.22
+      ],
+      [
+        -3.55,
+        2.15
+      ]
+    ],
+    "keyframes": [
+      {
+        "t": 70.6,
+        "frame": 2118,
+        "x": -5.65,
+        "z": 2.25,
+        "note": "enters frame bottom-left along path2"
+      },
+      {
+        "t": 70.77,
+        "frame": 2123,
+        "x": -4.85,
+        "z": 2.17
+      },
+      {
+        "t": 70.83,
+        "frame": 2125,
+        "x": -4.66,
+        "z": 2.31
+      },
+      {
+        "t": 70.9,
+        "frame": 2127,
+        "x": -4.31,
+        "z": 2.27
+      },
+      {
+        "t": 70.97,
+        "frame": 2129,
+        "x": -3.99,
+        "z": 2.24
+      },
+      {
+        "t": 71.03,
+        "frame": 2131,
+        "x": -3.69,
+        "z": 2.22
+      },
+      {
+        "t": 71.07,
+        "frame": 2132,
+        "x": -3.57,
+        "z": 2.21,
+        "note": "arrives at counter2"
+      },
+      {
+        "t": 71.2,
+        "frame": 2136,
+        "x": -3.53,
+        "z": 2.12,
+        "note": "waiting at counter2 as camera pans SE"
+      }
+    ],
+    "secondYellow": {
+      "t": 70.9,
+      "frame": 2127,
+      "keyframes": [
+        {
+          "t": 70.9,
+          "frame": 2127,
+          "x": -5.04,
+          "z": 2.29
+        },
+        {
+          "t": 71.0,
+          "frame": 2130,
+          "x": -4.63,
+          "z": 2.23
+        },
+        {
+          "t": 71.1,
+          "frame": 2133,
+          "x": -4.23,
+          "z": 2.21
+        },
+        {
+          "t": 71.17,
+          "frame": 2135,
+          "x": -3.97,
+          "z": 2.18
+        }
+      ]
+    }
+  }
 }
