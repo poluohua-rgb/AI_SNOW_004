@@ -1,0 +1,18 @@
+{
+  "name": "ai-snow-004",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic 720x1280 Three.js replay of AI_SNOW_004.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test",
+    "validate": "node tools/validate.mjs",
+    "capture": "node tools/capture.mjs",
+    "compare": "node tools/compare.mjs",
+    "render-video": "node tools/render-video.mjs"
+  }
+}
