@@ -10,6 +10,8 @@ import { backgroundState } from '../../endcard/background.js';
 import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
+import { archSample } from '../vfx/arch.js';
+import { archActive, archHeroXZ, billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
 import {
   createArrow,
   createChicken,
@@ -95,25 +97,75 @@ function rememberBase(obj) {
   if (obj.userData.baseY == null) obj.userData.baseY = obj.position.y;
 }
 
-function applyLocks(world, byId) {
+/** 原片扩建光幕落在 70.30。回放里付款会提前约 0.2 秒解锁，画面仍等到这一拍。 */
+const FILMED_UNLOCK = 70.3;
+
+function expansionShowT(world) {
+  if (world.mode === 'play') return eventTime(world, Events.EXPANSION_UNLOCK);
+  return FILMED_UNLOCK;
+}
+
+function applyLocks(world, byId, layout) {
   const sunk = new Set(world.flags?.sunkFences ?? []);
-  const t0 = eventTime(world, Events.EXPANSION_UNLOCK);
-  const sinkU = t0 == null ? 0 : clamp((world.t - t0) / 0.12, 0, 1);
-  const drop = PROP.fencePost.height * 1.6 * sinkU * sinkU;
+  const reveal = new Set(layout?.expansion?.reveal ?? []);
+  const showT = expansionShowT(world);
+  const showExp = showT != null && world.t + 1e-9 >= showT;
+  const sinkStart = showT == null ? null : showT - 0.06;
   for (const obj of Object.values(byId)) {
     rememberBase(obj);
     const fenceId = obj.userData?.fenceId
       || (String(obj.name).startsWith('drift:') ? obj.name.slice(6) : null);
+    const id = obj.userData?.regionId || fenceId || obj.name;
+    const expansionPiece = reveal.has(id)
+      || reveal.has(fenceId)
+      || obj.userData?.group === 'expansionReveal'
+      || obj.userData?.locked === true;
     if (fenceId && sunk.has(fenceId)) {
-      obj.visible = sinkU < 0.98;
-      obj.position.y = obj.userData.baseY - drop;
+      if (sinkStart == null || world.t + 1e-9 < sinkStart) {
+        obj.visible = true;
+        obj.position.y = obj.userData.baseY;
+        continue;
+      }
+      const u = clamp((world.t - sinkStart) / 0.16, 0, 1);
+      obj.visible = u < 0.98;
+      obj.position.y = obj.userData.baseY - 1.15 * (u ** 0.7);
       continue;
     }
-    const id = obj.userData?.regionId || obj.userData?.fenceId || obj.name;
     const locked = Boolean(world.locked?.has(id));
-    obj.visible = !locked;
-    if (!locked) obj.position.y = obj.userData.baseY;
+    if (locked || (expansionPiece && !showExp)) {
+      obj.visible = false;
+      continue;
+    }
+    obj.visible = true;
+    if (expansionPiece && obj.userData?.fenceId && showT != null) {
+      const u = clamp((world.t - showT) / 0.22, 0, 1);
+      const ease = 1 - (1 - u) * (1 - u);
+      obj.position.y = obj.userData.baseY - 0.9 * (1 - ease);
+    } else {
+      obj.position.y = obj.userData.baseY;
+    }
   }
+}
+
+function archShiftOf(world) {
+  if (!archActive(world)) return null;
+  const pad = expandPad(world);
+  const hero = world.actor?.('hero');
+  if (!pad || !hero) return null;
+  const stand = archHeroXZ(pad);
+  return {
+    pad,
+    stand,
+    dx: stand[0] - hero.pos[0],
+    dz: stand[1] - hero.pos[1],
+  };
+}
+
+function cashColumnTop(world) {
+  const hero = world.actor?.('hero');
+  const stack = hero ? world.stack?.(hero.stacks?.cash) : null;
+  if (!stack?.items?.length) return 1.5;
+  return stackSlotPos(world, stack, stack.items.length - 1)[1];
 }
 
 function makeRig(actor) {
@@ -175,6 +227,13 @@ function itemPose(world, item, byId) {
       if (stack.anchor?.kind === 'actor') {
         const actor = world.actor(stack.anchor.actorId);
         rot = actor?.facing ?? rot;
+        if (actor?.id === 'hero') {
+          const shift = archShiftOf(world);
+          if (shift) {
+            p[0] += shift.dx;
+            p[2] += shift.dz;
+          }
+        }
         const lag = stack.sway?.lag?.[item.slot ?? 0] ?? 0;
         const vx = actor?.vel?.[0] ?? 0;
         const vz = actor?.vel?.[1] ?? 0;
@@ -344,8 +403,13 @@ export function createStage(scene, layout) {
       live.add(actor.id);
       const rig = ensureRig(actor);
       rig.root.visible = true;
-      rig.root.position.set(actor.pos[0], 0, actor.pos[1]);
-      rig.root.rotation.set(0, facingView(world, actor), 0);
+      const shift = actor.id === 'hero' ? archShiftOf(world) : null;
+      let px = shift ? shift.stand[0] : actor.pos[0];
+      let pz = shift ? shift.stand[1] : actor.pos[1];
+      let face = facingView(world, actor);
+      if (shift) face = Math.atan2(shift.pad.pos[0] - px, shift.pad.pos[1] - pz);
+      rig.root.position.set(px, 0, pz);
+      rig.root.rotation.set(0, face, 0);
       const shown = toolView(world, actor);
       if (rig._tool !== shown.tool) {
         rig.setTool(shown.tool);
@@ -362,7 +426,7 @@ export function createStage(scene, layout) {
       }, world.t);
       if (actor.id === 'hero') {
         ring.visible = true;
-        ring.position.set(actor.pos[0], 0.02, actor.pos[1]);
+        ring.position.set(px, 0.02, pz);
       }
     }
     for (const [id, rig] of rigs) {
@@ -385,10 +449,27 @@ export function createStage(scene, layout) {
       const view = items.views[item.type] ?? items.views.bale;
       const n = counts[item.type] ?? 0;
       if (n >= ITEM_CAP) continue;
-      const { p, rot, rotX } = itemPose(world, item, env.byId);
-      const lift = rotX ? view.height * 0.15 : view.height / 2;
+      let { p, rot, rotX } = itemPose(world, item, env.byId);
+      let pitch = rotX ?? 0;
+      let lift = rotX ? view.height * 0.15 : view.height / 2;
+      const shift = archShiftOf(world);
+      if (shift && item.state === 'stacked' && item.type === 'cash' && p[1] > 4.15) continue;
+      if (shift && billAimsAtExpand(item, shift.pad)) {
+        const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
+        const launchY = Math.min(item.flight.p0?.[1] ?? 4.15, 4.15);
+        const sample = archSample(
+          [shift.stand[0], launchY, shift.stand[1]],
+          [shift.pad.pos[0], 0.3, shift.pad.pos[1]],
+          0.4,
+          u,
+        );
+        p = sample.pos;
+        rot = -Math.PI / 4;
+        pitch = clamp(sample.pitch, -0.8, 0.5) * 0.45;
+        lift = 0;
+      }
       items.dummy.position.set(p[0], p[1] + lift, p[2]);
-      items.dummy.rotation.set(rotX ?? 0, rot, 0);
+      items.dummy.rotation.set(pitch, rot, 0);
       items.dummy.scale.set(1, 1, 1);
       items.dummy.updateMatrix();
       view.mesh.setMatrixAt(n, items.dummy.matrix);
@@ -474,7 +555,7 @@ export function createStage(scene, layout) {
     root: env.root,
     byId: env.byId,
     sync(world) {
-      applyLocks(world, env.byId);
+      applyLocks(world, env.byId, layout);
       syncWheat(world);
       syncActors(world);
       syncAnimals(world);
