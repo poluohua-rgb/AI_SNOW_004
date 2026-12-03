@@ -24,8 +24,9 @@ export function createCrate() {
   root.name = 'crate';
   const { width, height } = DIMS.crate;
   if (!crateMats) {
-    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT });
-    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT });
+    // 原片木箱顶面最亮，朝镜头右侧的 +Z 面稍暗，左侧 -X 面最暗（t46.00：#D8A052 / 约 #B87030 / #99511D）。
+    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT, color: '#E6CDB8' });
+    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT, color: '#C2A08A' });
     const top = envMat({ map: crateTexture('top'), tint: WOOD_TINT });
     // 关键帧里朝 -X 的面斜撑是 \，朝 +Z 的面是 /。
     crateMats = [sideB, sideB, top, top, side, side];
@@ -41,7 +42,7 @@ export function createPallet(size = DIMS.pallet.size) {
   const [w, h, d] = size;
   const root = new THREE.Group();
   root.name = 'pallet';
-  const top = envMat({ map: plankTexture('pallet', HEX.pallet, { contrast: 0.7 }), tint: WOOD_TINT });
+  const top = envMat({ map: plankTexture('pallet', HEX.pallet, { contrast: 0.18 }), tint: WOOD_TINT });
   const seam = envMat({ color: HEX.palletSeam, tint: WOOD_TINT });
   const gap = 0.018;
   const plankD = (d - gap * 2) / 3;
@@ -56,6 +57,8 @@ export function createPallet(size = DIMS.pallet.size) {
   return root;
 }
 
+/** t13.00 实测树干约 #C27A55，比色板的 treeTrunk 亮。 */
+const TREE_LIGHT = '#D08A62';
 let barkMat = null;
 let snowMat = null;
 
@@ -72,11 +75,11 @@ export function createTree(i = 0) {
   const { height, trunk } = DIMS.tree;
   const random = rng('tree', undefined, i);
   if (!barkMat) {
-    barkMat = envMat({ map: barkTexture(), tint: linearTint([0.74, 0.66, 0.62]) });
+    barkMat = envMat({ map: barkTexture(), tint: linearTint([0.78, 0.7, 0.66]) });
     snowMat = envMat({ color: HEX.branchSnow, tint: tintFromPair(HEX.snowLit, HEX.snowShade) });
   }
   const lean = (random() - 0.5) * 0.08;
-  const trunkGeo = new THREE.CylinderGeometry(0.012, trunk / 2, height, 7, 6);
+  const trunkGeo = new THREE.CylinderGeometry(0.01, trunk * 0.36, height, 7, 6);
   trunkGeo.translate(0, height / 2, 0);
   // 树干轻微弯折：越往上越偏。
   const p = trunkGeo.attributes.position;
@@ -94,17 +97,17 @@ export function createTree(i = 0) {
   for (let n = 0; n < count; n += 1) {
     const t = 0.1 + (n / count) * 0.82 + (random() - 0.5) * 0.04;
     const y = height * t;
-    const r = (trunk / 2) * (1 - t) + 0.012 * t;
+    const r = trunk * 0.36 * (1 - t) + 0.01 * t;
     const ang = n * 2.399 + random() * 0.6;
-    const len = (0.1 + random() * 0.12) * (1.25 - t * 0.85);
-    const g = taperedTwig(len, 0.012 * (1.1 - t * 0.5));
+    const len = (0.12 + random() * 0.14) * (1.25 - t * 0.85);
+    const g = taperedTwig(len, 0.009 * (1.1 - t * 0.5));
     const tilt = 0.9 + random() * 0.4;
     g.rotateZ(-tilt);
     g.rotateY(-ang);
     const off = Math.sin(t * Math.PI * 1.2) * 0.03 + t * t * lean;
     g.translate(Math.cos(ang) * r + Math.cos(bendDir) * off, y, Math.sin(ang) * r + Math.sin(bendDir) * off);
     twigs.push(g.toNonIndexed());
-    if (random() < 0.15) {
+    if (random() < 0.4) {
       const s = new THREE.SphereGeometry(0.012 + random() * 0.008, 5, 3);
       s.scale(1.3, 0.6, 1.3);
       s.translate(Math.cos(ang) * (r + 0.02) + Math.cos(bendDir) * off, y + 0.012, Math.sin(ang) * (r + 0.02) + Math.sin(bendDir) * off);
@@ -117,7 +120,7 @@ export function createTree(i = 0) {
     return g;
   }));
   twigGeo.computeVertexNormals();
-  addMesh(root, twigGeo, envMat({ color: HEX.treeTrunk, tint: linearTint([0.74, 0.66, 0.62]) }), { name: 'tree-twigs' });
+  addMesh(root, twigGeo, envMat({ color: TREE_LIGHT, tint: linearTint([0.78, 0.7, 0.66]) }), { name: 'tree-twigs' });
   if (snow.length) {
     const snowGeo = mergeGeometries(snow.map((g) => {
       g.deleteAttribute('uv');
@@ -144,11 +147,12 @@ export function createRock(i = 0) {
   const jitter = new Map();
   for (let n = 0; n < pos.count; n += 1) {
     const key = `${pos.getX(n).toFixed(3)},${pos.getY(n).toFixed(3)},${pos.getZ(n).toFixed(3)}`;
-    if (!jitter.has(key)) jitter.set(key, 0.88 + random() * 0.2);
+    if (!jitter.has(key)) jitter.set(key, 0.84 + random() * 0.28);
     const k = jitter.get(key);
     let y = pos.getY(n) * k;
-    y = Math.max(-0.1, y);
-    pos.setXYZ(n, pos.getX(n) * k * w, (y + 0.1) * (h / 0.62), pos.getZ(n) * k * d);
+    // 原片岩石顶上是一大块略斜的亮面：削平顶部。
+    y = Math.min(0.24 + pos.getX(n) * 0.14, Math.max(-0.1, y));
+    pos.setXYZ(n, (pos.getX(n) * k + y * 0.12) * w * 1.08, (y + 0.1) * (h / 0.62) * 0.9, pos.getZ(n) * k * d);
   }
   const flat = geo;
   flat.computeVertexNormals();
@@ -159,7 +163,7 @@ export function createRock(i = 0) {
   const face = new THREE.Vector3();
   for (let v = 0; v < n.count; v += 3) {
     face.set(n.getX(v) + n.getX(v + 1) + n.getX(v + 2), n.getY(v) + n.getY(v + 1) + n.getY(v + 2), n.getZ(v) + n.getZ(v + 1) + n.getZ(v + 2)).normalize();
-    const k = 0.72 + 0.24 * Math.max(0, face.dot(toLight)) + (random() - 0.5) * 0.04;
+    const k = 0.56 + 0.42 * Math.max(0, face.dot(toLight)) + (random() - 0.5) * 0.08;
     for (let c = 0; c < 3; c += 1) colors.push(k, k, k);
   }
   flat.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

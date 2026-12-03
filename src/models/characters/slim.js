@@ -50,13 +50,14 @@ function torsoGeometry(form) {
     parts.push(toRegion(place(back, { pos: [0, 0.752, 0.0] }), REGION.FACE));
   } else {
     // 披肩式白毛大领：后高前低，前襟垂下一点。
-    parts.push(toRegion(place(torus(0.086, 0.054, 6, 16), { pos: [0, 0.658, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.04, 1, 1.12] }), REGION.FUR));
-    // 棱角分明的深灰兜帽，帽尖往后上方翘（t13.00 排队、70.9 s 黄衣）。
-    parts.push(toRegion(place(sphere(0.103, 8, 6), { pos: [0, 0.77, -0.014], rot: [0, Math.PI / 8, 0], scale: [1, 1.02, 1.06] }), REGION.HEAD));
-    const tip = new THREE.ConeGeometry(0.066, 0.1, 6, 1, true);
-    parts.push(toRegion(place(tip, { pos: [0, 0.842, -0.085], rot: [-1.1, 0, 0] }), REGION.HEAD));
-    const face = sphere(0.07, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
-    parts.push(toRegion(place(face, { pos: [0, 0.752, 0.036] }), REGION.FACE));
+    parts.push(toRegion(place(torus(0.09, 0.062, 6, 16), { pos: [0, 0.656, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.06, 1, 1.12] }), REGION.FUR));
+    // 棱角分明的深灰兜帽，帽尖往后上方翘（t13.00 排队、70.9 s 黄衣）。比肩窄，脸周一圈白毛（review-a ISS-18）。
+    parts.push(toRegion(place(sphere(0.089, 8, 6), { pos: [0, 0.762, -0.014], rot: [0, Math.PI / 8, 0], scale: [1, 1.02, 1.06] }), REGION.HEAD));
+    const tip = new THREE.ConeGeometry(0.056, 0.088, 6, 1, true);
+    parts.push(toRegion(place(tip, { pos: [0, 0.826, -0.076], rot: [-1.1, 0, 0] }), REGION.HEAD));
+    const face = sphere(0.064, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
+    parts.push(toRegion(place(face, { pos: [0, 0.748, 0.03] }), REGION.FACE));
+    parts.push(toRegion(place(torus(0.058, 0.022, 5, 14), { pos: [0, 0.75, 0.066], rot: [-0.12, 0, 0], scale: [1.05, 1.15, 0.8] }), REGION.FUR));
   }
   return merge(parts);
 }

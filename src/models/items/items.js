@@ -4,7 +4,7 @@
  *
  * size 是 units.STACK 的 [w, h, d]（高 = 层距），堆叠和摆放按它算。modelSize 是模型实际外形，
  * 按 annotations/model-proportions.md：麦束 0.41 × 0.22 × 0.21，奶瓶 0.14 × 0.32 × 0.14，
- * 钞票砖 0.35 × 0.083 × 0.20。几何体的原点在 size 盒子中心、底面贴着 size 盒子底面，
+ * 钞票砖 0.26 × 0.056 × 0.148（review-a ISS-17：原片单捆比表里小，约 0.74 × 0.67）。奶瓶有收窄的瓶颈（颈径约 0.58 瓶身）。几何体的原点在 size 盒子中心、底面贴着 size 盒子底面，
  * 所以 position.y = 底 + size[1] / 2 时物体正好落地；比层距高的部分往上伸。
  *
  * 一个网格一种材质（贴图图集），可以直接做 InstancedMesh。outline 是描边参数，视图自己 addOutline。
@@ -23,7 +23,7 @@ import { weldNormals } from './normals.js';
 export const ITEM_MODEL_SIZE = Object.freeze({
   bale: Object.freeze([0.41, 0.22, 0.21]),
   milk: Object.freeze([0.14, 0.32, 0.14]),
-  cash: Object.freeze([0.35, 0.083, 0.2]),
+  cash: Object.freeze([0.26, 0.056, 0.148]),
 });
 
 /** 暗面/亮面比，按原片同一物体的背光面和受光面实测。 */
@@ -110,7 +110,7 @@ function baleGeometry() {
   const bands = BALE_TEX.bands.map((b) => (b - 0.5) * L);
   const deform = ([x, y, z]) => {
     let k = 1 + 0.03 * Math.max(0, Math.cos((Math.PI * x) / (L / 3)));
-    for (const xb of bands) k -= 0.075 * Math.exp(-(((x - xb) / 0.011) ** 2));
+    for (const xb of bands) k -= 0.08 * Math.exp(-(((x - xb) / 0.017) ** 2));
     return [x, y * k, z * k];
   };
   const uvOf = (_fi, [x, y, z]) => [
@@ -125,8 +125,8 @@ function milkGeometry() {
   const r = Dm / 2;
   const prof = [
     [0, 0], [r * 0.86, 0], [r * 0.97, 0.012], [r, 0.035],
-    [r, H * 0.6], [r * 0.985, H * 0.66], [r * 0.93, H * 0.72], [r * 0.83, H * 0.77], [r * 0.76, H * 0.795],
-    [r * 0.78, H * MILK_V.capLo], [r * 0.8, H * 0.83], [r * 0.8, H * 0.95], [r * 0.77, H * 0.985], [r * 0.7, H], [0, H],
+    [r, H * 0.58], [r * 0.98, H * 0.64], [r * 0.9, H * 0.7], [r * 0.74, H * 0.75], [r * 0.6, H * 0.785],
+    [r * 0.58, H * MILK_V.capLo - 0.004], [r * 0.68, H * MILK_V.capLo], [r * 0.7, H * 0.83], [r * 0.7, H * 0.95], [r * 0.67, H * 0.985], [r * 0.6, H], [0, H],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const geo = new THREE.LatheGeometry(prof, 24);
   const p = geo.attributes.position;
@@ -152,7 +152,7 @@ function cashGeometry() {
     else s = x + L / 2;
     return [s / per, (1 - tf) * Math.max(0, Math.min(1, y / H + 0.5))];
   };
-  return seatOnStack(roundedBox([L, H, D], 0.022, [16, 4, 10], { uvOf }), H, STACK.cash.size[1]);
+  return seatOnStack(roundedBox([L, H, D], 0.016, [16, 4, 10], { uvOf }), H, STACK.cash.size[1]);
 }
 
 const TABLE = {

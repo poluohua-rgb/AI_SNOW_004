@@ -47,7 +47,7 @@ export function createPool(polygon = []) {
   let outer = cleanPolygon(polygon.length >= 3 ? polygon : DEFAULT);
   if (signedArea(outer) < 0) outer = [...outer].reverse();
   const { rim, rimHeight, corner } = DIMS.pool;
-  const bevel = 0.035;
+  const bevel = 0.04;
   const inner = offsetPolygon(outer, -rim);
   const { rimMat: rm, iceMat: im } = materials();
 

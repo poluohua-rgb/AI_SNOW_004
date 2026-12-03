@@ -147,7 +147,7 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
 
 /**
  * 上层木箱落在脚下占地有重叠的最高一只木箱顶上（对齐的和错开半只的都算），
- * 脚下没有木箱就落地。layout 里上层 y 还是旧层高 0.46，这里按箱高 0.391 重算。
+ * 脚下没有木箱就落地。layout 里上层 y 还是旧层高 0.46，这里按箱高 0.391 重算；上层再按名字歪一点。
  */
 function restackCrates(root) {
   const crates = root.children.filter((obj) => obj.name?.startsWith('crate'));
@@ -165,7 +165,15 @@ function restackCrates(root) {
       return best;
     }, null);
     upper.position.y = below ? below.position.y + h : 0;
+    // 原片叠起来的上层木箱都明显歪着放（t46.00 约 20–25°）。
+    if (below) upper.rotation.y = below.rotation.y + (hashName(upper.name) % 2 ? 0.42 : -0.36);
   }
+}
+
+function hashName(name = '') {
+  let h = 0;
+  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return h;
 }
 
 function palletSize(id) {

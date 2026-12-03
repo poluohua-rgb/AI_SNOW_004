@@ -50,12 +50,12 @@ export const BODY = Object.freeze({
 /**
  * 堆叠层距和占地。dy 是层距，size 是模型外形 [宽, 高, 深]。
  * 麦束 dy 0.193、外形 0.41×0.22×0.21；奶瓶 dy 0.254、dx 0.16、直径 0.14、高 0.32；
- * 钞票 dy 0.083、外形 0.35×0.083×0.20。高比层距大的部分向上伸出。
+ * 钞票 dy 0.056、外形 0.26×0.056×0.148（review-a ISS-17 按原片缩小）。高比层距大的部分向上伸出。
  */
 export const STACK = Object.freeze({
   bale: Object.freeze({ dy: 0.193, size: Object.freeze([0.41, 0.22, 0.21]) }),
   milk: Object.freeze({ dy: 0.254, dx: 0.16, diameter: 0.14, size: Object.freeze([0.14, 0.32, 0.14]) }),
-  cash: Object.freeze({ dy: 0.083, size: Object.freeze([0.35, 0.083, 0.2]) }),
+  cash: Object.freeze({ dy: 0.056, size: Object.freeze([0.26, 0.056, 0.148]) }),
 });
 
 /**
@@ -71,7 +71,7 @@ export const PROP = Object.freeze({
   tree: Object.freeze({ height: 1.95, trunk: 0.18 }),
   rock: Object.freeze({ diameter: 0.578, size: Object.freeze([0.578, 0.357, 0.476]) }),
   cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52 }),
-  coop: Object.freeze({ width: 2.35, depth: 2.07, height: 0.68 }),
+  coop: Object.freeze({ width: 1.81, depth: 1.6, height: 0.62 }),
   pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
   counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
   cow: Object.freeze({ length: 1.05, height: 0.85 }),

@@ -1,6 +1,6 @@
 /**
  * OWNER: WP03
- * heroAtlas(variant: 'hero' | 'helper1') -> CanvasTexture（1024×1280，分区见 regions.js）
+ * heroAtlas(variant: 'hero' | 'helper1' | 'helper2') -> CanvasTexture（1024×1280，分区见 regions.js）
  *
  * 全部原创程序绘制，配色分区对照 t00.00（背面）、t13.00 / t58.50（正面）、t66.50（侧后）：
  *   衣身   宝蓝 #0F86CC 羽绒横格，缝处 #0B6EAA，背后棕色交叉背带 + 腰带 + 米黄补丁，
@@ -50,19 +50,26 @@ function bodyX(u) {
   return REGION.BODY.x + u * REGION.BODY.w;
 }
 
+/**
+ * 当前图集的衣色。helper2 是青色同款棉袄（t61.00 柜台：亮面约 #0DA3C8，兜帽 #0DC4DE），
+ * 灰裤、深棕手套，没有背带、补丁和腰包。painter 同步执行，开画前设好。
+ */
+const C = { coat: HEX.coat, coatShade: HEX.coatShade };
+const HELPER2 = Object.freeze({ coat: '#14AED3', coatShade: '#0B86A8', leg: '#73707A', mitten: '#5A3E2E' });
+
 function paintCoat(ctx, rng, variant) {
   const R = REGION.BODY;
-  fillTile(ctx, fabricTile(rng, HEX.coat, { amp: 0.045, twill: 0.03 }), R);
+  fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
   // 横格：腰带以上 4 格，以下 3 格（下摆更宽）。
   const rows = [R.y, bodyY(0.66), bodyY(0.6), bodyY(0.535), bodyY(0.47), bodyY(0.4), bodyY(0.32), bodyY(0.245), R.y + R.h];
-  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: HEX.coat, seamHex: tone(HEX.coatShade, 0.95, 0.75), stitchCss: STITCH_BLUE, puff: 0.2 }));
+  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: C.coat, seamHex: tone(C.coatShade, 0.95, 0.75), stitchCss: STITCH_BLUE, puff: 0.2 }));
   // 体侧接缝与前襟。
   for (const u of [0.25, 0.75]) {
-    line(ctx, [[bodyX(u), R.y], [bodyX(u), R.y + R.h]], tone(HEX.coatShade, 0.9, 0.7), 3);
+    line(ctx, [[bodyX(u), R.y], [bodyX(u), R.y + R.h]], tone(C.coatShade, 0.9, 0.7), 3);
     stitch(ctx, [[bodyX(u) + 5, R.y], [bodyX(u) + 5, R.y + R.h]], { color: STITCH_BLUE, width: 1.3, dash: [5, 4] });
   }
   wrapX(ctx, R, () => {
-    line(ctx, [[bodyX(0), R.y], [bodyX(0), R.y + R.h]], tone(HEX.coatShade, 0.85, 0.85), 4);
+    line(ctx, [[bodyX(0), R.y], [bodyX(0), R.y + R.h]], tone(C.coatShade, 0.85, 0.85), 4);
     // 前襟牛角扣（被胡子和毛领盖掉一半，下半段露出）。
     for (const y of [0.36, 0.28]) {
       const cy = bodyY(y);
@@ -82,6 +89,7 @@ function paintCoat(ctx, rng, variant) {
     [1, 'rgba(0,30,60,0.22)'],
   ]);
 
+  if (variant === 'helper2') return;
   const strapW = 38;
   const beltY = bodyY(0.42);
   const leatherOpts = { width: strapW, hex: HEX.strap, darkHex: HEX.strapShade };
@@ -194,13 +202,13 @@ function paintBadge(ctx, x, y) {
 
 function paintSleeve(ctx, rng) {
   const R = REGION.SLEEVE;
-  fillTile(ctx, fabricTile(rng, HEX.coat, { amp: 0.045, twill: 0.03 }), R);
+  fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
   const rows = [];
   for (let i = 0; i <= 5; i += 1) rows.push(R.y + (R.h * i) / 5);
-  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: HEX.coat, seamHex: tone(HEX.coatShade, 0.95, 0.7), stitchCss: STITCH_BLUE, puff: 0.24 }));
+  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: C.coat, seamHex: tone(C.coatShade, 0.95, 0.7), stitchCss: STITCH_BLUE, puff: 0.24 }));
   // 内侧接缝（u=0.5 朝后、贴身那面），压暗一些。
   wrapX(ctx, R, () => {
-    line(ctx, [[R.x + R.w * 0.5, R.y], [R.x + R.w * 0.5, R.y + R.h]], tone(HEX.coatShade, 0.9, 0.6), 3);
+    line(ctx, [[R.x + R.w * 0.5, R.y], [R.x + R.w * 0.5, R.y + R.h]], tone(C.coatShade, 0.9, 0.6), 3);
   });
   // 肩外侧米白交叉编织：两条边线夹一串 X，左右两只袖子各用一侧。
   for (const u of [0.25, 0.75]) {
@@ -209,7 +217,7 @@ function paintSleeve(ctx, rng) {
     const y1 = R.y + R.h * 0.4;
     const half = 30;
     ctx.save();
-    ctx.fillStyle = tone(HEX.coatShade, 0.85, 0.55);
+    ctx.fillStyle = tone(C.coatShade, 0.85, 0.55);
     ctx.fillRect(cx - half - 4, y0, half * 2 + 8, y1 - y0);
     ctx.restore();
     for (const s of [-1, 1]) line(ctx, [[cx + s * half, y0], [cx + s * half, y1]], HEX.shoulderWeave, 4);
@@ -230,19 +238,19 @@ function paintSleeve(ctx, rng) {
 
 function paintHood(ctx, rng) {
   const R = REGION.HEAD;
-  fillTile(ctx, fabricTile(rng, HEX.coat, { amp: 0.04, twill: 0.028 }), R);
+  fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.04, twill: 0.028 }), R);
   // 球面经线方向的缝：后中一道、两侧各一道，一路收到帽顶。
   wrapX(ctx, R, () => {
     for (const u of [0.75, 0.0, 0.5]) {
       const x = R.x + R.w * u;
-      line(ctx, [[x, R.y], [x, R.y + R.h * 0.92]], tone(HEX.coatShade, 0.9, 0.7), 3);
+      line(ctx, [[x, R.y], [x, R.y + R.h * 0.92]], tone(C.coatShade, 0.9, 0.7), 3);
       stitch(ctx, [[x + 6, R.y], [x + 6, R.y + R.h * 0.92]], { color: STITCH_BLUE, width: 1.3, dash: [5, 4] });
       stitch(ctx, [[x - 6, R.y], [x - 6, R.y + R.h * 0.92]], { color: STITCH_BLUE, width: 1.3, dash: [5, 4] });
     }
   });
   // 两道纬向绗缝让兜帽也有鼓包。
   const rows = [R.y, R.y + R.h * 0.3, R.y + R.h * 0.58, R.y + R.h];
-  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: HEX.coat, seamHex: tone(HEX.coatShade, 0.95, 0.45), stitchCss: STITCH_BLUE, puff: 0.12, seamWidth: 2 }));
+  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: C.coat, seamHex: tone(C.coatShade, 0.95, 0.45), stitchCss: STITCH_BLUE, puff: 0.12, seamWidth: 2 }));
   verticalShade(ctx, R, [
     [0, 'rgba(255,255,255,0.16)'],
     [0.35, 'rgba(255,255,255,0.04)'],
@@ -340,8 +348,12 @@ function paintMitten(ctx, rng, rect = REGION.MITTEN, hex = HEX.heroGloves) {
   verticalShade(ctx, rect, [[0, 'rgba(255,255,255,0.1)'], [1, 'rgba(0,0,0,0.25)']]);
 }
 
-function paintLeg(ctx, rng) {
+function paintLeg(ctx, rng, variant) {
   const R = REGION.LEG;
+  if (variant === 'helper2') {
+    fillTile(ctx, fabricTile(rng, HELPER2.leg, { size: 64, amp: 0.06, twill: 0.04 }), R);
+    return;
+  }
   fillTile(ctx, fabricTile(rng, '#4A3A31', { size: 64, amp: 0.06, twill: 0.04 }), R);
   // 斜缠的绑腿布带。
   const band = '#8A6A4E';
@@ -515,7 +527,9 @@ function paintScarf(ctx, rng) {
 
 function painter(variant) {
   return (ctx, w, h, rng) => {
-    ctx.fillStyle = HEX.coat;
+    C.coat = variant === 'helper2' ? HELPER2.coat : HEX.coat;
+    C.coatShade = variant === 'helper2' ? HELPER2.coatShade : HEX.coatShade;
+    ctx.fillStyle = C.coat;
     ctx.fillRect(0, 0, w, h);
     paintCoat(ctx, rng, variant);
     paintSleeve(ctx, rng);
@@ -523,16 +537,16 @@ function painter(variant) {
     paintFur(ctx, rng);
     paintLeather(ctx, rng);
     paintBoot(ctx, rng);
-    paintMitten(ctx, rng);
-    paintLeg(ctx, rng);
+    paintMitten(ctx, rng, REGION.MITTEN, variant === 'helper2' ? HELPER2.mitten : HEX.heroGloves);
+    paintLeg(ctx, rng, variant);
     paintFace(ctx, rng);
     if (variant === 'helper1') paintScarf(ctx, rng);
   };
 }
 
-/** @param {'hero'|'helper1'} variant */
+/** @param {'hero'|'helper1'|'helper2'} variant */
 export function heroAtlas(variant = 'hero') {
-  const key = variant === 'helper1' ? 'helper1' : 'hero';
+  const key = variant === 'helper1' || variant === 'helper2' ? variant : 'hero';
   const tex = getTexture(`char-${key}-atlas`, { w: ATLAS_W, h: ATLAS_H, painter: painter(key) });
   tex.anisotropy = 4;
   return tex;

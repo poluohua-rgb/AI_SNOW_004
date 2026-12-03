@@ -118,10 +118,10 @@ function applyLocks(world, byId) {
 
 function makeRig(actor) {
   const variant = actor.variant;
-  if (variant === 'hero' || variant === 'helper1' || actor.kind === 'hero') {
-    return createHero({ variant: variant === 'helper1' ? 'helper1' : 'hero' });
+  if (variant === 'hero' || variant === 'helper1' || variant === 'helper2' || actor.kind === 'hero') {
+    return createHero({ variant: variant === 'helper1' || variant === 'helper2' ? variant : 'hero' });
   }
-  const slim = variant === 'helper2' || variant === 'customerYellow' || variant === 'customerCyan'
+  const slim = variant === 'customerYellow' || variant === 'customerCyan'
     ? variant
     : 'customerCyan';
   return createSlimCharacter({ variant: slim });

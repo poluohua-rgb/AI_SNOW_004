@@ -7,8 +7,8 @@
  */
 
 export const DIMS = Object.freeze({
-  fencePost: Object.freeze({ width: 0.155, height: 0.47, depth: 0.14, step: 0.105 }),
-  cornerPost: Object.freeze({ width: 0.22, height: 0.71 }),
+  fencePost: Object.freeze({ width: 0.09, height: 0.47, depth: 0.086, step: 0.105 }),
+  cornerPost: Object.freeze({ width: 0.17, height: 0.66 }),
   wheatTuft: Object.freeze({ diameter: 0.38, height: 0.93, step: 0.42, jitter: 0.05, blades: 8 }),
   crate: Object.freeze({ width: 0.357, height: 0.391 }),
   pallet: Object.freeze({
@@ -19,9 +19,9 @@ export const DIMS = Object.freeze({
   rock: Object.freeze({ size: Object.freeze([0.578, 0.357, 0.476]) }),
   cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52, zBack: -1.17 }),
   trough: Object.freeze({ length: 1.85, depth: 0.36, height: 0.25 }),
-  coop: Object.freeze({ width: 2.35, depth: 2.07, height: 0.68 }),
-  coopTrough: Object.freeze({ length: 1.2, depth: 0.34, height: 0.22 }),
-  pool: Object.freeze({ rim: 0.12, rimHeight: 0.1, corner: 0.16 }),
+  coop: Object.freeze({ width: 1.81, depth: 1.6, height: 0.62 }),
+  coopTrough: Object.freeze({ length: 0.96, depth: 0.3, height: 0.2 }),
+  pool: Object.freeze({ rim: 0.095, rimHeight: 0.1, corner: 0.16 }),
   counter: Object.freeze({ length: 1.4, depth: 0.64, height: 0.36 }),
   basket: Object.freeze({ size: Object.freeze([0.42, 0.24, 0.42]) }),
   register: Object.freeze({ size: Object.freeze([0.26, 0.2, 0.24]) }),

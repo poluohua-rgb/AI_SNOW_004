@@ -50,15 +50,15 @@ export function fencePostTexture() {
       });
       grainLines(ctx, w, h * 0.8, rng, { count: 14, color: scaleRgb(wood, 0.78), vertical: true });
       grainLines(ctx, w, h * 0.8, rng, { count: 8, color: mixRgb(wood, [255, 220, 170], 0.35), vertical: true });
-      // 雪帽：v ≈ 0.5 起向上柔和渐白，尖顶（v > 0.8）是纯雪。
+      // 雪帽：v ≈ 0.6 起向上柔和渐白，尖顶（v > 0.84）是纯雪。
       const image = ctx.getImageData(0, 0, w, h);
       const d = image.data;
       for (let y = 0; y < h; y += 1) {
         const v = 1 - (y + 0.5) / h;
         for (let x = 0; x < w; x += 1) {
           const u = (x + 0.5) / w;
-          const start = 0.5 + (edge.at(u, 0.5) - 0.5) * 0.08;
-          const t = Math.min(1, Math.max(0, (v - start) / 0.3));
+          const start = 0.6 + (edge.at(u, 0.5) - 0.5) * 0.08;
+          const t = Math.min(1, Math.max(0, (v - start) / 0.24));
           if (t <= 0) continue;
           const s = t * t * (3 - 2 * t);
           const i = (y * w + x) * 4;
@@ -112,9 +112,10 @@ export function crateTexture(face = 'side') {
     w: 256,
     h: 256,
     painter(ctx, w, h, rng) {
-      const frame = hexRgb(HEX.crateFrame);
-      const inset = hexRgb(HEX.crateInset);
-      const brace = hexRgb(HEX.crateBrace);
+      // 原片木箱比色板偏金黄：t46.00 顶面面板约 #D8A052，框更亮。
+      const frame = mixRgb(hexRgb(HEX.crateFrame), [240, 186, 108], 0.55);
+      const inset = mixRgb(hexRgb(HEX.crateInset), [214, 150, 74], 0.4);
+      const brace = mixRgb(hexRgb(HEX.crateBrace), [238, 182, 104], 0.55);
       const light = [255, 226, 180];
       const tone = valueGrid(rng, 10);
       const b = Math.round(w * 0.13);
@@ -143,9 +144,9 @@ export function crateTexture(face = 'side') {
       ctx.fillStyle = rgbCss(mixRgb(inset, light, 0.3), 0.7);
       ctx.fillRect(b, h - b - 3, w - 2 * b, 3);
       ctx.fillRect(w - b - 3, b, 3, h - 2 * b);
-      // 框的内倒角线。
-      ctx.strokeStyle = rgbCss(scaleRgb(frame, 0.75), 0.8);
-      ctx.lineWidth = 2;
+      // 框的内倒角线（原片这里是一道清楚的深缝）。
+      ctx.strokeStyle = rgbCss(scaleRgb(inset, 0.5), 0.9);
+      ctx.lineWidth = 3;
       ctx.strokeRect(b - 1, b - 1, w - 2 * b + 2, h - 2 * b + 2);
       ctx.save();
       ctx.beginPath();
@@ -174,7 +175,7 @@ export function barkTexture() {
     w: 128,
     h: 512,
     painter(ctx, w, h, rng) {
-      const base = hexRgb(HEX.treeTrunk);
+      const base = mixRgb(hexRgb(HEX.treeTrunk), [214, 140, 98], 0.85);
       const tone = valueGrid(rng, 12);
       fillPixels(ctx, w, h, (u, v) => scaleRgb(base, 1 + (tone.at(u, v * 0.3) - 0.5) * 0.12));
       grainLines(ctx, w, h, rng, { count: 22, color: scaleRgb(base, 0.72), vertical: true, width: [0.8, 2.2], alpha: [0.25, 0.55] });
