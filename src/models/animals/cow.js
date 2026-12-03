@@ -36,8 +36,8 @@ const H = COW_SHAPE.head;
 const LEG_H = 0.34;
 const NECK = [0, 0.62, B.z + B.l / 2 - 0.04];
 const HEAD_Z = 0.15;
-const EAT_PITCH = 24 * DEG;
-const NOD = 9 * DEG;
+const EAT_PITCH = 10 * DEG;
+const NOD = 12 * DEG;
 
 const HEAD_FACES = {
   pz: RG.HEAD_PZ, nz: RG.HEAD_NZ, px: RG.HEAD_PX, nx: RG.HEAD_NX, py: RG.HEAD_PY, ny: RG.HEAD_NY,
