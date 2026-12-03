@@ -1,8 +1,11 @@
 /**
- * OWNER: WP08 — 整文件替换。
+ * OWNER: WP08。
  * app 每帧把摇杆/键盘写成 world.command.axis，单位是世界 xz 的速度（单位/秒）。
- * 本系统只写 vel 和朝向，位移在 movement 里积分。
+ * 人在麦田里且拿着工具时，速度按收割比例放慢。
  */
+
+import { GAMEPLAY } from '../../config/gameplay.js';
+import { actorInField } from '../wheat.js';
 
 const HOLD_SPEED = 0.05;
 
@@ -12,10 +15,16 @@ const HOLD_SPEED = 0.05;
  */
 export function stepActor(world, actor) {
   const axis = world.command?.axis ?? [0, 0];
-  actor.vel[0] = axis[0];
-  actor.vel[1] = axis[1];
-  const speed = Math.hypot(axis[0], axis[1]);
+  const harvesting = actor.tool !== 'none' && actorInField(world, actor);
+  const scale = harvesting ? GAMEPLAY.harvestSpeedScale : 1;
+  actor.vel[0] = axis[0] * scale;
+  actor.vel[1] = axis[1] * scale;
+  const speed = Math.hypot(actor.vel[0], actor.vel[1]);
   actor.anim.speed = speed;
-  actor.anim.mode = speed > HOLD_SPEED ? 'run' : 'idle';
-  if (speed > HOLD_SPEED) actor.facing = Math.atan2(axis[0], axis[1]);
+  if (speed > HOLD_SPEED) {
+    actor.anim.mode = harvesting ? 'harvest' : 'run';
+    actor.facing = Math.atan2(actor.vel[0], actor.vel[1]);
+  } else {
+    actor.anim.mode = harvesting ? 'harvest' : 'idle';
+  }
 }

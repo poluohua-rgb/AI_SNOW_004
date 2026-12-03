@@ -10,6 +10,7 @@
  *   world.t / world.tick / world.actors / world.bus / world.flags / world.tracks
  *
  * 本文件和整个 sim/ 不许 import three 或碰 DOM。
+ * 工位、交互区、升级垫、排队路径只从 layout 的字段读，不写死坐标。
  *
  * 每 tick 的顺序（架构 §4.1）：
  * director → controllers → movement → zones → harvest → production
@@ -18,12 +19,14 @@
 
 import layoutData from '../../data/layout.json' with { type: 'json' };
 import scriptData from '../timeline/script.js';
+import { GAMEPLAY } from '../config/gameplay.js';
 import { DURATION, END_TICK, PROP, SEED, SIM_HZ } from '../config/units.js';
 import { EventBus } from '../core/events.js';
 import { fnv1a, quantize } from '../core/math.js';
 import { createDirector } from '../timeline/director.js';
 import { createFallbackTracks } from '../timeline/loaders.js';
 import { createActor } from './actors.js';
+import { bind } from './bind.js';
 import { stepActor as stepScripted } from './controllers/scripted.js';
 import { stepActor as stepInput } from './controllers/input.js';
 import { stepActor as stepAi } from './controllers/ai.js';
@@ -36,6 +39,8 @@ import { step as stepTransfers } from './transfers.js';
 import { step as stepPads } from './pads.js';
 import { step as stepExpansion } from './expansion.js';
 import { step as stepGuide } from './guide.js';
+import { attachEconomy } from './listen.js';
+import { stackCount } from './stacks.js';
 
 export const SYSTEM_ORDER = Object.freeze([
   'director',
@@ -57,6 +62,8 @@ function freshFlags() {
     guide: /** @type {string|null} */ (null),
     watermark: /** @type {'left'|'right'} */ ('left'),
     endcard: false,
+    expanded: false,
+    sunkFences: [],
   };
 }
 
@@ -119,26 +126,6 @@ export function createWorld(options = {}) {
       world.t = 0;
       world.hud = 0;
       world.flags = freshFlags();
-      world.stacks = [];
-      world.items = [];
-      world.zones = (world.layout.zones ?? []).map((zone) => ({
-        id: zone.id,
-        kind: zone.kind,
-        shape: zone.shape,
-        occupants: [],
-        active: false,
-        stationId: zone.station,
-      }));
-      world.pads = (world.layout.pads ?? []).map((pad) => ({
-        id: pad.id,
-        icon: pad.icon,
-        cost: pad.cost,
-        paid: 0,
-        nextCost: pad.nextCost,
-        state: 'hidden',
-        spawnT: 0,
-        display: pad.cost,
-      }));
       actors.length = 0;
       actors.push(createActor({
         id: 'hero',
@@ -147,11 +134,14 @@ export function createWorld(options = {}) {
         variant: 'hero',
         controller: world.mode === 'play' ? 'input' : 'scripted',
       }));
+      bind(world);
       bus.resetLog();
       director.reset();
-      director.step(world);
-      const hero = world.actor('hero');
-      if (hero && hero.controller === 'scripted') stepScripted(world, hero);
+      if (world.mode !== 'play') {
+        director.step(world);
+        const hero = world.actor('hero');
+        if (hero && hero.controller === 'scripted') stepScripted(world, hero);
+      }
     },
 
     step() {
@@ -159,6 +149,8 @@ export function createWorld(options = {}) {
       world.t = world.tick / hz;
       const dt = 1 / hz;
       for (const name of SYSTEM_ORDER) systems[name](world, dt);
+      const hero = world.actor('hero');
+      world.hud = stackCount(world, hero?.stacks?.cash);
     },
 
     seek(time) {
@@ -170,6 +162,8 @@ export function createWorld(options = {}) {
 
     hash() {
       const hero = world.actor('hero');
+      let padScore = 0;
+      for (const pad of world.pads) padScore += pad.paid * 3 + pad.display;
       const parts = [
         world.tick,
         hero ? quantize(hero.pos[0]) : 0,
@@ -183,9 +177,13 @@ export function createWorld(options = {}) {
         world.flags.watermark,
         world.flags.guide ?? '-',
         world.flags.endcard ? 1 : 0,
+        world.flags.expanded ? 1 : 0,
         world.bus.log.length,
         world.stacks.length,
         world.items.length,
+        world.wheatCuts,
+        padScore,
+        world.saleCursor ?? 0,
       ];
       return fnv1a(parts.join('|')).toString(16).padStart(8, '0');
     },
@@ -224,7 +222,9 @@ export function createWorld(options = {}) {
   };
 
   const systems = {
-    director: (w) => director.step(w),
+    director: (w) => {
+      if (w.mode !== 'play') director.step(w);
+    },
     controllers: (w) => {
       for (const actor of w.actors) {
         if (actor.controller === 'input') stepInput(w, actor);
@@ -244,13 +244,19 @@ export function createWorld(options = {}) {
     animation: stepAnimation,
   };
 
+  attachEconomy(world);
   world.reset();
   return world;
 }
 
-function stepAnimation(world) {
+function stepAnimation(world, dt) {
   for (const actor of world.actors) {
     actor.anim.phase = (world.t / PROP.runPeriod) % 1;
+    if (actor.glow > 0) actor.glow = Math.max(0, actor.glow - dt / GAMEPLAY.glowSec);
+    const carrying = stackCount(world, actor.stacks?.bale) > 0
+      || stackCount(world, actor.stacks?.milk) > 0
+      || stackCount(world, actor.stacks?.cash) > 0;
+    actor.anim.carrying = carrying;
     if (actor.tool === 'scythe3') {
       actor.toolSpin = world.t * PROP.scythe.rps * Math.PI * 2;
       actor.toolDeployed = true;

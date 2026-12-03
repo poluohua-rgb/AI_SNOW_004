@@ -1,2 +1,125 @@
-/** OWNER: WP08 — 整文件替换。柜台卸货和售出时刻。 */
-export function step(_world, _dt) {}
+/**
+ * OWNER: WP08。回放按 customers.json 的 sales 时刻结算；
+ * 试玩按同一份表里的 serviceCadenceSec，默认 1 秒一位。
+ * 一次成交消耗 orderMilk 瓶奶，付出该条记录的 pay。
+ */
+
+import { GAMEPLAY } from '../config/gameplay.js';
+import { Events } from '../contracts.js';
+import { createActor } from './actors.js';
+import { stackCount } from './stacks.js';
+import { launchFromStack, spawnFlying, workerInZone } from './transfers.js';
+
+function headActor(world, stationId) {
+  for (const record of world.customers) {
+    if (record.stationId === stationId && record.state === 'atCounter') {
+      return world.actor(record.actorId);
+    }
+  }
+  return null;
+}
+
+function promote(world, queueId) {
+  let next = null;
+  for (const record of world.customers) {
+    if (record.queueId !== queueId) continue;
+    if (record.state === 'atCounter') return;
+    if (record.state === 'leaving' || record.follow) continue;
+    if (!next || record.queueIndex < next.queueIndex) next = record;
+  }
+  if (!next) return;
+  next.state = 'atCounter';
+  next.bubble = 'want';
+}
+
+function performSale(world, stationId, pay, milk) {
+  const milkId = `counter:${stationId}:milk`;
+  if (stackCount(world, milkId) < milk) return false;
+  const station = world.stations.find((item) => item.id === stationId);
+  const stand = station?.stand ?? [0, 0];
+  const head = headActor(world, stationId);
+  const point = head
+    ? [head.pos[0], 1.15, head.pos[1]]
+    : [stand[0], 1.15, stand[1]];
+  for (let i = 0; i < milk; i += 1) {
+    launchFromStack(world, milkId, { consume: true, point, context: 'sale' });
+  }
+  const cashId = `counter:${stationId}:cash`;
+  const p0 = [stand[0], 0.7, stand[1]];
+  for (let i = 0; i < pay; i += 1) {
+    spawnFlying(world, {
+      type: 'cash',
+      p0,
+      toId: cashId,
+      context: 'sale',
+      arc: GAMEPLAY.cashArcHeight,
+    });
+  }
+  if (head) {
+    const record = world.customerById.get(head.id);
+    if (record?.queueId) {
+      record.bubble = 'done';
+      record.state = 'leaving';
+      record.travel = 0;
+      promote(world, record.queueId);
+    }
+  }
+  world.bus.emit(Events.SALE, { stationId, amount: pay, milk, t: world.t });
+  return true;
+}
+
+function spawnLate(world) {
+  for (const spec of world.lateSpawns ?? []) {
+    if (spec.done || world.t + 1e-9 < spec.t) continue;
+    spec.done = true;
+    if (world.actor(spec.id)) continue;
+    const first = spec.keyframes[0];
+    const actor = createActor({
+      id: spec.id,
+      kind: 'customer',
+      variant: spec.variant ?? 'customerYellow',
+      controller: 'ai',
+      pos: [first.x, first.z],
+    });
+    world.actors.push(actor);
+    const record = {
+      actorId: spec.id,
+      state: 'walk',
+      bubble: null,
+      queueIndex: -1,
+      queueId: null,
+      stationId: null,
+      follow: spec.keyframes,
+    };
+    world.customers.push(record);
+    world.customerById.set(spec.id, record);
+  }
+}
+
+function stepScheduled(world) {
+  const schedule = world.saleSchedule ?? [];
+  while (world.saleCursor < schedule.length) {
+    const sale = schedule[world.saleCursor];
+    if (world.t + 1e-9 < sale.t) return;
+    if (!world.stationOpen(sale.station)) return;
+    if (!performSale(world, sale.station, sale.pay, sale.milk)) return;
+    world.saleCursor += 1;
+  }
+}
+
+function stepPlay(world) {
+  for (const zone of world.zones) {
+    if (zone.kind !== 'sell' && zone.kind !== 'sellStand') continue;
+    if (!world.stationOpen(zone.stationId) || !workerInZone(world, zone)) continue;
+    const key = zone.stationId;
+    if (world.t + 1e-9 < (world.saleNext[key] ?? 0)) continue;
+    if (!performSale(world, key, world.orderPay, world.orderMilk)) continue;
+    world.saleNext[key] = world.t + world.saleInterval;
+  }
+}
+
+export function step(world) {
+  spawnLate(world);
+  if (world.mode === 'play') stepPlay(world);
+  else stepScheduled(world);
+}

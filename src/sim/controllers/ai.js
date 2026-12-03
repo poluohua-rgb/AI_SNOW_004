@@ -1,6 +1,143 @@
 /**
- * OWNER: WP08 — 整文件替换。帮手 AI。骨架里没有 AI 演员，stepActor 保持不动。
- * @param {import('../world.js').World} _world
- * @param {import('../../contracts.js').Actor} _actor
+ * OWNER: WP08。试玩帮手：1 号只在麦田里割，麦捆飞去栈板；2 号在奶池和柜台之间搬奶。
+ * 顾客沿布局折线离队再排回来。轨迹关键帧优先于这条 AI。
  */
-export function stepActor(_world, _actor) {}
+
+import { GAMEPLAY } from '../../config/gameplay.js';
+import { pointAtDistance, polylineLength } from '../geom.js';
+import { cellXZ, growthOf } from '../wheat.js';
+import { openStation, openZone, zoneCenter } from '../query.js';
+import { stackCount } from '../stacks.js';
+import { sampleKeys } from '../tracks.js';
+
+const HOLD = 0.05;
+
+function moveToward(actor, x, z, speed) {
+  const dx = x - actor.pos[0];
+  const dz = z - actor.pos[1];
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.08) {
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.speed = 0;
+    return;
+  }
+  actor.vel[0] = (dx / dist) * speed;
+  actor.vel[1] = (dz / dist) * speed;
+  actor.facing = Math.atan2(actor.vel[0], actor.vel[1]);
+  actor.anim.speed = speed;
+}
+
+function nearestGrown(world, x, z) {
+  let best = null;
+  let bestD = Infinity;
+  for (const field of world.fields) {
+    const mask = field.polygonMask;
+    for (let i = 0; i < mask.length; i += 1) {
+      if (!mask[i] || growthOf(field, i, world.t) < 0.92) continue;
+      const [cx, cz] = cellXZ(field, i);
+      const d = (cx - x) ** 2 + (cz - z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = [cx, cz];
+      }
+    }
+  }
+  return best;
+}
+
+function stepHarvester(world, actor) {
+  actor.tool = actor.tool === 'mower4' ? 'mower4' : 'scythe3';
+  actor.toolDeployed = true;
+  const spot = nearestGrown(world, actor.pos[0], actor.pos[1]);
+  if (!spot) {
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.mode = 'idle';
+    actor.anim.speed = 0;
+    return;
+  }
+  moveToward(actor, spot[0], spot[1], GAMEPLAY.moveSpeed * GAMEPLAY.harvestSpeedScale);
+  actor.anim.mode = 'harvest';
+}
+
+function stepPorter(world, actor) {
+  const pool = openStation(world, 'pool');
+  const sell = openZone(world, 'sell') ?? openZone(world, 'sellStand');
+  const carried = stackCount(world, actor.stacks?.milk);
+  const pooled = pool ? stackCount(world, `pool:${pool.id}`) : 0;
+  let target = null;
+  if (carried <= 0 && pooled > 0 && pool) target = pool.stand;
+  else if (sell) target = zoneCenter(sell);
+  if (!target) {
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.mode = 'idle';
+    return;
+  }
+  moveToward(actor, target[0], target[1], GAMEPLAY.moveSpeed);
+  actor.anim.mode = actor.anim.speed > HOLD ? 'run' : 'serve';
+}
+
+function recycle(world, record, actor) {
+  let back = 0;
+  for (const other of world.customers) {
+    if (other.queueId !== record.queueId || other.state === 'leaving') continue;
+    if (other.queueIndex + 1 > back) back = other.queueIndex + 1;
+  }
+  record.queueIndex = back;
+  record.state = 'queue';
+  record.bubble = null;
+  record.travel = 0;
+  const p = pointAtDistance(record.path, back * (record.spacing ?? 0.6));
+  actor.pos[0] = p[0];
+  actor.pos[1] = p[1];
+  actor.vel[0] = 0;
+  actor.vel[1] = 0;
+  actor.anim.mode = 'idle';
+}
+
+function stepCustomer(world, actor) {
+  const record = world.customerById?.get(actor.id);
+  if (!record) return;
+  const dt = 1 / world.hz;
+  if (record.follow) {
+    const sample = sampleKeys(record.follow, world.t);
+    const prev = sampleKeys(record.follow, Math.max(0, world.t - dt));
+    if (!sample || !prev) return;
+    const speed = Math.hypot(sample.x - prev.x, sample.z - prev.z) / dt;
+    actor.pos[0] = sample.x;
+    actor.pos[1] = sample.z;
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.speed = speed;
+    actor.anim.mode = speed > HOLD ? 'walk' : 'idle';
+    if (speed > HOLD) actor.facing = Math.atan2(sample.x - prev.x, sample.z - prev.z);
+    return;
+  }
+  if (record.state === 'leaving' && record.exitPath?.length) {
+    const speed = record.exitSpeed ?? 1.8;
+    record.travel = (record.travel ?? 0) + speed * dt;
+    const p = pointAtDistance(record.exitPath, record.travel);
+    actor.pos[0] = p[0];
+    actor.pos[1] = p[1];
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.mode = 'walk';
+    actor.anim.speed = speed;
+    if (record.travel >= (record.exitLen ?? 0)) recycle(world, record, actor);
+    return;
+  }
+  actor.vel[0] = 0;
+  actor.vel[1] = 0;
+}
+
+/**
+ * @param {import('../world.js').World} world
+ * @param {import('../../contracts.js').Actor} actor
+ */
+export function stepActor(world, actor) {
+  if (actor.kind === 'customer') stepCustomer(world, actor);
+  else if (actor.kind === 'helper1') stepHarvester(world, actor);
+  else if (actor.kind === 'helper2') stepPorter(world, actor);
+}

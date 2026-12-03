@@ -28,5 +28,5 @@ export function createActor(partial) {
   };
 }
 
-/** 占位。WP08 在这里维护生成、销毁和光柱余晖衰减。 */
+/** 光柱余晖在 world 的 animation 系统里按 glowSec 衰减。生成在 spawn.js。 */
 export function step(_world, _dt) {}
