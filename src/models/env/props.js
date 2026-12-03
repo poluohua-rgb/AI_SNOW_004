@@ -103,8 +103,8 @@ export function createTree(i = 0) {
     const off = Math.sin(t * Math.PI * 1.2) * 0.03 + t * t * lean;
     g.translate(Math.cos(ang) * r + Math.cos(bendDir) * off, y, Math.sin(ang) * r + Math.sin(bendDir) * off);
     twigs.push(g.toNonIndexed());
-    if (random() < 0.3) {
-      const s = new THREE.SphereGeometry(0.018 + random() * 0.012, 5, 3);
+    if (random() < 0.15) {
+      const s = new THREE.SphereGeometry(0.012 + random() * 0.008, 5, 3);
       s.scale(1.3, 0.6, 1.3);
       s.translate(Math.cos(ang) * (r + 0.02) + Math.cos(bendDir) * off, y + 0.012, Math.sin(ang) * (r + 0.02) + Math.sin(bendDir) * off);
       snow.push(s.toNonIndexed());
@@ -149,12 +149,24 @@ export function createRock(i = 0) {
     y = Math.max(-0.1, y);
     pos.setXYZ(n, pos.getX(n) * k * w, (y + 0.1) * (h / 0.62), pos.getZ(n) * k * d);
   }
-  geo.computeVertexNormals();
+  const flat = geo;
+  flat.computeVertexNormals();
+  // 关键帧里岩石的每个切面明暗不同（左上亮、右下暗），toon 的硬分界只给两档，这里按切面朝向烘一层顶点色。
+  const toLight = new THREE.Vector3(-0.59, 0.74, 0.32).normalize();
+  const n = flat.attributes.normal;
+  const colors = [];
+  const face = new THREE.Vector3();
+  for (let v = 0; v < n.count; v += 3) {
+    face.set(n.getX(v) + n.getX(v + 1) + n.getX(v + 2), n.getY(v) + n.getY(v + 1) + n.getY(v + 2), n.getZ(v) + n.getZ(v + 1) + n.getZ(v + 2)).normalize();
+    const k = 0.72 + 0.24 * Math.max(0, face.dot(toLight)) + (random() - 0.5) * 0.04;
+    for (let c = 0; c < 3; c += 1) colors.push(k, k, k);
+  }
+  flat.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   if (!rockMat) {
-    rockMat = envMat({ color: HEX.rockLit, tint: tintFromPair(HEX.rockLit, HEX.rockShade) });
+    rockMat = envMat({ color: HEX.rockLit, tint: tintFromPair(HEX.rockLit, HEX.rockShade), vertexColors: true });
     rockMat.flatShading = true;
   }
-  addMesh(root, geo, rockMat, { ry: random() * Math.PI, name: 'rock-body' });
+  addMesh(root, flat, rockMat, { name: 'rock-body' });
   root.userData.size = new THREE.Vector3(w, h, d);
   return root;
 }
