@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 
 import cv2
@@ -90,6 +91,17 @@ def draw(layout, mosaic, meta, camera, out_path):
                 (cx - w / 2, cz + d / 2),
             ]
             poly(corners, (80, 220, 80), True, 2)
+        elif shape.get("kind") == "circle":
+            cx, cz = shape["center"]
+            r = float(shape["radius"])
+            px, py = to_px(cx, cz)
+            pitch = float(camera["pitchDeg"])
+            scale = float(camera["pxPerUnit"])
+            sy = scale * math.sin(math.radians(pitch))
+            # Ground circle: screen-horizontal radius is r*s, screen-vertical is r*s*sin(pitch).
+            rx = max(1, int(round(r * scale)))
+            ry = max(1, int(round(r * sy)))
+            cv2.ellipse(img, (px, py), (rx, ry), 0, 0, 360, (80, 220, 80), 2, cv2.LINE_AA)
     for pad in layout.get("pads", []):
         px, py = to_px(pad["pos"][0], pad["pos"][1])
         cv2.circle(img, (px, py), 14, (40, 40, 180), 2, cv2.LINE_AA)
