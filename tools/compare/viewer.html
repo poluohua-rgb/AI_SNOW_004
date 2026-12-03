@@ -2,9 +2,72 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>compare viewer placeholder</title>
+  <title>compare __RUN__</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 14px/1.4 ui-sans-serif, sans-serif; background: #16181d; color: #e8e6e3; }
+    header { display: flex; gap: 16px; align-items: center; padding: 10px 16px; background: #22262e; position: sticky; top: 0; }
+    header label { display: flex; gap: 8px; align-items: center; }
+    input[type="range"] { width: min(52vw, 640px); }
+    #stage { padding: 12px 16px 28px; }
+    #pair { max-width: 100%; height: auto; background: #000; display: block; }
+    #blink { width: min(360px, 40vw); aspect-ratio: 720 / 1280; background: #000 center / 300% 100% no-repeat; border: 1px solid #3a404a; display: none; }
+    #blink.on { display: block; }
+    #pair.off { display: none; }
+    .hint { opacity: 0.7; }
+  </style>
 </head>
 <body>
-  <p>WP13 replaces this viewer. It will scrub reference, replica, and the difference image.</p>
+  <header>
+    <strong>__RUN__</strong>
+    <label>t <input id="scrub" type="range" min="0" max="0" value="0" step="1" /></label>
+    <span id="time">t00.00s</span>
+    <label><input id="flicker" type="checkbox" /> 参考 / 复刻闪烁</label>
+    <span class="hint">三联图从左到右是参考、复刻、差值 ×4</span>
+  </header>
+  <div id="stage">
+    <img id="pair" alt="reference, replica, difference" />
+    <div id="blink"></div>
+  </div>
+  <script>
+    const frames = __FRAMES__;
+    const scrub = document.querySelector("#scrub");
+    const time = document.querySelector("#time");
+    const pair = document.querySelector("#pair");
+    const blink = document.querySelector("#blink");
+    const flicker = document.querySelector("#flicker");
+    scrub.max = String(Math.max(0, frames.length - 1));
+
+    function show(index) {
+      const name = frames[index] || frames[0];
+      time.textContent = name.replace(".png", "");
+      const src = "pairs-small/" + name;
+      pair.src = src;
+      blink.style.backgroundImage = "url('" + src + "')";
+    }
+
+    scrub.addEventListener("input", () => show(Number(scrub.value)));
+    flicker.addEventListener("change", () => {
+      const on = flicker.checked;
+      pair.classList.toggle("off", on);
+      blink.classList.toggle("on", on);
+    });
+
+    let flip = false;
+    setInterval(() => {
+      if (!flicker.checked) return;
+      flip = !flip;
+      // 0% is the reference third, 50% is the replica third of the 3-up image.
+      blink.style.backgroundPosition = flip ? "50% 0" : "0 0";
+    }, 350);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const dir = event.key === "ArrowRight" ? 1 : -1;
+      scrub.value = String(Math.min(frames.length - 1, Math.max(0, Number(scrub.value) + dir)));
+      show(Number(scrub.value));
+    });
+    show(0);
+  </script>
 </body>
 </html>
