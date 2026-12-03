@@ -5,6 +5,7 @@
 
 import { Events } from '../contracts.js';
 import { LOOP_SECONDS, renderBgmBed } from './bgm.js';
+import { trackCues } from './cues.js';
 import { createMix, dbToAmp, mulberry32 } from './mixer.js';
 import { createSfxState, ingest, renderCues } from './sfx.js';
 
@@ -49,6 +50,10 @@ function freshContext() {
  */
 export function createAudioEngine(options = {}) {
   const state = createSfxState();
+  const schedule = trackCues();
+  let scheduled = options.scheduled !== false;
+  let cursor = 0;
+  let lastT = 0;
   let muted = Boolean(options.muted);
   /** @type {AudioContext | null} */
   let ctx = null;
@@ -125,6 +130,35 @@ export function createAudioEngine(options = {}) {
      * @param {string} name
      * @param {object} [payload]
      */
+    setScheduled(value) {
+      scheduled = Boolean(value);
+    },
+
+    /** 跳转之后从这一刻往后排，不把已经过去的音效补出来。 */
+    seek(t) {
+      const time = Number.isFinite(t) ? t : 0;
+      cursor = schedule.findIndex((item) => item.t > time + 0.02);
+      if (cursor < 0) cursor = schedule.length;
+      lastT = time;
+    },
+
+    /** 回放走到 t 时，把音效表里到点的事件送出去。试玩不走这张表。 */
+    sync(t) {
+      if (!scheduled || !Number.isFinite(t)) return;
+      if (t < lastT - 0.05) this.seek(t);
+      lastT = t;
+      const due = [];
+      while (cursor < schedule.length && schedule[cursor].t <= t + 1e-4) {
+        due.push(schedule[cursor]);
+        cursor += 1;
+      }
+      if (!due.length) return;
+      const origin = due[0].t;
+      const before = state.cues.length;
+      state.cues.push(...due.map((item) => ({ ...item, t: item.t - origin })));
+      if (state.cues.length !== before) playNewCues();
+    },
+
     onEvent(name, payload = {}) {
       if (name === Events.AUDIO_BGM) {
         if (muted) return;
@@ -140,6 +174,8 @@ export function createAudioEngine(options = {}) {
         bedGain.gain.linearRampToValueAtTime(Math.max(to, 1e-4), now + dur);
         return;
       }
+      if (name === 'video:end') return;
+      if (scheduled) return;
       const before = state.cues.length;
       ingest(state, name, payload);
       if (state.cues.length !== before) playNewCues();

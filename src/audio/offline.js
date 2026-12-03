@@ -11,8 +11,9 @@ import cameraTrack from '../timeline/data/camera-track.json' with { type: 'json'
 import heroTrack from '../timeline/data/hero-track.json' with { type: 'json' };
 import { replayTracks } from '../timeline/loaders.js';
 import { applyBgmEnvelope, renderBgmBed } from './bgm.js';
+import { trackCues } from './cues.js';
 import { createMix, dbToAmp, mulberry32, peakOf, rmsBetween, scaleMix } from './mixer.js';
-import { createSfxState, ingest, renderCues } from './sfx.js';
+import { renderCues } from './sfx.js';
 
 const SAMPLE_RATE = 48000;
 const BED_TARGET_DB = -21;
@@ -64,25 +65,21 @@ function writeWav(mix) {
   return buffer;
 }
 
-function collect(world) {
+function collectFades(world) {
   const fades = [];
-  const state = createSfxState();
   for (const event of world.bus.log) {
-    if (event.name === Events.AUDIO_BGM) {
-      const payload = event.payload ?? {};
-      fades.push({
-        t0: payload.t0 ?? payload.t ?? 0,
-        dur: payload.dur ?? 0,
-        fromDb: payload.fromDb ?? -28.6,
-        toDb: payload.toDb ?? -19.9,
-        action: payload.action ?? 'fadeIn',
-      });
-      continue;
-    }
-    ingest(state, event.name, event.payload);
+    if (event.name !== Events.AUDIO_BGM) continue;
+    const payload = event.payload ?? {};
+    fades.push({
+      t0: payload.t0 ?? payload.t ?? 0,
+      dur: payload.dur ?? 0,
+      fromDb: payload.fromDb ?? -28.6,
+      toDb: payload.toDb ?? -19.9,
+      action: payload.action ?? 'fadeIn',
+    });
   }
   fades.sort((a, b) => a.t0 - b.t0);
-  return { fades, cues: state.cues };
+  return fades;
 }
 
 /**
@@ -95,7 +92,8 @@ export async function renderAudioWav({ duration = AUDIO_DURATION, sampleRate = S
     tracks: replayTracks(cameraTrack, heroTrack),
   });
   world.seek(Math.min(duration, world.meta.duration));
-  const { fades, cues } = collect(world);
+  const fades = collectFades(world);
+  const cues = trackCues();
 
   const mix = createMix(duration, sampleRate);
   const rng = mulberry32(0xa11c0);

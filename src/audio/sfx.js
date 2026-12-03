@@ -125,7 +125,8 @@ export function ingest(state, name, payload = {}) {
     state.cues.push({ voice: 'swipe', t, light: name.includes('2') });
     return;
   }
-  if (name === 'video:end') state.cues.push({ voice: 'tail', t });
+  // 原片 77.50 秒之后是静音。video:end（77.633）只标记收尾，不另加尾音。
+  if (name === 'video:end') return;
 }
 
 /**
@@ -139,7 +140,7 @@ export function renderCues(mix, cues, rng) {
   const whir = noiseBurst(0.05, sr, rng, { decay: 18, color: 0.97 });
   const click = noiseBurst(0.025, sr, rng, { decay: 90, color: 0.95 });
   const whoosh = noiseBurst(0.55, sr, rng, { decay: 6, color: 0.7 });
-  const swipe = noiseBurst(0.28, sr, rng, { decay: 8, color: 0.88 });
+  const swipe = noiseBurst(0.16, sr, rng, { decay: 14, color: 0.88 });
 
   for (const item of cues) {
     const { t, voice } = item;
@@ -151,12 +152,12 @@ export function renderCues(mix, cues, rng) {
       addTone(mix, t, freq * 2.02, 0.05, 0.05, 0, 36);
     } else if (voice === 'cha') addTone(mix, t, 340, 0.06, 0.05, 0, 30);
     else if (voice === 'bell') {
-      // onsets.py 把这个瞬态标在样本前约 24 ms，补上之后起音落在钞票落地。
-      const at = t + 0.024;
-      addTone(mix, at, 1760, 0.42, 0.16, 0, 7);
-      addTone(mix, at, 2630, 0.28, 0.1, 0, 9);
-      addTone(mix, at, 5280, 0.12, 0.08, 0, 16);
-      mixMono(mix, at, click, 0.55, 0);
+      addTone(mix, t, 1980, 0.06, 0.11, 0, 32);
+      addTone(mix, t, 3120, 0.045, 0.05, 0, 40);
+      addTone(mix, t, 4860, 0.03, 0.03, 0, 52);
+    } else if (voice === 'thud') {
+      addTone(mix, t, 168, 0.07, 0.08, 0, 16);
+      mixMono(mix, t, click, 0.12, 0);
     } else if (voice === 'click') {
       mixMono(mix, t, click, 0.09, 0);
       addTone(mix, t, 2100, 0.03, 0.04, 0, 60);
@@ -184,7 +185,6 @@ export function renderCues(mix, cues, rng) {
       addTone(mix, t, f, 0.22, 0.14, 0, 8);
       addTone(mix, t, f * 2.4, 0.1, 0.07, 0, 14);
       mixMono(mix, t, click, 0.28, 0);
-    } else if (voice === 'swipe') mixMono(mix, t, swipe, item.light ? 0.05 : 0.14, -0.2);
-    else if (voice === 'tail') addTone(mix, t, 880, 0.12, 0.04, 0, 12);
+    }     else if (voice === 'swipe') mixMono(mix, t, swipe, item.light ? 0.05 : 0.14, -0.2);
   }
 }

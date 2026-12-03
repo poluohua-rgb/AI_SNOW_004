@@ -172,10 +172,11 @@ export function createEndcard(overlay) {
       const burstSpec = pose.logo.burst;
       if (burstSpec && burstSpec.alpha > 0.02) placeSprite(burst, burstSpec);
       else burst.visible = false;
-      const logoKey = Math.round(pose.logo.progress * 60);
+      const logoFrame = t * 30;
+      const logoKey = logoFrame >= 2194 ? 2194 : Math.round(logoFrame);
       if (logo.visible && logoKey !== logoStamp) {
         logoStamp = logoKey;
-        logoTex.redraw((ctx) => paintLogo(ctx, { t: pose.logo.progress }), null);
+        logoTex.redraw((ctx) => paintLogo(ctx, { frame: logoFrame }), null);
       }
 
       const badgePose = [pose.badges.left, pose.badges.right];

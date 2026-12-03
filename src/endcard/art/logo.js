@@ -1,8 +1,8 @@
 /**
  * OWNER: WP07 — paintLogo(ctx, { t })。
  * WHITEOUT 白色冰雪字，蓝色挤出；第二个 O 是冰块雪花。SURVIVAL 金色描蓝，I 是温度计。
- * 每个字母的墨迹盒按 t73.50 量（屏幕坐标）。t 0..1 覆盖 72.70–73.10：
- * 进度 0 是第 2181 帧，每个字母的 start 是它开始放大的帧偏移（30 fps），弹出用 5 帧。
+ * 每个字母的墨迹盒按 t73.50 量（屏幕坐标）。on 是该字母在原片里第一次看得见的帧号
+ * （f2180–f2200 逐帧对白色/金色字芯），弹出约 2.2 帧，带回弹后落到 1。
  * 画布覆盖 LOGO_CANVAS，比字大一圈，弹入放大时不被裁。
  */
 import { HEX } from '../../config/palette.js';
@@ -16,31 +16,30 @@ const GOLD_OUTLINE = '#1D77B2';
 const GOLD_EXTRUDE = '#1A74B2';
 
 const WHITE_LETTERS = [
-  { ch: 'W', box: [149, 123, 244, 199], start: 3 },
-  { ch: 'H', box: [248, 122, 292, 172], start: 2 },
-  { ch: 'I', box: [298, 121, 315, 171], start: 1 },
-  { ch: 'T', box: [304, 121, 365, 171], start: 0 },
-  { ch: 'E', box: [366, 122, 404, 172], start: 0 },
-  { ch: 'O', box: [407, 121, 458, 172], start: 0, block: true },
-  { ch: 'U', box: [462, 122, 507, 171], start: 3 },
-  { ch: 'T', box: [511, 122, 575, 196], start: 3 },
+  { ch: 'W', box: [149, 123, 244, 199], on: 2187 },
+  { ch: 'H', box: [248, 122, 292, 172], on: 2182 },
+  { ch: 'I', box: [298, 121, 315, 171], on: 2185 },
+  { ch: 'T', box: [304, 121, 365, 171], on: 2181 },
+  { ch: 'E', box: [366, 122, 404, 172], on: 2180 },
+  { ch: 'O', box: [407, 121, 458, 172], on: 2184, block: true },
+  { ch: 'U', box: [462, 122, 507, 171], on: 2187 },
+  { ch: 'T', box: [511, 122, 575, 196], on: 2183 },
 ];
 
 const GOLD_LETTERS = [
-  { ch: 'S', box: [246, 182, 280, 227], start: 5 },
-  { ch: 'U', box: [283, 184, 320, 226], start: 3 },
-  { ch: 'R', box: [324, 184, 360, 226], start: 3 },
-  { ch: 'V', box: [364, 184, 399, 226], start: 3 },
-  { ch: 'I', box: [400, 180, 421, 225], start: 4, thermometer: true },
-  { ch: 'V', box: [422, 184, 457, 226], start: 7 },
-  { ch: 'A', box: [460, 184, 500, 226], start: 7 },
-  { ch: 'L', box: [504, 184, 533, 226], start: 6 },
+  { ch: 'S', box: [246, 182, 280, 227], on: 2186 },
+  { ch: 'U', box: [283, 184, 320, 226], on: 2187 },
+  { ch: 'R', box: [324, 184, 360, 226], on: 2185 },
+  { ch: 'V', box: [364, 184, 399, 226], on: 2185 },
+  { ch: 'I', box: [400, 180, 421, 225], on: 2190, thermometer: true },
+  { ch: 'V', box: [422, 184, 457, 226], on: 2189 },
+  { ch: 'A', box: [460, 184, 500, 226], on: 2188 },
+  { ch: 'L', box: [504, 184, 533, 226], on: 2188 },
 ];
 
 export const LOGO_TEXT = `${WHITE_LETTERS.map((l) => l.ch).join('')} ${GOLD_LETTERS.map((l) => l.ch).join('')}`;
 
-const FRAMES = 12;
-const POP = 5 / 12;
+const POP_FRAMES = 2.2;
 
 function asBox([x0, y0, x1, y1]) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
@@ -53,11 +52,22 @@ function easeOutBack(u) {
   return 1 + (c + 1) * v * v * v + c * v * v;
 }
 
-function popState(letter, progress) {
-  const u = clamp01((progress - letter.start / FRAMES) / POP);
-  if (u <= 0) return null;
+/** 这一帧已经开始弹出的字母数。和原片 f2180–f2200 的可见字数对齐。 */
+export function visibleLetterCount(frame) {
+  const f = Math.floor(frame + 1e-4);
+  let n = 0;
+  for (const letter of WHITE_LETTERS) if (f >= letter.on) n += 1;
+  for (const letter of GOLD_LETTERS) if (f >= letter.on) n += 1;
+  return n;
+}
+
+function popState(letter, frame) {
+  const age = frame - letter.on;
+  if (age < -0.02) return null;
+  if (age <= 0) return { scale: 0.28, alpha: 0.9 };
+  const u = clamp01(age / POP_FRAMES);
   if (u >= 1) return { scale: 1, alpha: 1 };
-  return { scale: easeOutBack(u), alpha: clamp01(u * 3) };
+  return { scale: Math.max(0.28, easeOutBack(u)), alpha: 1 };
 }
 
 function withPop(ctx, box, pop, paint) {
@@ -256,17 +266,16 @@ function thermometer(ctx, letter, glow) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ t?: number }} [opts]
  */
-export function paintLogo(ctx, { t = 1 } = {}) {
+export function paintLogo(ctx, { frame = 2200 } = {}) {
   const { width, height } = ctx.canvas;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   designSpace(ctx, LOGO_CANVAS.x, LOGO_CANVAS.y, LOGO_CANVAS.w, LOGO_CANVAS.h);
-  const progress = clamp01(t);
   const rnd = seeded(0x5e0);
 
   for (const letter of WHITE_LETTERS) {
-    const pop = popState(letter, progress);
+    const pop = popState(letter, frame);
     if (!pop) continue;
     withPop(ctx, asBox(letter.box), pop, () => {
       if (letter.block) iceBlockO(ctx, letter);
@@ -275,7 +284,7 @@ export function paintLogo(ctx, { t = 1 } = {}) {
   }
 
   // 金字先整体画挤出和描边，再画填色，免得相邻字母的描边压到前一个字的金面。
-  const shown = GOLD_LETTERS.map((letter) => ({ letter, pop: popState(letter, progress) })).filter((g) => g.pop);
+  const shown = GOLD_LETTERS.map((letter) => ({ letter, pop: popState(letter, frame) })).filter((g) => g.pop);
   for (const { letter, pop } of shown) {
     if (letter.thermometer) continue;
     withPop(ctx, asBox(letter.box), pop, () => goldGlyph(ctx, letter));

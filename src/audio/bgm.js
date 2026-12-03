@@ -11,11 +11,12 @@ import {
   BPM,
   CHORDS,
   MELODY,
+  PHASE,
   chordAtBar,
   noteFreq,
 } from './score.js';
 
-export { BPM };
+export { BPM, PHASE };
 
 const BEAT = 60 / BPM;
 const BAR = BEAT * BEATS_PER_BAR;
@@ -29,14 +30,13 @@ const SIXTEENTH = BEAT / 4;
  */
 const FADE_OUT_KNOTS = Object.freeze([
   [0, 0],
-  [0.14, -7.5],
-  [0.29, -13.5],
-  [0.5, -18.5],
-  [0.58, -22],
-  [0.71, -25.5],
-  [0.79, -31.3],
-  [0.93, -38.3],
-  [1, -43],
+  [0.14, -10],
+  [0.29, -16],
+  [0.5, -20],
+  [0.64, -26],
+  [0.79, -36],
+  [0.93, -43],
+  [1, -47],
 ]);
 
 function knotAt(knots, u) {
@@ -91,10 +91,10 @@ export function renderBgmBed(mix, rng) {
   const shaker = noiseBurst(0.045, mix.sampleRate, rng, { decay: 70, color: 0.92 });
   const snareNoise = noiseBurst(0.09, mix.sampleRate, rng, { decay: 32, color: 0.8 });
 
-  const steps = Math.ceil(duration / SIXTEENTH);
+  const steps = Math.ceil((duration - PHASE) / SIXTEENTH);
   for (let i = 0; i < steps; i += 1) {
-    const t = i * SIXTEENTH;
-    const bar = Math.floor(t / BAR);
+    const t = PHASE + i * SIXTEENTH;
+    const bar = Math.floor(i * SIXTEENTH / BAR);
     const chord = chordAtBar(bar);
     const tones = CHORDS[chord];
     const sixteenth = i % 4;
@@ -116,10 +116,10 @@ export function renderBgmBed(mix, rng) {
     mixMono(mix, t, shaker, shakerGain, (i % 2 === 0 ? -1 : 1) * 0.25);
   }
 
-  const beats = Math.ceil(duration / BEAT);
+  const beats = Math.ceil((duration - PHASE) / BEAT);
   for (let i = 0; i < beats; i += 1) {
-    const t = i * BEAT;
-    const bar = Math.floor(t / BAR);
+    const t = PHASE + i * BEAT;
+    const bar = Math.floor((i * BEAT) / BAR);
     const chord = chordAtBar(bar);
     const place = i % 4;
     if (place === 0 || place === 2) {
@@ -140,7 +140,7 @@ export function renderBgmBed(mix, rng) {
     for (let i = 0; i < MELODY.length; i += 1) {
       const name = MELODY[i];
       if (!name) continue;
-      const t = loop * LOOP + i * eighth;
+      const t = PHASE + loop * LOOP + i * eighth;
       if (t >= duration) return;
       addPluck(mix, t, noteFreq(name), 0.5, 0.05, 0.12, rng, 0.992);
     }

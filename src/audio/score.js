@@ -1,10 +1,13 @@
 /**
  * OWNER: WP11。原创乐谱。
- * 88 BPM，4/4，G 大调，8 小节，和弦 G–D–Em–C 各两小节。
+ * 120 BPM，4/4，G 大调，8 小节，和弦 G–D–Em–C 各两小节。
+ * 拍点比片头晚 0.183 秒，对齐原片低音每 0.5 秒一次的网格（12.683 秒落在第 25 拍）。
  * 旋律是写给这个循环的，不是原片曲调，也没有采样。
  */
 
-export const BPM = 88;
+export const BPM = 120;
+/** 第一拍相对 t=0 的偏移，秒。 */
+export const PHASE = 0.183;
 export const BARS = 8;
 export const BEATS_PER_BAR = 4;
 

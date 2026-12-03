@@ -1,25 +1,23 @@
 /**
  * OWNER: WP07 — paintGlove(ctx, { pressed })。
- * 棕色皮手套，食指朝左上，右下白色毛绒袖口。黑描边、缝线、亮面在左上、暗面在掌底。
- * 设计坐标 0..119 × 0..95 是 t74.50 量到的描边外框；画布四周各留 2.5 px。
+ * 棕色皮手套，食指朝左上，右下白色毛绒袖口。
+ * 形状是椭圆拼出来的原创图形（食指、掌、拇指各一块），不是原片轮廓逐点描的。
+ * 外框仍是 0..119 × 0..95，画布四周各留 2.5 px，位置和大小不改。
  * pressed 时整只手以下沿为轴压扁到 0.905（原片按下时外框高 95 → 86）。
  */
 import { HEX } from '../../config/palette.js';
-import { designSpace, ellipse, roundRect, smoothPath } from './kit.js';
+import { designSpace, ellipse, roundRect } from './kit.js';
 
 export const GLOVE_CANVAS = Object.freeze({ x: -2.5, y: -2.5, w: 124, h: 100 });
 export const PRESSED_SQUASH = 0.905;
 
 const OUTLINE = '#0B0B10';
 
-const HAND = [
-  [3, 3], [15, 4.5], [29, 11], [38, 9], [50, 4.5], [65, 5], [80, 11], [93, 23], [101, 38],
-  [97, 58], [80, 74], [62, 80], [44, 81], [30, 78], [22, 74], [16, 68], [16, 59], [23, 50],
-  [29, 40], [27, 31], [16, 24], [6, 18], [1.5, 11],
-];
-
-const THUMB_CREASE = [[29, 40], [37, 48], [47, 52]];
-const KNUCKLE = [[33, 18], [38, 21]];
+/** 食指、掌心、拇指。三块椭圆互相叠在一起，拼成一只指向左上的手套。 */
+const FINGER = Object.freeze({ x: 36, y: 30, rx: 32, ry: 12, rot: Math.PI + 0.62 });
+const PALM = Object.freeze({ x: 62, y: 52, rx: 36, ry: 26, rot: -0.35 });
+const THUMB = Object.freeze({ x: 40, y: 66, rx: 18, ry: 12, rot: 1.05 });
+const LOBES = [PALM, FINGER, THUMB];
 
 function cuff(ctx) {
   ctx.save();
@@ -54,73 +52,52 @@ function cuff(ctx) {
   ctx.restore();
 }
 
+function lobe(ctx, part) {
+  ellipse(ctx, part.x, part.y, part.rx, part.ry, part.rot);
+}
+
 function hand(ctx) {
-  smoothPath(ctx, HAND, 0.55);
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3.2;
-  ctx.stroke();
-  const g = ctx.createLinearGradient(10, 4, 80, 80);
+  // 先铺一圈更大的同形色块当统一描边，再盖填色。椭圆互相重叠，接缝不留线。
+  ctx.fillStyle = OUTLINE;
+  for (const part of LOBES) {
+    lobe(ctx, { ...part, rx: part.rx + 2.4, ry: part.ry + 2.4 });
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(8, 6, 90, 80);
   g.addColorStop(0, '#C9AA98');
-  g.addColorStop(0.35, '#B88E77');
-  g.addColorStop(0.7, '#A07258');
+  g.addColorStop(0.45, '#B88E77');
   g.addColorStop(1, HEX.glove);
   ctx.fillStyle = g;
-  ctx.fill();
+  for (const part of LOBES) {
+    lobe(ctx, part);
+    ctx.fill();
+  }
 
   ctx.save();
-  smoothPath(ctx, HAND, 0.55);
+  ctx.beginPath();
+  for (const part of LOBES) {
+    ctx.ellipse(part.x, part.y, part.rx, part.ry, part.rot, 0, Math.PI * 2);
+  }
   ctx.clip();
-  // 掌底和拇指下方的暗面。
-  const shade = ctx.createLinearGradient(0, 50, 0, 84);
+  const shade = ctx.createLinearGradient(40, 40, 80, 82);
   shade.addColorStop(0, 'rgba(116,72,53,0)');
-  shade.addColorStop(1, 'rgba(116,72,53,0.75)');
+  shade.addColorStop(1, 'rgba(116,72,53,0.5)');
   ctx.fillStyle = shade;
-  ctx.fillRect(0, 50, 110, 40);
-  ctx.fillStyle = 'rgba(94,60,46,0.35)';
-  ellipse(ctx, 26, 30, 9, 6, 0.4);
-  ctx.fill();
-  // 指背和手背的亮面。
-  ctx.fillStyle = 'rgba(255,240,228,0.32)';
-  ellipse(ctx, 18, 9, 13, 3.6, 0.28);
-  ctx.fill();
-  ellipse(ctx, 60, 14, 20, 6, 0.12);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,248,240,0.55)';
-  ellipse(ctx, 8, 7, 3.5, 2, 0.3);
+  ctx.fillRect(20, 48, 90, 45);
+  ctx.fillStyle = 'rgba(255,236,220,0.45)';
+  ellipse(ctx, 22, 16, 12, 4, FINGER.rot);
   ctx.fill();
   ctx.restore();
 
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(60,35,25,0.7)';
+  ctx.strokeStyle = 'rgba(90,55,40,0.45)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(THUMB_CREASE[0][0], THUMB_CREASE[0][1]);
-  ctx.quadraticCurveTo(THUMB_CREASE[1][0], THUMB_CREASE[1][1], THUMB_CREASE[2][0], THUMB_CREASE[2][1]);
+  ctx.moveTo(34, 48);
+  ctx.quadraticCurveTo(48, 58, 64, 60);
+  ctx.moveTo(28, 28);
+  ctx.quadraticCurveTo(48, 24, 70, 40);
   ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(KNUCKLE[0][0], KNUCKLE[0][1]);
-  ctx.lineTo(KNUCKLE[1][0], KNUCKLE[1][1]);
-  ctx.stroke();
-
-  // 缝线：沿食指上沿和手背弧线的一道虚线，亮色线迹下压一道暗色针孔。
-  const seam = (dx, dy, color, width) => {
-    ctx.save();
-    ctx.setLineDash([3.2, 2.6]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(7 + dx, 9 + dy);
-    ctx.quadraticCurveTo(22 + dx, 11 + dy, 33 + dx, 15 + dy);
-    ctx.moveTo(40 + dx, 12 + dy);
-    ctx.bezierCurveTo(58 + dx, 6 + dy, 80 + dx, 12 + dy, 92 + dx, 33 + dy);
-    ctx.moveTo(22 + dx, 66 + dy);
-    ctx.quadraticCurveTo(24 + dx, 56 + dy, 31 + dx, 50 + dy);
-    ctx.stroke();
-    ctx.restore();
-  };
-  seam(0, 0.8, 'rgba(90,55,40,0.55)', 1.2);
-  seam(0, 0, 'rgba(250,228,205,0.85)', 1);
 }
 
 /**

@@ -71,8 +71,12 @@ export async function startApp(params) {
 
     const keyboard = createKeyboard();
     const joystick = createJoystick(document.body, { enabled: mode !== 'capture' });
-    const audio = createAudioEngine({ muted: params.mute || mode === 'capture' });
+    const audio = createAudioEngine({
+      muted: params.mute || mode === 'capture',
+      scheduled: mode !== 'play',
+    });
     audio.attach(world.bus);
+    audio.seek(world.t);
     if (!audio.muted) {
       const bed = [...world.bus.log].reverse().find((entry) => entry.name === 'audio:bgm');
       if (bed) audio.onEvent(bed.name, bed.payload);
@@ -140,6 +144,7 @@ export async function startApp(params) {
         if (bed) audio.onEvent(bed.name, bed.payload);
       }
       clock.mirror(world.tick);
+      audio.seek(world.t);
       draw();
       await nextFrame();
       await nextFrame();
@@ -215,6 +220,8 @@ export async function startApp(params) {
           if (world.mode === 'play') rig.followTick(world);
         }
         clock.mirror(world.tick);
+        audio.setScheduled(world.mode !== 'play');
+        audio.sync(world.t);
         if (playing && world.mode !== 'play' && world.tick >= END_TICK) {
           playing = false;
           showEnd(true);

@@ -9,7 +9,7 @@ import { BUTTON_CANVAS, BUTTON_TEXT } from '../../src/endcard/art/button.js';
 import { DISCLAIMER_TEXT } from '../../src/endcard/art/disclaimer.js';
 import { GLOVE_CANVAS } from '../../src/endcard/art/glove.js';
 import { CARD_ART } from '../../src/endcard/art/iceFrame.js';
-import { LOGO_CANVAS, LOGO_TEXT } from '../../src/endcard/art/logo.js';
+import { LOGO_CANVAS, LOGO_TEXT, visibleLetterCount } from '../../src/endcard/art/logo.js';
 import { UI_BOX } from '../../src/config/units.js';
 import { backgroundState } from '../../src/endcard/background.js';
 import { CTA_BOX, DISCLAIMER, LOGO_BOX, endcardPose } from '../../src/endcard/pose.js';
@@ -117,6 +117,18 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   assert.ok(centerOffset(74.2) > 0.15 && centerOffset(74.2) < 0.7);
   assert.ok(Math.abs(centerOffset(75.933) - 1) < 0.05, 'swipe 2 starts at f2278');
   assert.equal(cardBoxes(73.5).length, 5);
+  const fanEdge = cardBoxes(2172 / 30).filter((card) => card.alpha > 0);
+  const fanRight = Math.max(...fanEdge.map((card) => card.x + card.w));
+  near(fanRight, 38, 3, 'f2172 fan right edge');
+
+  const letterCounts = {
+    2180: 1, 2181: 2, 2182: 3, 2183: 4, 2184: 5, 2185: 8, 2186: 9,
+    2187: 12, 2188: 14, 2189: 15, 2190: 16, 2200: 16,
+  };
+  for (const [frame, count] of Object.entries(letterCounts)) {
+    assert.equal(visibleLetterCount(Number(frame)), count, `letters at f${frame}`);
+  }
+
   const entering = endcardPose(72.5);
   const enteringFocus = entering.cards.find((card) => card.index === 0);
   assert.ok(enteringFocus.x < CARD.x - 40, `cards fan in from the left, x=${enteringFocus.x}`);

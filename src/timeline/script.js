@@ -254,7 +254,6 @@ function economyEvents(items) {
     { t: cp['AR-08'].t, type: 'pad.spawn', pads: hires.map((pad) => pad.id) },
     { t: cp['S8-28'].t, type: 'flow.override', key: 'feed', arcHeight: 1.1 },
     { t: 74.2, type: 'bgm', action: 'fadeOut', dur: 1.4, fromDb: -19.9, toDb: -80 },
-    { t: 77.2, type: 'audio:tail' },
     ...tower,
     ...cashEvents(items, [...hires, tool, expand].filter(Boolean)),
     { sales },
