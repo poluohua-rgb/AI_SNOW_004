@@ -75,10 +75,10 @@ export const HEX = Object.freeze({
   crateBrace: '#CE8847',
   chickenTail: '#D0571C',
   yardMudLit: '#D39D6E',
-  wheatRoot: '#C98612',
+  wheatRoot: '#8A4E0E',
   poolFrame: '#D1A87C',
   pallet: '#DA8200',
-  cowNose: '#DDB7C6',
+  cowNose: '#DFA8BE',
   cowSpot: '#E1E2EC',
   snowLit: '#E2E6EE',
   chickenHead: '#E87421',
@@ -145,20 +145,20 @@ export const SHADE_TINT = Object.freeze({
   snow: Object.freeze([0.89, 0.92, 0.94]),
   fenceWood: Object.freeze([0.74, 0.70, 0.63]),
   rock: Object.freeze([0.77, 0.77, 0.77]),
-  wheat: Object.freeze([0.86, 0.8, 0.66]),
+  wheat: Object.freeze([0.66, 0.5, 0.5]),
   default: Object.freeze([0.78, 0.80, 0.86]),
 });
 
 /**
  * 地面接收投影时的暗面字节比（全影 / 同一块地的亮面），回放帧逐种地面实测：
- * 泥地 #8E5E40 / #D0976A（t34.5 奶塔影），雪地 #BBCBD9 / #E1E5ED（t72 枯树影），
- * 冰面 #7FB2C9 / #C0DAE9（t72 桩影），雪路 #756D6B / #C0AFA8（t61 顾客影）。
+ * 泥地 #92613F / #D6A170（t00 主角影心），雪地 #B9CBD9 / #E2E6EE（t13 枯树干影），
+ * 冰面 #72A6C4 / #C0DAE9（t08.5 池边栅栏桩影心），雪路 #756D6B / #C0AFA8（t61 顾客影）。
  * 地面是平的，暗面只来自投影，所以这就是投影颜色。
  */
 export const SHADOW_TINT = Object.freeze({
-  mud: Object.freeze([0.68, 0.62, 0.60]),
-  snow: Object.freeze([0.83, 0.886, 0.916]),
-  ice: Object.freeze([0.66, 0.82, 0.86]),
+  mud: Object.freeze([0.68, 0.6, 0.56]),
+  snow: Object.freeze([0.818, 0.882, 0.912]),
+  ice: Object.freeze([0.6, 0.765, 0.84]),
   path: Object.freeze([0.61, 0.62, 0.64]),
 });
 
