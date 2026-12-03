@@ -291,12 +291,58 @@ export function evaluate(world, items = checkpoints.items) {
       if (result && !result.ok) failures.push({ id: item.id, t: item.t, kind: item.kind, target: item.target, ...result });
     }
   };
+  const jumps = [];
+  let prev = towerSnapshot(world);
+  let prevTick = world.tick;
+  const sampleFrame = () => {
+    if (world.tick % 2 !== 0) return;
+    const now = towerSnapshot(world);
+    const log = world.timeline?.stepLog ?? [];
+    const fixes = world.timeline?.corrections ?? [];
+    for (const [target, value] of Object.entries(now)) {
+      const delta = value - (prev[target] ?? 0);
+      let scripted = 0;
+      for (const step of log) {
+        if (step.target !== target || step.tick <= prevTick || step.tick > world.tick) continue;
+        scripted += step.delta;
+      }
+      let fixed = 0;
+      for (const fix of fixes) {
+        if (fix.target !== target) continue;
+        if (fix.tick > prevTick && fix.tick <= world.tick) fixed += fix.delta;
+      }
+      if (delta !== scripted + fixed) {
+        jumps.push({ t: Number(world.t.toFixed(4)), target, delta, scripted, fixed });
+      }
+    }
+    prev = now;
+    prevTick = world.tick;
+  };
   take();
+  sampleFrame();
   while (world.tick < END_TICK) {
     world.step();
     take();
+    sampleFrame();
   }
-  return { failures, frameMisses, tick: world.tick, hash: world.hash() };
+  const corrections = world.timeline?.corrections ?? [];
+  return { failures, frameMisses, corrections, jumps, tick: world.tick, hash: world.hash() };
+}
+
+function towerSnapshot(world) {
+  const hero = world.actor('hero');
+  const helper2 = world.actor('helper2');
+  const shed = world.stations.find((item) => item.type === 'cowshed');
+  let trough = 0;
+  for (const item of shed?.troughs ?? []) trough += stackOf(world, `trough:${item.id}`);
+  return {
+    'hero.cash': world.hud,
+    'hero.bale': stackOf(world, hero?.stacks?.bale),
+    'hero.milk': stackOf(world, hero?.stacks?.milk),
+    'helper2.milk': stackOf(world, helper2?.stacks?.milk),
+    pallet1: stackOf(world, 'pallet:pallet1'),
+    [`${shed?.id ?? 'shed1'}.troughBales`]: trough,
+  };
 }
 
 function main() {
@@ -308,6 +354,13 @@ function main() {
   const problems = [];
   if (a.tick !== END_TICK || b.tick !== END_TICK) problems.push(`tick ${a.tick}/${b.tick} !== ${END_TICK}`);
   if (a.hash() !== b.hash()) problems.push(`hash diverged ${a.hash()} ${b.hash()}`);
+  const big = report.corrections.filter((item) => Math.abs(item.delta) > 1);
+  if (big.length || report.jumps.length) {
+    for (const item of big) problems.push(`correction t=${item.t} ${item.target} delta=${item.delta}`);
+    for (const item of report.jumps) {
+      problems.push(`jump t=${item.t} ${item.target} delta=${item.delta} scripted=${item.scripted} fixed=${item.fixed}`);
+    }
+  }
   if (report.failures.length) {
     for (const fail of report.failures) {
       problems.push(`${fail.id} t=${fail.t} ${fail.target} expect=${JSON.stringify(fail.expect)} actual=${JSON.stringify(fail.actual)}`);
@@ -327,7 +380,10 @@ function main() {
   const misses = report.frameMisses.length
     ? report.frameMisses.map((miss) => `${miss.id}:${miss.dt.toFixed(3)}s`).join(' ')
     : 'none';
-  console.log(`validate ok ${checkpoints.items.length}/${checkpoints.items.length} tick=${a.tick} t=${a.t.toFixed(6)} hash=${a.hash()} frameMisses=${misses}`);
+  const listed = report.corrections.length
+    ? report.corrections.map((item) => `${item.t}:${item.target}:${item.delta}`).join(' ')
+    : '0';
+  console.log(`validate ok ${checkpoints.items.length}/${checkpoints.items.length} tick=${a.tick} t=${a.t.toFixed(6)} hash=${a.hash()} frameMisses=${misses} corrections=${listed} jumps=${report.jumps.length}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

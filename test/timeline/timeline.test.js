@@ -15,17 +15,19 @@ test('the timeline follows checkpoints, customers, and layout ids', () => {
   assert.match(script.tracks.customers, /customers\.json$/);
   const types = new Set(script.events.map((event) => event.type));
   for (const type of [
-    'guide.target', 'watermark', 'watermark.swap', 'harvest.quota', 'production.quota',
+    'guide.target', 'watermark', 'watermark.swap', 'stack.step',
     'counter.sales', 'pad.pay', 'pad.spawn', 'hire', 'tool.upgrade', 'expansion.unlock',
-    'endcard:blurStart', 'bgm', 'carry', 'count.lock',
+    'endcard:blurStart', 'bgm', 'flow.hold',
   ]) {
     assert.ok(types.has(type), type);
   }
   assert.equal(script.sales.length, customers.queue1.sales.length);
   assert.equal(script.sales.reduce((sum, sale) => sum + sale.pay, 0), 100);
   const hire = layout.pads.find((pad) => pad.icon === 'hire');
-  const pay = script.events.find((event) => event.type === 'pad.pay' && event.pad === hire.id);
-  assert.equal(pay.count, hire.cost);
+  const paid = script.events
+    .filter((event) => event.type === 'pad.pay' && event.pad === hire.id)
+    .reduce((sum, event) => sum + event.count, 0);
+  assert.equal(paid, hire.cost);
   for (const event of script.events) {
     assert.equal(event.pos, undefined);
     assert.equal(event.x, undefined);
@@ -33,9 +35,15 @@ test('the timeline follows checkpoints, customers, and layout ids', () => {
   }
   const snap = (t) => Math.round(t * 60) / 60;
   for (const item of checkpoints.items) {
-    if (item.kind !== 'hud') continue;
-    const carry = script.events.find((event) => event.type === 'carry' && event.t === snap(item.t));
-    assert.equal(carry?.cash, item.expect, item.id);
+    if (item.kind !== 'hud' && !(item.expect && typeof item.expect.hud === 'number')) continue;
+    const want = item.kind === 'hud' ? item.expect : item.expect.hud;
+    let cash = 0;
+    for (const event of script.events) {
+      if (event.t > snap(item.t) + 1e-9) break;
+      if (event.type === 'stack.step' && event.target === 'hero.cash') cash += event.delta;
+      if (event.type === 'pad.pay' && event.actor === 'hero') cash -= event.count;
+    }
+    assert.equal(cash, want, item.id);
   }
 });
 

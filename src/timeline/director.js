@@ -1,12 +1,14 @@
 /**
- * OWNER: WP12。按脚本时刻发事件，并在每拍结束时把 HUD / 塔高落到检查点。
- * 回放的箭头、水印、结算页阶段都记在 world.timeline 上，视图以后直接读。
+ * OWNER: WP12。按脚本时刻逐件改堆，检查点不再整段改写。
+ * 回放的箭头、水印、结算页阶段记在 world.timeline.view。
+ * 自动拾取被 flow.hold 按住以后，堆和计划差几件就记一笔 corrections。
  */
 
 import { GAMEPLAY } from '../config/gameplay.js';
 import { Events } from '../contracts.js';
 import { easing } from '../core/math.js';
 import { addStacked, stackCount } from '../sim/stacks.js';
+import { spawnFlying } from '../sim/transfers.js';
 import { launchFromStack } from '../sim/transfers.js';
 
 function freshTimeline() {
@@ -37,7 +39,118 @@ function freshTimeline() {
       queueVisible: null,
       queueCount: null,
     },
+    corrections: [],
+    stepLog: [],
+    planned: {},
   };
+}
+
+function held(world, id) {
+  const stack = world.stack(id);
+  if (!stack) return 0;
+  return stack.items.length + (stack.reserved || 0);
+}
+
+function readCount(world, target) {
+  if (target.endsWith('.troughBales')) {
+    const stationId = target.slice(0, -'.troughBales'.length);
+    const station = world.stations.find((item) => item.id === stationId);
+    let n = 0;
+    for (const trough of station?.troughs ?? []) n += held(world, `trough:${trough.id}`);
+    return n;
+  }
+  const hero = world.actor('hero');
+  const ids = {
+    'hero.cash': hero?.stacks?.cash,
+    'hero.bale': hero?.stacks?.bale,
+    'hero.milk': hero?.stacks?.milk,
+    'helper2.milk': world.actor('helper2')?.stacks?.milk,
+    pallet1: 'pallet:pallet1',
+  };
+  return held(world, ids[target]);
+}
+
+function launchMilk(world, target, dur) {
+  const ids = {
+    'hero.milk': world.actor('hero')?.stacks?.milk,
+    'helper2.milk': world.actor('helper2')?.stacks?.milk,
+  };
+  const toId = ids[target];
+  if (!toId || !world.stack(toId)) return false;
+  const pool = world.stations.find((item) => item.type === 'pool');
+  const stand = pool?.stand ?? [0, 0];
+  return Boolean(spawnFlying(world, {
+    type: 'milk',
+    p0: [stand[0], 0.45, stand[1]],
+    toId,
+    context: 'pickup',
+    dur,
+  }));
+}
+
+function applyDelta(world, target, delta) {
+  if (!delta) return;
+  if (target.endsWith('.troughBales')) {
+    const stationId = target.slice(0, -'.troughBales'.length);
+    const station = world.stations.find((item) => item.id === stationId);
+    const troughs = station?.troughs ?? [];
+    let left = delta;
+    if (left > 0) {
+      for (const trough of troughs) {
+        if (left <= 0) break;
+        const id = `trough:${trough.id}`;
+        const stack = world.stack(id);
+        const room = (stack?.capacity ?? trough.capacity ?? left) - (stack?.items.length ?? 0);
+        const take = Math.min(room, left);
+        if (take > 0) addStacked(world, id, 'bale', take);
+        left -= take;
+      }
+      return;
+    }
+    for (const trough of troughs) {
+      if (left >= 0) break;
+      const id = `trough:${trough.id}`;
+      const stack = world.stack(id);
+      while (left < 0 && stack?.items.length) {
+        const itemId = stack.items.pop();
+        const item = world.itemById.get(itemId);
+        if (item) {
+          item.state = 'consumed';
+          item.stackId = undefined;
+        }
+        left += 1;
+      }
+    }
+    return;
+  }
+  const hero = world.actor('hero');
+  const ids = {
+    'hero.cash': [hero?.stacks?.cash, 'cash'],
+    'hero.bale': [hero?.stacks?.bale, 'bale'],
+    'hero.milk': [hero?.stacks?.milk, 'milk'],
+    'helper2.milk': [world.actor('helper2')?.stacks?.milk, 'milk'],
+    pallet1: ['pallet:pallet1', 'bale'],
+  };
+  const pair = ids[target];
+  if (!pair?.[0]) return;
+  if (delta > 0) addStacked(world, pair[0], pair[1], delta);
+  else setCount(world, pair[0], pair[1], Math.max(0, stackCount(world, pair[0]) + delta));
+}
+
+function freezeFlows(world) {
+  for (const actor of world.actors) {
+    if (!actor || actor.kind === 'customer') continue;
+    world.flowNext[`cash:${actor.id}`] = 1e9;
+    world.flowNext[`feed:${actor.id}`] = 1e9;
+    world.flowNext[`unload:${actor.id}`] = 1e9;
+    world.flowNext[`pool:${actor.id}`] = 1e9;
+    for (const prop of world.props ?? []) {
+      if (prop.type === 'pallet') world.flowNext[`pallet:${actor.id}:${prop.id}`] = 1e9;
+    }
+  }
+  const shed = world.stations.find((item) => item.type === 'cowshed' && world.stationOpen(item.id));
+  const cows = shed?.animalCount ?? 0;
+  for (let i = 0; i < cows; i += 1) world.eatNext[`${shed.id}:${i}`] = 1e9;
 }
 
 function setCount(world, stackId, type, n) {
@@ -53,43 +166,6 @@ function setCount(world, stackId, type, n) {
     item.stackId = undefined;
   }
   if (stack.items.length < target) addStacked(world, stackId, type, target - stack.items.length);
-}
-
-function fillTroughs(world, stationId, n) {
-  const station = world.stations.find((item) => item.id === stationId);
-  const troughs = station?.troughs ?? [];
-  let left = n;
-  for (const trough of troughs) {
-    const id = `trough:${trough.id}`;
-    const stack = world.stack(id);
-    const cap = stack?.capacity ?? trough.capacity ?? left;
-    const take = Math.min(cap, Math.max(0, left));
-    setCount(world, id, 'bale', take);
-    left -= take;
-  }
-}
-
-function lockStack(world, ev) {
-  const target = ev.target ?? '';
-  if (target.endsWith('.troughBales')) {
-    fillTroughs(world, target.slice(0, -'.troughBales'.length), ev.value);
-    return;
-  }
-  const hero = world.actor('hero');
-  const helper = world.actor('helper2');
-  const map = {
-    'hero.bale': [hero?.stacks?.bale, 'bale'],
-    'hero.milk': [hero?.stacks?.milk, 'milk'],
-    'hero.cash': [hero?.stacks?.cash, 'cash'],
-    'helper2.milk': [helper?.stacks?.milk, 'milk'],
-    'helper1.bale': [world.actor('helper1')?.stacks?.bale, 'bale'],
-  };
-  if (map[target]) {
-    const [id, type] = map[target];
-    if (id) setCount(world, id, type, ev.value);
-    return;
-  }
-  if (target.startsWith('pallet')) setCount(world, `pallet:${target}`, 'bale', ev.value);
 }
 
 function pourFeed(world, ev) {
@@ -158,6 +234,7 @@ export function createDirector(script) {
   let index = 0;
   const funded = new Set();
   let fundSales = false;
+  let holdFlows = false;
   /** @type {object[]} */
   let pending = [];
 
@@ -224,7 +301,31 @@ export function createDirector(script) {
         break;
       case 'pad.pay':
         if (ev.fund && ev.pad) funded.add(ev.pad);
+        if (holdFlows && (ev.actor ?? 'hero') === 'hero') {
+          world.timeline.planned['hero.cash'] = (world.timeline.planned['hero.cash'] ?? 0) - (ev.count ?? 0);
+          world.timeline.stepLog.push({
+            tick: world.tick,
+            target: 'hero.cash',
+            delta: -(ev.count ?? 0),
+          });
+        }
         world.bus.emit('pad.pay', { ...ev });
+        break;
+      case 'flow.hold':
+        holdFlows = true;
+        break;
+      case 'stack.step':
+        world.timeline.planned[ev.target] = (world.timeline.planned[ev.target] ?? 0) + ev.delta;
+        if (ev.flight && ev.delta > 0 && launchMilk(world, ev.target, ev.flight)) {
+          world.timeline.stepLog.push({
+            tick: ev.landTick,
+            target: ev.target,
+            delta: ev.delta,
+          });
+          break;
+        }
+        applyDelta(world, ev.target, ev.delta);
+        world.timeline.stepLog.push({ tick: world.tick, target: ev.target, delta: ev.delta });
         break;
       case 'expansion.unlock':
         world.bus.emit('expansion.unlock', { t: ev.t });
@@ -240,26 +341,31 @@ export function createDirector(script) {
       case 'beat':
         Object.assign(world.timeline.view, ev.patch ?? {});
         break;
-      case 'carry':
-      case 'count.lock':
-        pending.push(ev);
-        break;
       default:
         world.bus.emit(ev.type, { ...ev });
         break;
     }
   }
 
-  function flush(world) {
-    for (const ev of pending) {
-      if (ev.type === 'carry') {
-        const actor = world.actor(ev.actor ?? 'hero');
-        if (actor?.stacks?.cash) setCount(world, actor.stacks.cash, 'cash', ev.cash);
-      } else if (ev.type === 'count.lock') {
-        lockStack(world, ev);
-      }
+  function reconcile(world) {
+    if (!holdFlows) return;
+    for (const [target, want] of Object.entries(world.timeline.planned)) {
+      const have = readCount(world, target);
+      const delta = want - have;
+      if (!delta) continue;
+      world.timeline.corrections.push({
+        t: Number(world.t.toFixed(4)),
+        tick: world.tick,
+        target,
+        delta,
+      });
+      applyDelta(world, target, delta);
     }
+  }
+
+  function flush(world) {
     pending = [];
+    reconcile(world);
     const hero = world.actor('hero');
     world.hud = stackCount(world, hero?.stacks?.cash);
   }
@@ -279,16 +385,19 @@ export function createDirector(script) {
       index = 0;
       funded.clear();
       fundSales = false;
+      holdFlows = false;
       pending = [];
     },
     step(world) {
       install(world);
       if (world.tick === 0 || !world.timeline) world.timeline = freshTimeline();
+      if (holdFlows) freezeFlows(world);
       const t = world.t;
       while (index < events.length && events[index].t <= t + 1e-9) {
         dispatch(world, events[index]);
         index += 1;
       }
+      if (holdFlows) freezeFlows(world);
       if (fundSales) ensureSaleStock(world);
       ensurePayCash(world, funded);
       if (world.tick === 0) flush(world);

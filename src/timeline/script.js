@@ -4,7 +4,6 @@
  * 垫的 id 和价格跟 layout.json。这里不写世界坐标：相机平差会整表改坐标。
  */
 
-import { GAMEPLAY } from '../config/gameplay.js';
 import layout from '../../data/layout.json' with { type: 'json' };
 import checkpoints from './data/checkpoints.json' with { type: 'json' };
 import customers from './data/customers.json' with { type: 'json' };
@@ -50,26 +49,11 @@ function visualPatch(expect) {
 
 function eventsFromCheckpoints(items) {
   const events = [];
-  const carries = [];
   for (const item of items) {
     const expect = item.expect;
-    if (item.kind === 'hud') {
-      carries.push({ t: item.t, cash: expect });
-    } else if (expect && typeof expect === 'object' && typeof expect.hud === 'number') {
-      carries.push({ t: item.t, cash: expect.hud });
-    }
-    if (item.kind === 'count') {
-      events.push({ t: item.t, type: 'count.lock', target: item.target, value: expect });
-    }
     const patch = visualPatch(expect);
     if (patch && (item.kind === 'state' || item.kind === 'event')) {
       events.push({ t: item.t, type: 'beat', patch });
-    }
-    if (expect && typeof expect === 'object' && typeof expect.heroBales === 'number') {
-      events.push({ t: item.t, type: 'count.lock', target: 'hero.bale', value: expect.heroBales });
-    }
-    if (expect && typeof expect === 'object' && typeof expect.pallet1Full === 'number') {
-      events.push({ t: item.t, type: 'count.lock', target: 'pallet1', value: expect.pallet1Full });
     }
     if (item.kind !== 'event') continue;
     const target = item.target;
@@ -108,17 +92,103 @@ function eventsFromCheckpoints(items) {
       events.push({ t: item.t, type: target, expect: expect ?? null });
     }
   }
-  carries.sort((a, b) => a.t - b.t);
-  let lastT = -1;
-  for (const row of carries) {
-    if (Math.abs(row.t - lastT) < 1e-9) {
-      events[events.length - 1] = { t: row.t, type: 'carry', actor: 'hero', cash: row.cash };
-    } else {
-      events.push({ t: row.t, type: 'carry', actor: 'hero', cash: row.cash });
-      lastT = row.t;
+  return events;
+}
+
+/** 把绝对件数拆成逐件 ±1，最后一件落在检查点那一拍上。 */
+function placeSteps(samples) {
+  const events = [];
+  let tick = Math.round(samples[0].t * 60);
+  let count = samples[0].n;
+  const used = new Map();
+  for (let i = 1; i < samples.length; i += 1) {
+    const endTick = Math.round(samples[i].t * 60);
+    const target = samples[i].n;
+    const delta = target - count;
+    const steps = Math.abs(delta);
+    const sign = Math.sign(delta);
+    if (steps > 0 && endTick > tick) {
+      const span = endTick - tick;
+      for (let k = 1; k <= steps; k += 1) {
+        let at = tick + Math.round((span * k) / steps);
+        if (at <= tick) at = tick + 1;
+        if (at > endTick) at = endTick;
+        while ((used.get(at) ?? 0) > 0 && at < endTick) at += 1;
+        if (at > endTick) at = endTick;
+        used.set(at, (used.get(at) ?? 0) + 1);
+        events.push({ t: at / 60, delta: sign });
+      }
     }
+    count = target;
+    tick = Math.max(tick, endTick);
   }
   return events;
+}
+
+function dedupeSamples(rows) {
+  rows.sort((a, b) => a.t - b.t);
+  const out = [];
+  for (const row of rows) {
+    const prev = out[out.length - 1];
+    if (prev && Math.abs(prev.t - row.t) < 1e-6) prev.n = row.n;
+    else out.push({ t: row.t, n: row.n });
+  }
+  return out;
+}
+
+function cashSamples(items) {
+  const rows = [{ t: 0, n: 0 }];
+  for (const item of items) {
+    if (item.kind === 'hud') rows.push({ t: item.t, n: item.expect });
+    else if (item.expect && typeof item.expect === 'object' && typeof item.expect.hud === 'number') {
+      rows.push({ t: item.t, n: item.expect.hud });
+    }
+  }
+  return dedupeSamples(rows);
+}
+
+function cashEvents(items, pads) {
+  const steps = placeSteps(cashSamples(items));
+  const budgets = pads.map((pad) => ({ pad, left: pad.cost }));
+  const events = [];
+  for (const step of steps) {
+    if (step.delta > 0) {
+      events.push({ t: step.t, type: 'stack.step', target: 'hero.cash', delta: 1 });
+      continue;
+    }
+    const slot = budgets.find((item) => item.left > 0);
+    if (!slot) {
+      events.push({ t: step.t, type: 'stack.step', target: 'hero.cash', delta: -1 });
+      continue;
+    }
+    slot.left -= 1;
+    events.push({
+      t: step.t,
+      until: step.t,
+      type: 'pad.pay',
+      pad: slot.pad.id,
+      actor: 'hero',
+      count: 1,
+      curve: 'linear',
+    });
+  }
+  return events;
+}
+
+function withFlight(steps, target) {
+  return steps.map((step) => {
+    if (step.delta < 0) return { t: step.t, type: 'stack.step', target, delta: step.delta };
+    const landTick = Math.round(step.t * 60);
+    const launchTick = Math.max(0, landTick - 17);
+    return {
+      t: launchTick / 60,
+      type: 'stack.step',
+      target,
+      delta: 1,
+      flight: Math.max((landTick - launchTick) / 60 - 1e-4, 1 / 60),
+      landTick,
+    };
+  });
 }
 
 function economyEvents(items) {
@@ -128,94 +198,60 @@ function economyEvents(items) {
   const tool = pads.find((pad) => pad.icon === 'tool');
   const expand = pads.find((pad) => pad.icon === 'expand');
   const feed = (layout.zones ?? []).find((zone) => zone.kind === 'feed');
-  const firstBatch = Math.round((expand?.cost ?? 100) * 0.75);
-  const lastBatch = 1;
-  const midBatch = (expand?.cost ?? 100) - firstBatch - lastBatch;
-  const landTick = Math.round(cp['S8-07'].t * 60);
-  const flightTicks = Math.ceil(GAMEPLAY.flightDur * 60 - 1e-9);
-  const pourT = (landTick - flightTicks) / 60;
   const sales = filmedSales(customers);
+  const trough = `${feed?.stationId ?? 'shed1'}.troughBales`;
+  const bales = cp['S8-05'].expect;
+  const palletFull = cp['S8-21'].expect.pallet1Full;
+  const tower = [
+    ...placeSteps([
+      { t: 0, n: 0 },
+      { t: 1.05, n: 0 },
+      { t: cp['S8-05'].t, n: bales },
+      { t: cp['S8-06'].t, n: cp['S8-06'].expect.heroBales },
+      { t: cp['S8-07'].t, n: 0 },
+      { t: 26.2, n: 0 },
+      { t: cp['TW-H2'].t, n: cp['TW-H2'].expect },
+      { t: cp['TW-H3'].t, n: cp['TW-H3'].expect },
+      { t: cp['S8-28'].t, n: 0 },
+    ]).map((step) => ({ t: step.t, type: 'stack.step', target: 'hero.bale', delta: step.delta })),
+    ...placeSteps([
+      { t: 0, n: 0 },
+      { t: 5.6, n: 0 },
+      { t: cp['S8-07'].t, n: cp['S8-07'].expect },
+    ]).map((step) => ({ t: step.t, type: 'stack.step', target: trough, delta: step.delta })),
+    ...withFlight(placeSteps([
+      { t: 0, n: 0 },
+      { t: 8.2, n: 0 },
+      { t: cp['TW-M1'].t, n: cp['TW-M1'].expect },
+      { t: 12.2, n: 0 },
+      { t: 31.2, n: 0 },
+      { t: cp['TW-M2'].t, n: cp['TW-M2'].expect },
+      { t: 35.2, n: 0 },
+      { t: 59.4, n: 0 },
+      { t: cp['TW-M3'].t, n: cp['TW-M3'].expect },
+    ]), 'hero.milk'),
+    ...withFlight(placeSteps([
+      { t: 0, n: 0 },
+      { t: 57.2, n: 0 },
+      { t: cp['TW-H2M'].t, n: cp['TW-H2M'].expect },
+      { t: cp['H2-02'].t, n: 0 },
+    ]), 'helper2.milk'),
+    ...placeSteps([
+      { t: 0, n: 0 },
+      { t: 20.6, n: 0 },
+      { t: cp['S8-21'].t, n: palletFull },
+    ]).map((step) => ({ t: step.t, type: 'stack.step', target: 'pallet1', delta: step.delta })),
+  ];
   return [
     { t: 0, type: 'bgm', action: 'fadeIn', dur: 0.8, fromDb: -28.6, toDb: -19.9 },
+    { t: 0, type: 'flow.hold' },
     { t: 0, type: 'counter.sales', sales },
     { t: 0.95, type: 'tool.upgrade', actorIds: ['hero'], kind: 'scythe3' },
-    { t: 1, until: 4.15, type: 'harvest.quota', actor: 'hero', bales: cp['S8-05'].expect },
-    {
-      t: pourT,
-      type: 'flow.batch',
-      kind: 'feed',
-      station: feed?.stationId,
-      count: cp['S8-07'].expect,
-    },
-    { t: 6, until: 9.2, type: 'production.quota', milk: cp['TW-M1'].expect },
     { t: cp['AR-08'].t, type: 'pad.spawn', pads: hires.map((pad) => pad.id) },
-    {
-      t: 19.1,
-      until: cp['HUD-05'].t,
-      type: 'pad.pay',
-      pad: hires[0]?.id,
-      actor: 'hero',
-      count: hires[0]?.cost,
-      curve: 'easeInOut',
-      fund: true,
-    },
-    { t: 20.6, until: 26, type: 'harvest.quota', actor: 'helper1', bales: cp['S8-21'].expect.pallet1Full },
-    { t: 30, until: 33.2, type: 'production.quota', milk: cp['TW-M2'].expect },
-    {
-      t: 40.05,
-      until: cp['HUD-10'].t,
-      type: 'pad.pay',
-      pad: hires[1]?.id,
-      actor: 'hero',
-      count: hires[1]?.cost,
-      curve: 'easeInOut',
-      fund: true,
-    },
-    {
-      t: 44.5,
-      until: cp['HUD-13'].t,
-      type: 'pad.pay',
-      pad: tool?.id,
-      actor: 'hero',
-      count: tool?.cost,
-      curve: 'easeInOut',
-      fund: true,
-    },
-    { t: 46.5, until: 54, type: 'harvest.quota', actor: 'hero', bales: cp['TW-H3'].expect },
     { t: cp['S8-28'].t, type: 'flow.override', key: 'feed', arcHeight: 1.1 },
-    { t: 56.8, until: 58.6, type: 'production.quota', milk: cp['TW-H2M'].expect },
-    { t: 59.2, until: 61.6, type: 'production.quota', milk: cp['TW-M3'].expect },
-    {
-      t: 66.4,
-      until: cp['HUD-18'].t,
-      type: 'pad.pay',
-      pad: expand?.id,
-      actor: 'hero',
-      count: firstBatch,
-      curve: 'easeInOut',
-      fund: true,
-    },
-    {
-      t: 69.5,
-      until: cp['HUD-21'].t,
-      type: 'pad.pay',
-      pad: expand?.id,
-      actor: 'hero',
-      count: midBatch,
-      curve: 'easeInOut',
-      fund: true,
-    },
-    {
-      t: cp['EXP-01'].t,
-      until: cp['EXP-01'].t,
-      type: 'pad.pay',
-      pad: expand?.id,
-      actor: 'hero',
-      count: lastBatch,
-      curve: 'linear',
-      fund: true,
-    },
     { t: 74.2, type: 'bgm', action: 'fadeOut', dur: 1.4, fromDb: -19.9, toDb: -80 },
+    ...tower,
+    ...cashEvents(items, [...hires, tool, expand].filter(Boolean)),
     { sales },
   ];
 }
@@ -236,7 +272,14 @@ for (const event of events) {
   if (typeof event.until === 'number') event.until = snap(event.until);
 }
 for (const sale of sales) sale.t = snap(sale.t);
-events.sort((a, b) => a.t - b.t || String(a.type).localeCompare(String(b.type)));
+function eventOrder(event) {
+  if (event.type === 'stack.step' && event.delta > 0) return 0;
+  if (event.type === 'pad.pay') return 1;
+  if (event.type === 'stack.step') return 2;
+  return 3;
+}
+
+events.sort((a, b) => a.t - b.t || eventOrder(a) - eventOrder(b));
 
 export default {
   meta: {
