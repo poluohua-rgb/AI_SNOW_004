@@ -70,7 +70,7 @@ export const PROP = Object.freeze({
   pallet: Object.freeze({ size: Object.freeze([0.935, 0.051, 0.765]) }),
   tree: Object.freeze({ height: 1.95, trunk: 0.18 }),
   rock: Object.freeze({ diameter: 0.578, size: Object.freeze([0.578, 0.357, 0.476]) }),
-  cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52 }),
+  cowshed: Object.freeze({ width: 1.98, depth: 2.38, height: 0.52 }),
   coop: Object.freeze({ width: 1.81, depth: 1.6, height: 0.62 }),
   pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
   counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
