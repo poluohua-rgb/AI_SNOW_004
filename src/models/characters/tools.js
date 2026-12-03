@@ -8,7 +8,7 @@
  * 尺寸对照比例表（PROP 里的杆长 / 刀盘径是 sim 收割用的，不改）：
  *   scythe3  刀盘径 0.50，杆从握点前伸 0.32、下压 22°，刀头稍微随杆前倾；总伸出 ~0.97 H，
  *            刀盘离地 ~0.23（t02.50：膝盖高）。
- *   mower4   刀盘径 0.92（原片 t48.1 暗刃半径约 80 px，约 0.45 世界单位），杆前伸 0.48、下压 38°。
+ *   mower4   刀盘径 0.64（原片四片暗弯月，屏幕直径约 105 px），杆前伸 0.32、下压 38°。
  * 杆的俯角是相对地面的：rig 让 root 反转身体前倾，前倾只把握点往前下方带一点。
  */
 
@@ -23,7 +23,7 @@ import { CAN_PAINT, merge } from './_parts.js';
 
 export const TOOL_POSE = Object.freeze({
   scythe3: Object.freeze({ pitch: 22 * Math.PI / 180, length: 0.32, tail: 0.2, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.2, hubR: 0.045, headTilt: 0.45 }),
-  mower4: Object.freeze({ pitch: 38 * Math.PI / 180, length: 0.34, tail: 0.18, poleR: 0.021, disk: 0.96, blades: 4, rootR: 0.05, width: 0.5, hubR: 0.08, headTilt: 0 }),
+  mower4: Object.freeze({ pitch: 38 * Math.PI / 180, length: 0.36, tail: 0.16, poleR: 0.02, disk: 0.82, blades: 4, rootR: 0.05, width: 0.38, hubR: 0.06, headTilt: 0 }),
 });
 
 /**
@@ -51,7 +51,7 @@ function bladeGeometry(kind, p) {
   const uv = geo.attributes.uv;
   const pos = geo.attributes.position;
   for (let i = 0; i < uv.count; i += 1) uv.setXY(i, pos.getX(i), pos.getY(i) + 0.5);
-  geo.scale(len, p.width, kind === 'mower4' ? 0.06 : 0.012);
+  geo.scale(len, p.width, kind === 'mower4' ? 0.07 : 0.012);
   geo.translate(p.rootR, 0, -0.006);
   geo.rotateX(-Math.PI / 2);
   const list = [];

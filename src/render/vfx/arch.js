@@ -66,6 +66,42 @@ export function archScreenOffset(u) {
 }
 
 /**
+ * f1998 右腿中线，相对垫心。顶是圆拱，不是横过去的平顶。
+ * 前 18% 从背负柱顶抬到拱冠，后面贴着这条腿落到垫上。
+ */
+const ARCH_LEG = Object.freeze([
+  [-78, -548],
+  [-46, -500],
+  [-16, -430],
+  [4, -320],
+  [8, -200],
+  [2, -80],
+  [0, -6],
+]);
+
+/** @param {number} u @param {[number, number]} launchOffset 柱顶相对垫心 */
+export function archFromLaunch(u, launchOffset) {
+  const uu = Math.min(Math.max(u, 0), 1);
+  const crown = ARCH_LEG[0];
+  if (uu < 0.18) {
+    const f = uu / 0.18;
+    const e = f * f * (3 - 2 * f);
+    return [
+      launchOffset[0] + (crown[0] - launchOffset[0]) * e,
+      launchOffset[1] + (crown[1] - launchOffset[1]) * e,
+    ];
+  }
+  const f = (uu - 0.18) / 0.82;
+  const n = ARCH_LEG.length - 1;
+  const x = f * n;
+  const i = Math.min(n - 1, Math.floor(x));
+  const t = x - i;
+  const a = ARCH_LEG[i];
+  const b = ARCH_LEG[i + 1];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/**
  * 屏幕像素解回世界坐标。worldY 只决定射线落在哪一层，投影结果仍是 (sx, sy)。
  * @param {number} sx
  * @param {number} sy

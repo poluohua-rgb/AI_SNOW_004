@@ -12,7 +12,7 @@ import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { projectWorld } from '../../config/camera.js';
 import { sampleCameraTarget } from '../../timeline/loaders.js';
-import { archScreenOffset, unprojectScreen } from '../vfx/arch.js';
+import { archFromLaunch, unprojectScreen } from '../vfx/arch.js';
 import { billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
 import {
   createArrow,
@@ -431,6 +431,17 @@ export function createStage(scene, layout) {
     const counts = { bale: 0, milk: 0, cash: 0 };
     const pad = expandPad(world);
     const cam = world.tracks?.camera ? sampleCameraTarget(world.tracks.camera, world.t) : null;
+    const padPx = cam && pad ? projectWorld([pad.pos[0], 0.18, pad.pos[1]], cam) : null;
+    let launchOff = [-150, -500];
+    if (padPx) {
+      const hero = world.actor?.('hero');
+      const stack = hero ? world.stack?.(hero.stacks?.cash) : null;
+      if (stack?.items?.length) {
+        const top = stackSlotPos(world, stack, stack.items.length - 1);
+        const sp = projectWorld([top[0], top[1] + 0.08, top[2]], cam);
+        launchOff = [sp[0] - padPx[0], sp[1] - padPx[1]];
+      }
+    }
     for (const item of world.items ?? []) {
       if (!item || item.state === 'consumed') continue;
       const view = items.views[item.type] ?? items.views.bale;
@@ -440,15 +451,16 @@ export function createStage(scene, layout) {
       let pitch = rotX ?? 0;
       let roll = 0;
       let lift = rotX ? view.height * 0.15 : view.height / 2;
-      if (cam && billAimsAtExpand(item, pad)) {
+      if (padPx && billAimsAtExpand(item, pad)) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
-        const padPx = projectWorld([pad.pos[0], 0.15, pad.pos[1]], cam);
-        const [dx, dy] = archScreenOffset(u);
-        const [dx2, dy2] = archScreenOffset(Math.min(1, u + 0.05));
-        p = unprojectScreen(padPx[0] + dx, padPx[1] + dy, 1.2, cam);
+        const [dx, dy] = archFromLaunch(u, launchOff);
+        const [dx2, dy2] = archFromLaunch(Math.min(1, u + 0.04), launchOff);
+        p = unprojectScreen(padPx[0] + dx, padPx[1] + dy, 1.15, cam);
+        const ang = Math.atan2(dy2 - dy, dx2 - dx);
+        const wobble = (((item.flight.t0 * 13.7) % 1) - 0.5) * 0.35;
         rot = -Math.PI / 4;
-        pitch = clamp(Math.atan2(dy2 - dy, dx2 - dx) * -0.15, -0.4, 0.4);
-        roll = 0;
+        pitch = clamp(Math.sin(ang) * 0.35, -0.5, 0.5);
+        roll = clamp((ang - Math.PI / 2) * 1.05 + wobble, -1.1, 1.1);
         lift = 0;
       } else if (item.state === 'flying' && item.flight) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);

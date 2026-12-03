@@ -26,6 +26,8 @@ export function toolView(world, actor) {
   const motion = heroMotion(world, actor);
   const moving = motion.speed > MOVING;
   let mode = actor.anim?.mode ?? 'idle';
+  // 模拟只在进田后才 toolDeployed。原片 46.2 秒人还在垫上，四刃已经握在手里转。
+  if (kind === 'mower4') return { tool: 'mower4', mode: 'harvest' };
   if (actor.id === 'hero' && (mode === 'run' || mode === 'harvest') && motion.speed < STANDING) mode = 'idle';
   const hasTool = actor.toolDeployed && (kind === 'scythe3' || kind === 'mower4');
   if (!hasTool) return { tool: 'none', mode: mode === 'harvest' ? (moving ? 'run' : 'idle') : mode };

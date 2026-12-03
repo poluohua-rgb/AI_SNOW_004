@@ -3,7 +3,7 @@
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
  *   一丛 18 片柳叶形宽叶（V 形折叶，两面一明一暗，外圈向外弯成喷泉状），径 0.38、高 0.93。顶点色：根 #C98612 → 中 #F8CC24 → 顶 26% 霜白 #FFF4DC。
  *   不加描边。给 InstancedMesh 用；setTime(t) 驱动实例化的微风摆动（t 是回放时间，秒）。
- *   sproutScale(g) 把生长度 0..1 变成整体缩放（0 → 0 隐藏，刚冒头 0.2，缓出到 1）。
+ *   sproutScale(g) 把生长度 0..1 变成整体缩放（刚割下到 0.18 都隐藏，之后缓出到 1）。
  *
  * wheatTuftPositions(field, seed?) -> { x, z, rotY, scale }[]
  *   按 layout.wheatFields[i] 的 polygon / step / jitter 错行排布，rng 'wheat.layout'，结果稳定。
@@ -111,9 +111,9 @@ export function wheatTuftAsset() {
     geometry,
     material,
     sproutScale(g) {
-      if (!(g > 0)) return 0;
-      const k = Math.min(1, g);
-      return 0.2 + 0.8 * (1 - (1 - k) * (1 - k));
+      if (!(g > 0.18)) return 0;
+      const k = Math.min(1, (g - 0.18) / 0.82);
+      return k * k;
     },
     setTime(t) {
       time.value = t;

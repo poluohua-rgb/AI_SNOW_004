@@ -353,7 +353,7 @@ export function launchCashToPad(world, actor, pad) {
     consume: true,
     point,
     context: 'pay',
-    dur: expand ? 0.3 : durFor(world, 'pay'),
+    dur: expand ? 0.25 : durFor(world, 'pay'),
     arc: expand ? 2.2 : arcFor(world, 'pay', GAMEPLAY.cashArcHeight),
   });
 }

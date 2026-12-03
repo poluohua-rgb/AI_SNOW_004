@@ -3,10 +3,10 @@
  * 世界空间特效。全部是 f(事件, t)，不记粒子历史，seek 后按事件日志重算。
  * 触发只看模拟事件（wheat:cut、vfx:pillar、expansion:unlock、tool:upgrade），不写死秒数。
  *
- * - 割麦碎屑：#F8D424 / #FFE566 扁片，每丛 8–12 片，约 0.32 s
- * - 4 刃刀光：满圆紫环 + 青弧，半径贴着刀盘，跟着刀盘转
- * - 出生光柱：白芯青边的粗光柱，约 0.08 s 亮起，0.85 s 内消散
- * - 冰晶：沿 yardSE 的细冰柱 + 贴地雪雾，约 0.5 s
+ * - 割麦碎屑：#F8D424 弯月碎片，每丛 10–14 片，约 0.45 s
+ * - 4 刃刀光：贴刀盘的淡蓝紫环，透明度 0.26，没有实心霓虹带
+ * - 出生光柱：十几条窄光丝，两侧 cos² 收到 0，顶底淡出，约 0.85 s
+ * - 冰晶：只贴近处围栏（不横穿中庭），低矮雪雾，约 0.5 s
  */
 
 import * as THREE from 'three';
@@ -14,7 +14,9 @@ import { HEX } from '../../config/palette.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { rng } from '../../core/rng.js';
+import { projectWorld } from '../../config/camera.js';
 import { toolHeadOffset } from '../../models/characters/tools.js';
+import { sampleCameraTarget } from '../../timeline/loaders.js';
 import { toolView } from '../views/actorView.js';
 
 const DEBRIS_CAP = 900;
@@ -37,12 +39,14 @@ const COL_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float x = abs(vUv.x - 0.5) * 2.0;
-    float radial = exp(-x * x * 2.4);
-    float vertical = smoothstep(0.0, 0.04, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
-    float core = exp(-x * x * 14.0);
-    vec3 col = mix(uColor, vec3(1.0), core * 0.65);
-    float alpha = radial * vertical * uOpacity;
-    if (alpha < 0.02) discard;
+    float across = cos(min(x, 1.0) * 1.5707963);
+    across *= across;
+    float top = smoothstep(1.0, 0.62, vUv.y);
+    float bot = smoothstep(0.0, 0.08, vUv.y);
+    float core = exp(-x * x * 22.0);
+    vec3 col = mix(uColor, vec3(1.0), core);
+    float alpha = across * top * bot * uOpacity;
+    if (alpha < 0.012) discard;
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -136,7 +140,9 @@ const debrisMat = new THREE.ShaderMaterial({
     varying vec2 vUv;
     void main() {
       vec2 p = vUv * 2.0 - 1.0;
-      float a = exp(-dot(p, p) * 1.6) * vTint.a;
+      float outer = 1.0 - smoothstep(0.55, 0.98, length(p - vec2(-0.05, 0.0)));
+      float bite = smoothstep(0.15, 0.48, length(p - vec2(0.55, 0.05)));
+      float a = outer * bite * vTint.a;
       if (a < 0.03) discard;
       gl_FragColor = vec4(vTint.rgb, a);
       #include <colorspace_fragment>
@@ -165,18 +171,18 @@ function makeDebris() {
 
 function burstCount(world, payload, mowerAt) {
   const random = rng('debris', world.meta?.seed, `${payload.fieldId}|${payload.index}|${Math.round((payload.t ?? 0) * 60)}`);
-  let n = 8 + Math.floor(random() * 5);
-  if (mowerAt != null && (payload.t ?? 0) + 1e-6 >= mowerAt) n = Math.round(n * 2.2);
+  let n = 10 + Math.floor(random() * 5);
+  if (mowerAt != null && (payload.t ?? 0) + 1e-6 >= mowerAt) n = Math.round(n * 1.35);
   const pieces = [];
   for (let i = 0; i < n; i += 1) {
     pieces.push({
       ang: random() * Math.PI * 2,
       speed: 1.5 + random() * 1.3,
-      life: 0.26 + random() * 0.1,
+      life: 0.4 + random() * 0.08,
       spin: random() * 10,
       lift: 1.1 + random() * 0.8,
       lite: random(),
-      wide: 0.07 + random() * 0.05,
+      wide: 0.09 + random() * 0.05,
     });
   }
   return pieces;
@@ -193,7 +199,7 @@ function syncDebris(world, debris) {
     if (entry.name !== Events.WHEAT_CUT) continue;
     const payload = entry.payload ?? {};
     const age = t - (payload.t ?? t);
-    if (age > 0.4) break;
+    if (age > 0.55) break;
     if (age < 0) continue;
     const pos = payload.pos ?? [0, 0, 0];
     const pieces = burstCount(world, payload, mowerAt);
@@ -204,7 +210,7 @@ function syncDebris(world, debris) {
       const fade = age < piece.life * 0.45 ? 1 : clamp(1 - (age - piece.life * 0.45) / (piece.life * 0.55), 0, 1);
       dummy.position.set(pos[0] + Math.cos(piece.ang) * along, y, pos[2] + Math.sin(piece.ang) * along);
       dummy.rotation.set(0.2, piece.ang, piece.spin * age);
-      dummy.scale.set(piece.wide, piece.wide * 0.55, 1);
+      dummy.scale.set(piece.wide, piece.wide * 0.42, 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
       const k = piece.lite;
@@ -242,13 +248,13 @@ function makeArc(radius, tube, color, opacity, sweep) {
 function makeTrail() {
   const root = new THREE.Group();
   root.name = 'vfx-mower-trail';
-  const radius = 0.5;
-  const ring = makeArc(radius, 0.045, '#C9A6FF', 0.28, Math.PI * 2);
-  const purple = makeArc(radius * 1.02, 0.03, '#7A4DFF', 0.48, Math.PI * 1.15);
-  const cyan = makeArc(radius * 0.88, 0.026, '#B8F4FF', 0.5, Math.PI * 0.95);
-  purple.rotation.z = 0.6;
-  cyan.rotation.z = 2.4;
-  root.add(ring, purple, cyan);
+  const ring = makeArc(0.42, 0.016, '#8A7CFF', 0.24, Math.PI * 2);
+  const cyan = makeArc(0.44, 0.01, '#54D2FF', 0.14, Math.PI * 2);
+  for (const mesh of [ring, cyan]) {
+    mesh.material.blending = THREE.NormalBlending;
+    mesh.material.depthTest = false;
+  }
+  root.add(ring, cyan);
   root.visible = false;
   return root;
 }
@@ -256,7 +262,9 @@ function makeTrail() {
 function makeSlash() {
   const root = new THREE.Group();
   root.name = 'vfx-scythe-slash';
-  const mesh = makeArc(0.34, 0.045, '#E8F8FF', 0.7, Math.PI * 0.85);
+  const mesh = makeArc(0.3, 0.01, '#D5E2EE', 0.22, Math.PI * 0.65);
+  mesh.material.blending = THREE.NormalBlending;
+  mesh.material.depthTest = false;
   root.add(mesh);
   root.visible = false;
   return root;
@@ -302,20 +310,19 @@ function syncTrails(world, trails) {
     const [reach, height] = toolHeadOffset('scythe3', actor.body);
     const fx = Math.sin(actor.facing);
     const fz = Math.cos(actor.facing);
-    const pulse = 0.55 + 0.45 * Math.abs(Math.sin(actor.toolSpin));
     root.visible = true;
     root.position.set(actor.pos[0] + fx * reach, Math.max(0.2, height), actor.pos[1] + fz * reach);
     root.rotation.y = actor.toolSpin;
-    root.scale.setScalar(0.85 + pulse * 0.25);
+    root.scale.setScalar(1);
     const mat = root.children[0]?.material;
-    if (mat) mat.opacity = 0.4 + pulse * 0.45;
+    if (mat) mat.opacity = 0.22;
   });
 }
 
 const PALETTE = {
-  cyan: { core: '#2ED4FF', halo: '#E7FAFF' },
+  cyan: { core: '#14C4FF', halo: '#7BE7FF' },
   gold: { core: '#E8A018', halo: '#FFE28A' },
-  ice: { core: '#9AD8FF', halo: '#F4FBFF' },
+  ice: { core: '#7EC8FF', halo: '#E7F6FF' },
 };
 
 function pillarKind(payload) {
@@ -339,43 +346,32 @@ function pillarOrigin(world, payload) {
 
 function makePillarSlot() {
   const root = new THREE.Group();
-  const coreMat = shaderMat(COL_FRAG, '#8CF4FF', 0.9);
-  const haloMat = shaderMat(COL_FRAG, '#DFFAFF', 0.45);
-  const columns = [];
-  for (let i = 0; i < 3; i += 1) {
-    const mat = i === 0 ? coreMat : haloMat;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(i === 0 ? 1.15 : 1.45, 1), mat);
-    mesh.rotation.y = i * (Math.PI / 3);
+  const streaks = [];
+  const n = 16;
+  for (let i = 0; i < n; i += 1) {
+    const mat = shaderMat(COL_FRAG, '#FFFFFF', 0.8);
+    mat.depthTest = false;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.07 + (i % 3) * 0.02, 1), mat);
+    mesh.rotation.y = FACE_YAW;
     const g = new THREE.Group();
     g.add(mesh);
     root.add(g);
-    columns.push(g);
+    streaks.push({
+      group: g,
+      mat,
+      side: (i - (n - 1) / 2) / ((n - 1) / 2),
+      tall: 0.78 + (i % 5) * 0.05,
+    });
   }
-  const boardMat = shaderMat(COL_FRAG, '#3DDCFF', 0.9);
-  boardMat.blending = THREE.NormalBlending;
-  boardMat.depthTest = false;
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1), boardMat);
-  board.rotation.y = -Math.PI / 4;
-  const boardGroup = new THREE.Group();
-  boardGroup.add(board);
-  root.add(boardGroup);
-  columns.push(boardGroup);
-  const glowMat = shaderMat(PUFF_FRAG, '#8CF4FF', 0.8);
+  const glowMat = shaderMat(PUFF_FRAG, '#8CF4FF', 0.35);
   glowMat.blending = THREE.NormalBlending;
   glowMat.depthTest = false;
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), glowMat);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), glowMat);
   glow.rotation.x = -Math.PI / 2;
   glow.position.y = 0.04;
   root.add(glow);
-  const sparks = [];
-  for (let i = 0; i < 8; i += 1) {
-    const mat = shaderMat(PUFF_FRAG, '#FFFFFF', 0.7);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), mat);
-    root.add(mesh);
-    sparks.push({ mesh, mat });
-  }
   root.visible = false;
-  return { root, columns, coreMat, haloMat, glow, glowMat, sparks };
+  return { root, streaks, glow, glowMat };
 }
 
 function placePillar(slot, world, payload) {
@@ -386,43 +382,32 @@ function placePillar(slot, world, payload) {
     slot.root.visible = false;
     return;
   }
-  const random = rng('pillar', world.meta?.seed, `${payload.actorId ?? kind}|${Math.round((payload.t ?? 0) * 60)}`);
-  const height = 2.85;
+  const life = payload.kind === 'upgrade' ? 0.28 : 0.7;
+  if (age > life) {
+    slot.root.visible = false;
+    return;
+  }
+  const height = 2.5;
   const rise = clamp(age / 0.08, 0, 1);
   const riseE = 1 - (1 - rise) * (1 - rise);
-  const fade = age < 0.32 ? 1 : clamp(1 - (age - 0.32) / 0.53, 0, 1);
-  const h = height * (0.55 + 0.45 * riseE);
+  const fade = age < life * 0.4 ? 1 : clamp(1 - (age - life * 0.4) / (life * 0.6), 0, 1);
   const colors = PALETTE[kind];
   slot.root.visible = true;
   slot.root.position.set(origin[0], 0, origin[1]);
-  slot.columns.forEach((column) => {
-    column.position.y = h * 0.5;
-    column.scale.y = h;
+  const spread = 0.22 + riseE * 0.06;
+  slot.streaks.forEach((streak) => {
+    const x = streak.side * spread;
+    const h = height * streak.tall * (0.72 + 0.28 * riseE);
+    streak.group.position.set(x, h * 0.5, x * 0.08);
+    streak.group.scale.y = h;
+    const edge = Math.abs(streak.side);
+    streak.mat.blending = THREE.NormalBlending;
+    streak.mat.uniforms.uColor.value.set(edge < 0.18 ? colors.halo : colors.core);
+    streak.mat.uniforms.uOpacity.value = (edge < 0.18 ? 0.78 : 0.42) * fade;
   });
-  slot.coreMat.uniforms.uColor.value.set(colors.halo);
-  slot.coreMat.uniforms.uOpacity.value = 0;
-  slot.haloMat.uniforms.uColor.value.set(colors.halo);
-  slot.haloMat.uniforms.uOpacity.value = 0;
-  if (slot.columns[3]) {
-    const boardMat = slot.columns[3].children[0]?.material;
-    if (boardMat?.uniforms) {
-      boardMat.uniforms.uColor.value.set(colors.core);
-      boardMat.uniforms.uOpacity.value = (kind === 'gold' ? 0.7 : 0.92) * fade;
-    }
-  }
-  const spread = 0.7 + riseE * 0.35;
-  slot.glow.scale.setScalar(spread);
+  slot.glow.scale.setScalar(0.7 + riseE * 0.2);
   slot.glowMat.uniforms.uColor.value.set(colors.core);
-  slot.glowMat.uniforms.uOpacity.value = 0.4 * fade;
-  slot.sparks.forEach((spark) => {
-    const ang = random() * Math.PI * 2;
-    const rad = 0.05 + random() * 0.22 * spread;
-    const y = (random() * 0.2 + age * (1.4 + random())) % (h + 0.15);
-    spark.mesh.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
-    spark.mesh.lookAt(origin[0], y + 2, origin[1] + 4);
-    spark.mat.uniforms.uColor.value.set(colors.halo);
-    spark.mat.uniforms.uOpacity.value = fade * (0.75 + random() * 0.45);
-  });
+  slot.glowMat.uniforms.uOpacity.value = 0.22 * fade;
 }
 
 function activePillars(world) {
@@ -440,31 +425,40 @@ function activePillars(world) {
   return found;
 }
 
-function curtainLine(layout) {
+function curtainSegments(layout) {
+  const segs = [];
+  const pushNear = (poly, limit) => {
+    for (let i = 0; i < (poly?.length ?? 0) - 1; i += 1) {
+      const a = poly[i];
+      const b = poly[i + 1];
+      if ((a[1] + b[1]) * 0.5 > limit) continue;
+      segs.push([a, b]);
+    }
+  };
   const yard = (layout?.fences ?? []).find((fence) => fence.id === 'yardSE');
-  if (yard?.polyline?.length >= 2) return yard.polyline;
-  return layout?.expansion?.curtain ?? [];
+  pushNear(yard?.polyline, 99);
+  pushNear(layout?.expansion?.curtain, 2.9);
+  return segs;
 }
 
 function makeCurtain(layout) {
   const root = new THREE.Group();
   root.name = 'vfx-curtain';
-  const line = curtainLine(layout);
+  const segs = curtainSegments(layout);
   const puffs = [];
   const crystals = [];
-  for (let i = 0; i < line.length - 1; i += 1) {
-    const a = line[i];
-    const b = line[i + 1];
+  for (let i = 0; i < segs.length; i += 1) {
+    const [a, b] = segs[i];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.001;
     const crystalsN = Math.max(1, Math.round(len / 0.18));
-    const toward = [-0.707, 0.707];
+    const toward = [0, 0];
     for (let k = 0; k < crystalsN; k += 1) {
       const u = (k + 0.5) / crystalsN;
       const mat = shaderMat(CRYSTAL_FRAG, k % 3 === 0 ? '#B9E4FF' : '#F7FCFF', 0.95);
       mat.blending = THREE.NormalBlending;
       mat.depthTest = false;
-      const h = 0.72 + (k % 4) * 0.16;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.13 + (k % 3) * 0.02, h), mat);
+      const h = 0.85 + (k % 4) * 0.18;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.11 + (k % 3) * 0.02, h), mat);
       const x = a[0] + (b[0] - a[0]) * u + toward[0] * 0.22;
       const z = a[1] + (b[1] - a[1]) * u + toward[1] * 0.22;
       mesh.position.set(x, h * 0.45, z);
@@ -479,11 +473,11 @@ function makeCurtain(layout) {
       const mat = shaderMat(PUFF_FRAG, '#F4FAFF', 0.55);
       mat.blending = THREE.NormalBlending;
       mat.depthTest = false;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), mat);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.2), mat);
       mesh.position.set(
-        a[0] + (b[0] - a[0]) * u + toward[0] * 0.22,
-        0.16,
-        a[1] + (b[1] - a[1]) * u + toward[1] * 0.22,
+        a[0] + (b[0] - a[0]) * u + toward[0] * 0.16,
+        0.1,
+        a[1] + (b[1] - a[1]) * u + toward[1] * 0.16,
       );
       mesh.rotation.y = FACE_YAW;
       mesh.renderOrder = 5;
@@ -505,17 +499,25 @@ function syncCurtain(world, curtain) {
   }
   const rise = clamp(age / 0.05, 0, 1);
   const fade = age < 0.12 ? 1 : clamp(1 - (age - 0.12) / 0.08, 0, 1);
+  const cam = world.tracks?.camera ? sampleCameraTarget(world.tracks.camera, world.t) : null;
+  const onFence = (mesh) => {
+    if (!cam) return true;
+    const px = projectWorld([mesh.position.x, mesh.position.y, mesh.position.z], cam);
+    return px[1] > 680 && px[1] < 1120 && px[0] > -10 && px[0] < 700;
+  };
   curtain.root.visible = fade > 0.02;
   for (const crystal of curtain.crystals) {
     const flicker = 0.72 + 0.28 * Math.sin(crystal.phase + age * 22);
+    crystal.mesh.visible = onFence(crystal.mesh);
     crystal.mesh.scale.y = rise;
     crystal.mesh.position.y = crystal.h * 0.5 * rise;
-    crystal.mat.uniforms.uOpacity.value = 0.92 * fade * flicker;
+    crystal.mat.uniforms.uOpacity.value = 0.95 * fade * flicker;
   }
   for (const puff of curtain.puffs) {
     const bob = 0.85 + 0.15 * Math.sin(puff.phase + age * 6);
+    puff.mesh.visible = onFence(puff.mesh);
     puff.mesh.scale.set(rise, rise, 1);
-    puff.mat.uniforms.uOpacity.value = 0.5 * fade * bob;
+    puff.mat.uniforms.uOpacity.value = 0.62 * fade * bob;
   }
 }
 

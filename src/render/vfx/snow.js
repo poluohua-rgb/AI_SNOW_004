@@ -34,18 +34,42 @@ export function snowStyle(index) {
     w: 6 + (i % 3),
     h: 6 + (i % 3),
     alpha: 0.55 + (i % 3) * 0.06,
-    tilt: -0.35 - (i % 3) * 0.08,
+    tilt: 0,
   };
 }
 
 /**
  * @param {{ addLayer: Function }} overlay
  */
+function flakeTexture() {
+  const size = 32;
+  const data = new Uint8Array(size * size * 4);
+  const c = (size - 1) / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const d = Math.hypot(x - c, y - c) / (c * 0.95);
+      const a = d >= 1 ? 0 : (1 - d) * (1 - d);
+      const o = (y * size + x) * 4;
+      data[o] = 255;
+      data[o + 1] = 255;
+      data[o + 2] = 255;
+      data[o + 3] = Math.round(a * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.needsUpdate = true;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
 export function attachSnow(overlay) {
+  const map = flakeTexture();
   const flakes = [];
   for (let i = 0; i < COUNT; i += 1) {
     const material = new THREE.MeshBasicMaterial({
       color: 0xffffff,
+      map,
       transparent: true,
       opacity: 0.6,
       depthTest: false,
