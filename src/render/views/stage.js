@@ -11,7 +11,7 @@ import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { archSample } from '../vfx/arch.js';
-import { archActive, archHeroXZ, billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
+import { archActive, billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
 import {
   createArrow,
   createChicken,
@@ -152,12 +152,13 @@ function archShiftOf(world) {
   const pad = expandPad(world);
   const hero = world.actor?.('hero');
   if (!pad || !hero) return null;
-  const stand = archHeroXZ(pad);
+  // 垫已经在轨迹脚点的画面右侧，付款时不再把主角从轨迹上挪开。
+  const stand = [hero.pos[0], hero.pos[1]];
   return {
     pad,
     stand,
-    dx: stand[0] - hero.pos[0],
-    dz: stand[1] - hero.pos[1],
+    dx: 0,
+    dz: 0,
   };
 }
 
