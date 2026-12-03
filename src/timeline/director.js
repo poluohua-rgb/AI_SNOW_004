@@ -7,7 +7,7 @@
 import { GAMEPLAY } from '../config/gameplay.js';
 import { Events } from '../contracts.js';
 import { easing } from '../core/math.js';
-import { addStacked, stackCount } from '../sim/stacks.js';
+import { addStacked, stackCount, stackSlotPos } from '../sim/stacks.js';
 import { spawnFlying } from '../sim/transfers.js';
 import { launchFromStack } from '../sim/transfers.js';
 
@@ -88,6 +88,68 @@ function launchMilk(world, target, dur) {
   }));
 }
 
+function feeding(t) {
+  return (t >= 5.45 && t <= 6.6) || (t >= 55.35 && t <= 56.25);
+}
+
+/** 槽里的麦束仍由 trough 步骤落定。这里只补一段从背上飞出去的弧，consume 不占槽位。 */
+function arcOneBale(world, stackId) {
+  const stack = world.stack(stackId);
+  if (!stack?.items.length) return;
+  const p0 = stackSlotPos(world, stack, stack.items.length - 1);
+  const troughs = [];
+  for (const station of world.stations) {
+    if (station.type !== 'cowshed') continue;
+    for (const trough of station.troughs ?? []) {
+      const hit = world.stack(`trough:${trough.id}`);
+      if (hit) troughs.push(hit);
+    }
+  }
+  const to = troughs.length ? troughs[world.tick % troughs.length] : null;
+  const point = to
+    ? stackSlotPos(world, to, Math.min(to.items.length, Math.max(0, (to.capacity ?? 1) - 1)))
+    : [p0[0], 0.4, p0[2]];
+  spawnFlying(world, {
+    type: 'bale',
+    p0,
+    consume: true,
+    point,
+    context: 'feed',
+    arc: 1.1,
+    dur: 0.38,
+  });
+  world.bus.emit(Events.BALE_SPAWN, { t: world.t, context: 'feed' });
+}
+
+function unloadMilk(world, stackId, n) {
+  const counter = world.stations.find((item) => item.type === 'counter' && world.stationOpen(item.id));
+  const toId = counter ? `counter:${counter.id}:milk` : null;
+  let left = n;
+  while (left > 0 && stackCount(world, stackId) > 0) {
+    const flew = toId && launchFromStack(world, stackId, {
+      toId,
+      context: 'unload',
+      dur: 0.32,
+      arc: 0.5,
+    });
+    if (!flew) {
+      setCount(world, stackId, 'milk', Math.max(0, stackCount(world, stackId) - left));
+      return;
+    }
+    left -= 1;
+  }
+}
+
+function takeGroundCash(world) {
+  const ground = world.stack('counter:counter1:cash');
+  if (!ground?.items.length) return;
+  const itemId = ground.items.pop();
+  const item = world.itemById.get(itemId);
+  if (!item) return;
+  item.state = 'consumed';
+  item.stackId = undefined;
+}
+
 function applyDelta(world, target, delta) {
   if (!delta) return;
   if (target.endsWith('.troughBales')) {
@@ -142,6 +204,15 @@ function applyDelta(world, target, delta) {
   };
   const pair = ids[target];
   if (!pair?.[0]) return;
+  if (target === 'hero.bale' && delta < 0 && feeding(world.t)) {
+    const n = Math.min(-delta, stackCount(world, pair[0]));
+    for (let i = 0; i < n; i += 1) arcOneBale(world, pair[0]);
+  }
+  if (target === 'hero.cash' && delta > 0) takeGroundCash(world);
+  if ((target === 'hero.milk' || target === 'helper2.milk') && delta < 0) {
+    unloadMilk(world, pair[0], -delta);
+    return;
+  }
   if (delta > 0) addStacked(world, pair[0], pair[1], delta);
   else setCount(world, pair[0], pair[1], Math.max(0, stackCount(world, pair[0]) + delta));
 }

@@ -23,7 +23,7 @@ function near(actual, expect, tol, label) {
 test('HUD, watermark, and bubbles use the measured boxes', () => {
   assert.deepEqual(HUD_LAYOUT.bounds, { x: 28, y: 68, w: 162, h: 58 });
   assert.deepEqual(HUD_LAYOUT.capsule, { x: 76, y: 75, w: 112, h: 45 });
-  assert.deepEqual(HUD_LAYOUT.icon, { x: 29, y: 69, w: 76, h: 58 });
+  assert.deepEqual(HUD_LAYOUT.icon, { x: 29, y: 72, w: 76, h: 45 });
   assert.deepEqual(HUD_DIGIT_BOX, { x: 104, y: 80, w: 82, h: 36 });
   assert.deepEqual(WATERMARK_SPOTS.left, { x: 44, y: 1152 });
   assert.deepEqual(WATERMARK_SPOTS.right, { x: 506, y: 1152 });

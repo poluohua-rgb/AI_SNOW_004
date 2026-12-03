@@ -211,8 +211,11 @@ function economyEvents(items) {
       { t: cp['S8-07'].t, n: 0 },
       { t: 26.2, n: 0 },
       { t: cp['TW-H2'].t, n: cp['TW-H2'].expect },
+      { t: 30.5, n: 0 },
+      { t: 51.2, n: 0 },
       { t: cp['TW-H3'].t, n: cp['TW-H3'].expect },
-      { t: cp['S8-28'].t, n: 0 },
+      { t: 55.4, n: cp['TW-H3'].expect },
+      { t: 56.2, n: 0 },
     ]).map((step) => ({ t: step.t, type: 'stack.step', target: 'hero.bale', delta: step.delta })),
     ...placeSteps([
       { t: 0, n: 0 },
@@ -229,6 +232,7 @@ function economyEvents(items) {
       { t: 35.2, n: 0 },
       { t: 59.4, n: 0 },
       { t: cp['TW-M3'].t, n: cp['TW-M3'].expect },
+      { t: 65.5, n: 0 },
     ]), 'hero.milk'),
     ...withFlight(placeSteps([
       { t: 0, n: 0 },

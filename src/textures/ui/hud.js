@@ -15,7 +15,7 @@ import { drawDigits } from './glyphs.js';
 export const HUD_LAYOUT = Object.freeze({
   bounds: Object.freeze({ x: 28, y: 68, w: 162, h: 58 }),
   capsule: Object.freeze({ x: 76, y: 75, w: 112, h: 45 }),
-  icon: Object.freeze({ x: 29, y: 69, w: 76, h: 58 }),
+  icon: Object.freeze({ x: 29, y: 72, w: 76, h: 45 }),
   digits: Object.freeze({ cx: 145.4, top: 86.9, size: 21.6 }),
 });
 

@@ -190,7 +190,8 @@ function itemPose(world, item, byId) {
       }
       if (stack.stationId && String(stack.id).startsWith('pool:')) {
         const y = byId[stack.stationId]?.userData?.surfaceY;
-        if (Number.isFinite(y)) p[1] = y;
+        if (Number.isFinite(y)) p[1] = y + 0.02;
+        return { p, rot, rotX: Math.PI / 2 };
       }
       return { p, rot };
     }
@@ -221,6 +222,8 @@ function makePad(pad) {
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(pad.pos[0], 0.03, pad.pos[1]);
+  // 贴图相对镜头逆时针偏了 90°，顺时针拧回来，数字朝画面左下。
+  mesh.rotation.y = -Math.PI / 2;
   mesh.renderOrder = 2;
   mesh.receiveShadow = false;
   return { pad, mesh, tex, key: '', w, d };
@@ -382,9 +385,10 @@ export function createStage(scene, layout) {
       const view = items.views[item.type] ?? items.views.bale;
       const n = counts[item.type] ?? 0;
       if (n >= ITEM_CAP) continue;
-      const { p, rot } = itemPose(world, item, env.byId);
-      items.dummy.position.set(p[0], p[1] + view.height / 2, p[2]);
-      items.dummy.rotation.set(0, rot, 0);
+      const { p, rot, rotX } = itemPose(world, item, env.byId);
+      const lift = rotX ? view.height * 0.15 : view.height / 2;
+      items.dummy.position.set(p[0], p[1] + lift, p[2]);
+      items.dummy.rotation.set(rotX ?? 0, rot, 0);
       items.dummy.scale.set(1, 1, 1);
       items.dummy.updateMatrix();
       view.mesh.setMatrixAt(n, items.dummy.matrix);

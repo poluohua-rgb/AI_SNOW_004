@@ -84,7 +84,10 @@ function resolvePad(world, pad) {
         .map((item) => item.id));
     }
   } else if (pad.icon === 'tool') {
+    // 30 的新价是下一块垫，不是“已付完”。paid 清零后面才是棕色，state 仍记 done，避免再付一次。
     pad.relabel = pad.nextCost ?? pad.display;
+    pad.cost = pad.nextCost ?? pad.cost;
+    pad.paid = 0;
     world.bus.emit(Events.PAD_RELABEL, { padId: pad.id, display: pad.relabel, t: world.t });
     if (world.mode !== 'replay') {
       const actorIds = [];

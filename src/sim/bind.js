@@ -142,26 +142,33 @@ export function bind(world) {
       const n = trough.capacity ?? 8;
       const width = trough.size?.[0] ?? n * STACK.bale.size[0];
       const center = trough.center ?? station.stand;
+      // 槽底在台面之上。锚在 y=0 时麦束整捆埋进木台，画面上槽是空的。
+      const floorY = trough.id.endsWith('upper') ? 0.45 : 0.31;
       addStack(world, {
         id: `trough:${trough.id}`,
         type: 'bale',
         stationId: station.id,
-        anchor: { kind: 'world', pos: [center[0], 0, center[1]], rotY: 0 },
+        anchor: { kind: 'world', pos: [center[0], floorY, center[1]], rotY: 0 },
         layout: { kind: 'row', n, dx: width / n },
         capacity: n,
       });
     }
     if (station.type === 'pool') {
+      const poly = station.polygon ?? [];
+      const ax = poly.length ? poly.reduce((sum, p) => sum + p[0], 0) / poly.length : station.pos[0];
+      const az = poly.length
+        ? poly.reduce((sum, p) => sum + p[1], 0) / poly.length
+        : (station.pos[2] ?? station.stand[1]);
       addStack(world, {
         id: `pool:${station.id}`,
         type: 'milk',
         stationId: station.id,
         anchor: {
           kind: 'world',
-          pos: [station.pos[0], station.pos[1] ?? 0, station.pos[2] ?? station.stand[1]],
+          pos: [ax, station.pos[1] ?? 0, az],
           rotY: 0,
         },
-        layout: { kind: 'columns', cols: 2, dx: STACK.milk.dx, dy: STACK.milk.dy },
+        layout: { kind: 'grid', nx: 4, nz: 3, dx: 0.34, dz: 0.28, dy: 0.04 },
       });
     }
     if (station.type === 'counter') {

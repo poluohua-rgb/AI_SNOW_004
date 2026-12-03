@@ -45,8 +45,18 @@ function performSale(world, stationId, pay, milk) {
     launchFromStack(world, milkId, { consume: true, point, context: 'sale' });
   }
   const cashId = `counter:${stationId}:cash`;
+  const cashStack = world.stack(cashId);
   const p0 = [stand[0], 0.7, stand[1]];
   for (let i = 0; i < pay; i += 1) {
+    // 回放不拾取地面钞。保持两层（2×2×2），试玩不封顶。
+    if (world.mode !== 'play' && cashStack && cashStack.items.length >= 8) {
+      const itemId = cashStack.items.pop();
+      const item = world.itemById.get(itemId);
+      if (item) {
+        item.state = 'consumed';
+        item.stackId = undefined;
+      }
+    }
     spawnFlying(world, {
       type: 'cash',
       p0,
@@ -96,6 +106,30 @@ function spawnLate(world) {
   }
 }
 
+function markWaiting(world) {
+  for (const station of world.stations) {
+    if (station.type !== 'counter' || !world.stationOpen(station.id)) continue;
+    const stand = station.stand ?? [station.pos[0], station.pos[2] ?? 0];
+    let best = null;
+    let bestD = 0.9;
+    for (const record of world.customers) {
+      if (record.state === 'leaving') continue;
+      if (record.stationId && record.stationId !== station.id) continue;
+      const actor = world.actor(record.actorId);
+      if (!actor) continue;
+      const d = Math.hypot(actor.pos[0] - stand[0], actor.pos[1] - stand[1]);
+      if (d < bestD) {
+        best = record;
+        bestD = d;
+      }
+    }
+    if (!best || best.bubble === 'done') continue;
+    best.bubble = 'want';
+    best.state = 'atCounter';
+    best.stationId = station.id;
+  }
+}
+
 function stepScheduled(world) {
   const schedule = world.saleSchedule ?? [];
   while (world.saleCursor < schedule.length) {
@@ -120,6 +154,7 @@ function stepPlay(world) {
 
 export function step(world) {
   spawnLate(world);
+  markWaiting(world);
   if (world.mode === 'play') stepPlay(world);
   else stepScheduled(world);
 }

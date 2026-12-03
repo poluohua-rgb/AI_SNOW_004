@@ -135,6 +135,7 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
     else if (station.type === 'pool') object = createPool(station.polygon);
     if (!object) continue;
     if (station.type !== 'pool') place(object, station.pos, station.rotY ?? 0);
+    if (station.type === 'coop') object.scale.setScalar(1 / 1.7);
     object.name = station.id ?? object.name;
     object.userData.locked = Boolean(station.locked);
     root.add(object);

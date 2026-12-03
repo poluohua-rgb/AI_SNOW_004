@@ -1013,7 +1013,7 @@
         "chickens": 8,
         "coopGrid": "2x4",
         "pallet2Visible": true,
-        "cratesSE": 3,
+        "cratesSE": 0,
         "watermark": "left"
       },
       "tol": 0.05,
