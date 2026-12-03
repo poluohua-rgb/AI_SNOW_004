@@ -1,6 +1,6 @@
 /**
  * OWNER: WP09
- * 方向光 + 4096 软阴影。地面阴影朝向是 calibration.shadowGround
+ * 方向光 + 2048 软阴影。地面阴影朝向是 calibration.shadowGround
  * （屏幕竖直向上偏右，向量比由测试锁在 1.86），仰角 lightElevationDeg。
  * 阴影相机盖住当前视锥，并在上方多留 shadowHeadroom 给破屏高塔。
  * 目标点按阴影纹素对齐，平移时阴影不在纹素之间闪。

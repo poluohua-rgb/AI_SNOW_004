@@ -249,6 +249,33 @@ function economyEvents(items) {
   return [
     { t: 0, type: 'bgm', action: 'fadeIn', dur: 0.8, fromDb: -28.6, toDb: -19.9 },
     { t: 0, type: 'flow.hold' },
+    {
+      t: 0,
+      type: 'stack.ceiling',
+      target: 'counter:counter1:milk',
+      // 原片柜台 2×2：12 秒约 20 瓶，35.5 秒约 28 瓶，卖过一轮后回到两层。
+      samples: [
+        { t: 0, n: 0 },
+        { t: 9, n: 0 },
+        { t: 12, n: 20 },
+        { t: 18, n: 12 },
+        { t: 32, n: 8 },
+        { t: 35.5, n: 28 },
+        { t: 44, n: 8 },
+        { t: 72, n: 8 },
+      ],
+    },
+    {
+      t: 0,
+      type: 'stack.ceiling',
+      target: 'counter:counter1:cash',
+      samples: [
+        { t: 0, n: 0 },
+        { t: 12.4, n: 0 },
+        { t: 13.2, n: 4 },
+        { t: 72, n: 8 },
+      ],
+    },
     { t: 0, type: 'counter.sales', sales },
     { t: 0.95, type: 'tool.upgrade', actorIds: ['hero'], kind: 'scythe3' },
     { t: cp['AR-08'].t, type: 'pad.spawn', pads: hires.map((pad) => pad.id) },

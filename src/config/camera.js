@@ -31,7 +31,7 @@ export const CAMERA = Object.freeze({
   /** 跟随模式下主角脚底的屏幕位置，比重心低 64 px。 */
   heroScreen: Object.freeze([360, 704]),
   followHalfLife: 0.17,
-  shadowMapSize: 4096,
+  shadowMapSize: 2048,
   /** 阴影相机在视锥之外再向上盖住破屏高塔的世界单位。 */
   shadowHeadroom: 12,
   shadowNormalBias: 0.02,

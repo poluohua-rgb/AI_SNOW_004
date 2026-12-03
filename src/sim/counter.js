@@ -7,7 +7,7 @@
 import { GAMEPLAY } from '../config/gameplay.js';
 import { Events } from '../contracts.js';
 import { createActor } from './actors.js';
-import { stackCount } from './stacks.js';
+import { addStacked, stackCount } from './stacks.js';
 import { launchFromStack, spawnFlying, workerInZone } from './transfers.js';
 
 function headActor(world, stationId) {
@@ -45,18 +45,8 @@ function performSale(world, stationId, pay, milk) {
     launchFromStack(world, milkId, { consume: true, point, context: 'sale' });
   }
   const cashId = `counter:${stationId}:cash`;
-  const cashStack = world.stack(cashId);
   const p0 = [stand[0], 0.7, stand[1]];
   for (let i = 0; i < pay; i += 1) {
-    // 回放不拾取地面钞。保持两层（2×2×2），试玩不封顶。
-    if (world.mode !== 'play' && cashStack && cashStack.items.length >= 8) {
-      const itemId = cashStack.items.pop();
-      const item = world.itemById.get(itemId);
-      if (item) {
-        item.state = 'consumed';
-        item.stackId = undefined;
-      }
-    }
     spawnFlying(world, {
       type: 'cash',
       p0,
@@ -152,9 +142,44 @@ function stepPlay(world) {
   }
 }
 
+function ceilingAt(samples, t) {
+  if (!samples?.length) return null;
+  if (t <= samples[0].t) return samples[0].n;
+  const last = samples[samples.length - 1];
+  if (t >= last.t) return last.n;
+  for (let i = 1; i < samples.length; i += 1) {
+    if (t > samples[i].t) continue;
+    const a = samples[i - 1];
+    const b = samples[i];
+    const u = (t - a.t) / Math.max(1e-6, b.t - a.t);
+    return Math.round(a.n + (b.n - a.n) * u);
+  }
+  return last.n;
+}
+
+/** 时间线给出的柜台层数。没有曲线（试玩）时不动。 */
+export function holdCeilings(world) {
+  const curves = world.timeline?.curves;
+  if (!curves) return;
+  for (const [id, samples] of Object.entries(curves)) {
+    const cap = ceilingAt(samples, world.t);
+    const stack = world.stack(id);
+    if (cap == null || !stack) continue;
+    while (stack.items.length > cap) {
+      const itemId = stack.items.pop();
+      const item = world.itemById.get(itemId);
+      if (!item) continue;
+      item.state = 'consumed';
+      item.stackId = undefined;
+    }
+    if (stack.items.length < cap) addStacked(world, id, stack.type, cap - stack.items.length);
+  }
+}
+
 export function step(world) {
   spawnLate(world);
   markWaiting(world);
   if (world.mode === 'play') stepPlay(world);
   else stepScheduled(world);
+  holdCeilings(world);
 }

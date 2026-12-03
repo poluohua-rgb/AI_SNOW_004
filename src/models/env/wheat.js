@@ -176,7 +176,9 @@ export function buildWheatField(field, { positions = wheatTuftPositions(field) }
     mesh.setMatrixAt(i, dummy.matrix);
   });
   mesh.instanceMatrix.needsUpdate = true;
-  mesh.castShadow = true;
+  // 麦丛不投阴影：一丛 12 片叶，整块地进阴影贴图会把三角形数乘一遍，
+  // 地面上只剩一团软影，和原片的差别小于这一笔开销。
+  mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.name = `wheat:${field?.id ?? 'field'}`;
   mesh.userData.positions = positions;

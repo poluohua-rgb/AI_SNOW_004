@@ -7,6 +7,7 @@
 import { GAMEPLAY } from '../config/gameplay.js';
 import { Events } from '../contracts.js';
 import { easing } from '../core/math.js';
+import { holdCeilings } from '../sim/counter.js';
 import { addStacked, stackCount, stackSlotPos } from '../sim/stacks.js';
 import { spawnFlying } from '../sim/transfers.js';
 import { launchFromStack } from '../sim/transfers.js';
@@ -42,6 +43,7 @@ function freshTimeline() {
     corrections: [],
     stepLog: [],
     planned: {},
+    curves: {},
   };
 }
 
@@ -399,6 +401,9 @@ export function createDirector(script) {
       case 'flow.hold':
         holdFlows = true;
         break;
+      case 'stack.ceiling':
+        world.timeline.curves[ev.target] = ev.samples ?? [];
+        break;
       case 'stack.step':
         world.timeline.planned[ev.target] = (world.timeline.planned[ev.target] ?? 0) + ev.delta;
         if (ev.flight && ev.delta > 0 && launchMilk(world, ev.target, ev.flight)) {
@@ -450,6 +455,7 @@ export function createDirector(script) {
 
   function flush(world) {
     pending = [];
+    holdCeilings(world);
     reconcile(world);
     const hero = world.actor('hero');
     world.hud = stackCount(world, hero?.stacks?.cash);
