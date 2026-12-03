@@ -26,9 +26,38 @@ function fade(t, t0, t1) {
 const LOGO_T0 = 2180 / 30;
 const LOGO_SPAN = 12 / 30;
 
+/**
+ * 72.70–72.93 字后面那颗六瓣雪花。直径约 220，先撑到 1.35 再收掉。
+ * 中心落在 Logo 盒中心。
+ */
+export function logoBurst(t) {
+  const frame = t * 30;
+  if (frame < 2181 || frame > 2188) return null;
+  const u = (frame - 2181) / 7;
+  let scale;
+  let alpha;
+  if (u < 0.42) {
+    scale = 0.2 + (1.35 - 0.2) * (u / 0.42);
+    alpha = 0.95;
+  } else {
+    const v = (u - 0.42) / 0.58;
+    scale = 1.35 * (1 - v);
+    alpha = 0.95 * (1 - v);
+  }
+  const size = 220 * scale;
+  const cx = LOGO_BOX.x + LOGO_BOX.w / 2;
+  const cy = LOGO_BOX.y + LOGO_BOX.h / 2;
+  return {
+    x: cx - size / 2,
+    y: cy - size / 2,
+    size,
+    alpha,
+  };
+}
+
 export function logoState(t) {
   const progress = Math.max(0, Math.min(1, (t - LOGO_T0) / LOGO_SPAN));
-  return { alpha: progress > 0 ? 1 : 0, scale: 1, progress };
+  return { alpha: progress > 0 ? 1 : 0, scale: 1, progress, burst: logoBurst(t) };
 }
 
 function back(u, c = 2.2) {
@@ -75,10 +104,25 @@ const CTA_SCALE = [
   [2205 / 30, 1],
 ];
 
+/**
+ * 73.50（f2205）按钮上的第一轮雪花星芒。中心大约在 NOW 两个字上。
+ * 74.1–74.3 那道柔光是雪花层里的另一朵，不在这里。
+ */
+export function ctaFlash(t) {
+  const frame = t * 30;
+  if (frame < 2204 || frame > 2207) return null;
+  const d = Math.abs(frame - 2205);
+  const alpha = Math.max(0, 0.95 * (1 - d / 1.7));
+  if (alpha <= 0.02) return null;
+  const size = 150 - d * 28;
+  return { x: 430 - size / 2, y: 1038 - size / 2, size, alpha };
+}
+
 export function ctaState(t) {
   return {
     alpha: fade(t, 2191 / 30, 2194 / 30),
     scale: sample(CTA_SCALE, t, 1),
+    flash: ctaFlash(t),
   };
 }
 

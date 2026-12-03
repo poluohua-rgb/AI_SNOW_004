@@ -86,6 +86,7 @@ export function createEndcard(overlay) {
 
   const logoTex = createDynamicTexture('endcard-logo', LOGO_CANVAS.w, LOGO_CANVAS.h);
   const logo = makeQuad(LOGO_CANVAS.x, LOGO_CANVAS.y, LOGO_CANVAS.w, LOGO_CANVAS.h, basic(logoTex.texture));
+  logo.position.z = 1.1;
   root.add(logo);
 
   const badgeTex = [
@@ -95,12 +96,14 @@ export function createEndcard(overlay) {
   const badgeQuads = badgeTex.map((tex, index) => {
     const box = index === 0 ? BADGE_CANVAS.no1 : BADGE_CANVAS['300m'];
     const quad = makeQuad(box.x, box.y, box.w, box.h, basic(tex.texture));
+    quad.position.z = 1.15;
     root.add(quad);
     return quad;
   });
 
   const buttonTex = createDynamicTexture('endcard-button', BUTTON_CANVAS.w, BUTTON_CANVAS.h);
   const button = makeQuad(BUTTON_CANVAS.x, BUTTON_CANVAS.y, BUTTON_CANVAS.w, BUTTON_CANVAS.h, basic(buttonTex.texture));
+  button.position.z = 1.2;
   root.add(button);
 
   const noteTex = createDynamicTexture('endcard-note', DISCLAIMER_CANVAS.w * 2, DISCLAIMER_CANVAS.h * 2);
@@ -135,6 +138,21 @@ export function createEndcard(overlay) {
     root.add(quad);
     flakes.push(quad);
   }
+  const burst = makeQuad(0, 0, 40, 40, basic(flakeTex[0]));
+  burst.visible = false;
+  burst.renderOrder = 11;
+  root.add(burst);
+  const flash = makeQuad(0, 0, 40, 40, basic(flakeTex[2]));
+  flash.visible = false;
+  flash.renderOrder = 13;
+  root.add(flash);
+
+  function placeSprite(quad, spec) {
+    quad.visible = true;
+    quad.material.opacity = spec.alpha;
+    placeQuad(quad, spec.x, spec.y, spec.size, spec.size);
+    quad.scale.set(spec.size / 40, spec.size / 40, 1);
+  }
 
   overlay.addLayer('endcard', 15, {
     quads: [root],
@@ -148,8 +166,12 @@ export function createEndcard(overlay) {
 
       logo.visible = pose.logo.alpha > 0.02;
       logo.material.opacity = pose.logo.alpha;
+      logo.renderOrder = 12;
       placeQuad(logo, LOGO_CANVAS.x, LOGO_CANVAS.y, LOGO_CANVAS.w, LOGO_CANVAS.h);
       logo.scale.set(pose.logo.scale, pose.logo.scale, 1);
+      const burstSpec = pose.logo.burst;
+      if (burstSpec && burstSpec.alpha > 0.02) placeSprite(burst, burstSpec);
+      else burst.visible = false;
       const logoKey = Math.round(pose.logo.progress * 60);
       if (logo.visible && logoKey !== logoStamp) {
         logoStamp = logoKey;
@@ -162,15 +184,20 @@ export function createEndcard(overlay) {
         const area = index === 0 ? BADGE_CANVAS.no1 : BADGE_CANVAS['300m'];
         quad.visible = badge.alpha > 0.02;
         quad.material.opacity = badge.alpha;
+        quad.renderOrder = 12;
         placeQuad(quad, area.x, area.y, area.w, area.h);
         quad.scale.set(badge.scale, badge.scale, 1);
       });
 
       button.visible = pose.cta.alpha > 0.02;
       button.material.opacity = pose.cta.alpha;
+      button.renderOrder = 12;
       const buttonBox = centeredOn(pose.cta, BUTTON_CANVAS);
       placeQuad(button, buttonBox.x, buttonBox.y, buttonBox.w, buttonBox.h);
       button.scale.set(pose.cta.scale, pose.cta.scale, 1);
+      const flashSpec = pose.cta.flash;
+      if (flashSpec && pose.cta.alpha > 0.5) placeSprite(flash, flashSpec);
+      else flash.visible = false;
 
       note.visible = pose.disclaimer.alpha > 0.02;
       note.material.opacity = pose.disclaimer.alpha;
@@ -184,6 +211,7 @@ export function createEndcard(overlay) {
         placeQuad(card.quad, art.x, art.y, art.w, art.h);
         card.quad.scale.set(box.w / CARD.w, box.h / CARD.h, 1);
         card.quad.position.z = box.z;
+        card.quad.renderOrder = 10 + box.z;
         if (card.stamp !== frame) {
           card.stamp = frame;
           card.tex.redraw((ctx) => paintCardFace(ctx, card.index, t), null);
@@ -200,6 +228,7 @@ export function createEndcard(overlay) {
         }
         placeQuad(glove, hand.x, hand.y, hand.w, hand.h);
         glove.position.z = 2;
+        glove.renderOrder = 14;
       }
 
       pose.snow.forEach((flake, index) => {
@@ -211,10 +240,13 @@ export function createEndcard(overlay) {
           quad.material.map = map;
           quad.material.needsUpdate = true;
         }
-        quad.material.opacity = flake.alpha;
+        const glow = flake.variant === 3;
+        const front = glow || flake.layer === 'front';
+        quad.material.opacity = front && !glow ? Math.min(0.25, flake.alpha) : flake.alpha;
         placeQuad(quad, flake.x, flake.y, flake.size, flake.size);
         quad.scale.set(flake.size / 40, flake.size / 40, 1);
-        quad.position.z = 3;
+        quad.position.z = front ? 2.6 : -3.5;
+        quad.renderOrder = front ? 15 : 0;
       });
     },
   });

@@ -103,5 +103,14 @@ export function paintSnowflake(ctx, variant = 0) {
   else if (v === 1) dendrite(ctx, c, r);
   else if (v === 2) star(ctx, c, r);
   else softGlow(ctx, c, c);
+  if (v !== 3) {
+    ctx.globalCompositeOperation = 'destination-in';
+    const fade = ctx.createRadialGradient(c, c, r * 0.42, c, c, r);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.7, 'rgba(0,0,0,0.88)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.restore();
 }

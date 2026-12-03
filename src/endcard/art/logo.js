@@ -46,17 +46,18 @@ function asBox([x0, y0, x1, y1]) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** c=1.9 时峰值约 1.12，然后落回 1。 */
 function easeOutBack(u) {
   const c = 1.9;
   const v = u - 1;
   return 1 + (c + 1) * v * v * v + c * v * v;
 }
 
-function popState(letter, progress, bigFrom) {
+function popState(letter, progress) {
   const u = clamp01((progress - letter.start / FRAMES) / POP);
   if (u <= 0) return null;
   if (u >= 1) return { scale: 1, alpha: 1 };
-  return { scale: bigFrom - (bigFrom - 1) * easeOutBack(u), alpha: clamp01(u * 2.5) };
+  return { scale: easeOutBack(u), alpha: clamp01(u * 3) };
 }
 
 function withPop(ctx, box, pop, paint) {
@@ -265,7 +266,7 @@ export function paintLogo(ctx, { t = 1 } = {}) {
   const rnd = seeded(0x5e0);
 
   for (const letter of WHITE_LETTERS) {
-    const pop = popState(letter, progress, 1.7);
+    const pop = popState(letter, progress);
     if (!pop) continue;
     withPop(ctx, asBox(letter.box), pop, () => {
       if (letter.block) iceBlockO(ctx, letter);
@@ -274,7 +275,7 @@ export function paintLogo(ctx, { t = 1 } = {}) {
   }
 
   // 金字先整体画挤出和描边，再画填色，免得相邻字母的描边压到前一个字的金面。
-  const shown = GOLD_LETTERS.map((letter) => ({ letter, pop: popState(letter, progress, 2.1) })).filter((g) => g.pop);
+  const shown = GOLD_LETTERS.map((letter) => ({ letter, pop: popState(letter, progress) })).filter((g) => g.pop);
   for (const { letter, pop } of shown) {
     if (letter.thermometer) continue;
     withPop(ctx, asBox(letter.box), pop, () => goldGlyph(ctx, letter));

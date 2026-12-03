@@ -11,6 +11,7 @@ import { GLOVE_CANVAS } from '../../src/endcard/art/glove.js';
 import { CARD_ART } from '../../src/endcard/art/iceFrame.js';
 import { LOGO_CANVAS, LOGO_TEXT } from '../../src/endcard/art/logo.js';
 import { UI_BOX } from '../../src/config/units.js';
+import { backgroundState } from '../../src/endcard/background.js';
 import { CTA_BOX, DISCLAIMER, LOGO_BOX, endcardPose } from '../../src/endcard/pose.js';
 import { BUBBLE_SIZE, HUD_DIGIT_BOX, HUD_LAYOUT, WATERMARK_SIZE, WATERMARK_SPOTS } from '../../src/textures/ui/paint.js';
 import { BUBBLE_DONE_SCALE } from '../../src/ui/bubbles.js';
@@ -73,6 +74,8 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   const prevCenter = centerOffset(2328 / 30);
   near(endCenter, 2 + 134 / 137, 0.002, 'swipe 3 has not settled at f2329');
   near(endCenter - prevCenter, 6 / 137, 0.004, 'swipe 3 speed at the last frame');
+  assert.ok(centerOffset(77.5) < 2.5, `card 2 still in front at 77.50, center=${centerOffset(77.5)}`);
+  assert.ok(centerOffset(2326 / 30) > 2.5, `card 3 in front at f2326, center=${centerOffset(2326 / 30)}`);
   const endPose = endcardPose(last);
   const card3 = endPose.cards.find((card) => card.index === 3);
   assert.ok(card3.x > CARD.x + 2, `card 3 still short of rest, x=${card3.x}`);
@@ -114,6 +117,19 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   assert.ok(centerOffset(74.2) > 0.15 && centerOffset(74.2) < 0.7);
   assert.ok(Math.abs(centerOffset(75.933) - 1) < 0.05, 'swipe 2 starts at f2278');
   assert.equal(cardBoxes(73.5).length, 5);
+  const entering = endcardPose(72.5);
+  const enteringFocus = entering.cards.find((card) => card.index === 0);
+  assert.ok(enteringFocus.x < CARD.x - 40, `cards fan in from the left, x=${enteringFocus.x}`);
+  assert.ok(enteringFocus.x + enteringFocus.w > 80, 'the center card is already on screen at 72.50');
+  near(backgroundState(2162 / 30).blurPx, 0, 0.001, 'sharp frame before blur');
+  assert.equal(backgroundState(73.5).zoom, 1);
+  near(backgroundState(72.1).blurPx, 0.8, 0.05, 'blur onset sigma');
+  near(backgroundState(73.5).blurPx, 17.6, 0.05, 'steady blur sigma');
+  assert.ok(endcardPose(72.8).logo.burst, 'logo snowflake burst at 72.8');
+  assert.ok(endcardPose(73.5).cta.flash, 'button starburst at 73.5');
+  const behind = endcardFlakes(74.8).filter((flake) => flake.layer === 'back');
+  assert.ok(behind.length >= 10, 'large flakes sit behind the cards');
+  assert.ok(endcardFlakes(74.8).filter((flake) => flake.layer === 'front').every((flake) => flake.alpha <= 0.25));
 
   const flakes = endcardFlakes(74.8);
   assert.equal(flakes.length, 14);

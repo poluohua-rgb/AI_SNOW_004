@@ -50,6 +50,7 @@ function buttonPass(frame) {
     size,
     alpha,
     variant: 3,
+    layer: 'front',
   };
 }
 
@@ -68,13 +69,16 @@ export function endcardFlakes(t) {
     const sway = Math.sin(fallen * (0.9 + (i % 4) * 0.25) + i * 1.3) * 28;
     const x = (40 + i * 53 + fallen * 6 + sway + 7200) % 720;
     const y = (i * 97 + fallen * speed) % 1320 - 40;
+    const front = size <= 24;
     flakes.push({
       index: i,
       x,
       y,
       size,
-      alpha: 0.4 + (i % 7) * 0.08,
+      // 大片留在卡片后面，略透；只有不超过 0.25 的小粒可以浮在前景。
+      alpha: front ? 0.22 : 0.34 + (i % 4) * 0.04,
       variant: i % 3,
+      layer: front ? 'front' : 'back',
     });
   }
   return flakes;

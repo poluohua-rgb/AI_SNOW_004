@@ -45,9 +45,13 @@ const SWIPES = [
   { t0: 2277 / 30, t1: 2289 / 30, from: 1, to: 2 },
 ];
 
-/** 第 3 滑各帧相对 f2318 的画面位移（px）。停稳大约还要 137，片尾只走到 134。 */
+/**
+ * 第 3 滑各帧相对 f2318 的画面位移（px）。停稳大约还要 137，片尾只走到 134。
+ * 中段比匀速慢大约 2 帧：f2325（77.50s）位移 66，中心还在 2.5 左侧，卡 2 仍在前景；
+ * f2326 位移 82 才越过 2.5，卡 3 翻到前景。末两帧仍是 128→134（6 px）。
+ */
 const SWIPE3_T0 = 2318 / 30;
-const SWIPE3_SHIFT = [0, 5, 15, 26, 39, 53, 70, 86, 101, 115, 128, 134];
+const SWIPE3_SHIFT = [0, 5, 12, 22, 34, 46, 56, 66, 82, 104, 128, 134];
 const SWIPE3_FULL = 137;
 
 function swipe3Progress(t) {
@@ -81,11 +85,34 @@ function wrapDelta(index, center) {
   return d;
 }
 
-/** 72.40–72.60 整组从右侧滑入。 */
-export function entranceX(t) {
-  if (t >= 72.6) return 0;
-  if (t <= 72.4) return 640;
-  return 640 * (1 - ease((t - 72.4) / 0.2));
+/**
+ * 72.40–72.60 从左侧扇开。p=0 时五张叠在屏外左侧，p=1 落到槽位。
+ * p 按原片锐利像素的右沿标定：f2173≈168、f2174≈323、f2175≈463、f2176≈582、f2178 收到静止右沿。
+ */
+const FAN = [
+  [2171 / 30, 0],
+  [2172 / 30, 0.049],
+  [2173 / 30, 0.262],
+  [2174 / 30, 0.478],
+  [2175 / 30, 0.681],
+  [2176 / 30, 0.848],
+  [2177 / 30, 0.965],
+  [2178 / 30, 1],
+];
+/** 叠在屏外时，最右那张的右沿大约在 x=-16，f2172 才露出一条。 */
+const STACK_CX = -120;
+
+export function fanProgress(t) {
+  if (t <= FAN[0][0]) return 0;
+  if (t >= FAN[FAN.length - 1][0]) return 1;
+  for (let i = 1; i < FAN.length; i += 1) {
+    if (t <= FAN[i][0]) {
+      const [t0, p0] = FAN[i - 1];
+      const [t1, p1] = FAN[i];
+      return p0 + (p1 - p0) * ((t - t0) / (t1 - t0));
+    }
+  }
+  return 1;
 }
 
 /**
@@ -104,7 +131,7 @@ function center2Weight(center) {
  * @returns {{ index: number, offset: number, x: number, y: number, w: number, h: number, scale: number, z: number, alpha: number }[]}
  */
 export function cardBoxes(t, center = centerOffset(t)) {
-  const slide = entranceX(t);
+  const fan = fanProgress(t);
   const k = center2Weight(center);
   const boxes = [];
   for (let index = 0; index < 5; index += 1) {
@@ -113,20 +140,22 @@ export function cardBoxes(t, center = centerOffset(t)) {
     const near = Math.max(0, 1 - Math.abs(offset));
     const grow = 1 + (CENTER2_REST.scale - 1) * k * near;
     const side = Math.sign(offset) * Math.min(1, Math.abs(offset));
-    const cx = placed.x + placed.w / 2 + CENTER2_REST.dx * k * near + CENTER2_REST.spread * k * side;
+    const restCx = placed.x + placed.w / 2 + CENTER2_REST.dx * k * near + CENTER2_REST.spread * k * side;
     const cy = placed.y + placed.h / 2 + CENTER2_REST.dy * k * near;
     const w = placed.w * grow;
     const h = placed.h * grow;
+    const cx = STACK_CX + (restCx - STACK_CX) * fan;
     boxes.push({
       index,
       offset,
       ...placed,
-      x: cx - w / 2 + slide,
+      x: cx - w / 2,
       y: cy - h / 2,
       w,
       h,
       scale: placed.scale * grow,
       z: placed.z,
+      alpha: fan <= 0 ? 0 : placed.alpha,
     });
   }
   return boxes;
