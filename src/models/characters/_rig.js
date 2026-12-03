@@ -6,7 +6,7 @@
  *   ├─ body          root.children[0]：侧倾 / 前倾 / 弹跳 / 呼吸
  *   │  ├─ torso      合并网格（上衣、兜帽或帽子、脸、毛边、口袋……）
  *   │  ├─ armL/armR  肩关节；袖子 + 毛袖口 + 手套合成一个网格
- *   │  ├─ legL/legR  髋关节；裤腿 + 靴子
+ *   │  ├─ legL/legR  髋关节；裤腿 + 靴子（壮体型：裤腿下再挂 kneeL/kneeR，靴子在膝下）
  *   │  └─ handAnchor units.BODY.*.handAnchor，工具挂这里，跟着前倾侧倾走
  *   └─ backAnchor    units.BODY.*.backAnchor（sim 的背负堆按这个偏移摆放）
  *
@@ -30,6 +30,8 @@ const DOWN = new THREE.Vector3(0, -1, 0);
  * @param {THREE.BufferGeometry} def.torso
  * @param {(side: 1|-1) => THREE.BufferGeometry} def.arm
  * @param {(side: 1|-1) => THREE.BufferGeometry} def.leg
+ * @param {(side: 1|-1) => THREE.BufferGeometry} [def.boot]  有它就在髋下 kneeDrop 处加膝关节，靴子挂膝上
+ * @param {number} [def.kneeDrop]
  * @param {[number, number, number]} def.shoulder  左肩（+X）位置
  * @param {[number, number, number]} def.hip       左髋（+X）位置
  * @param {number} def.armLength 肩关节到手心
@@ -53,6 +55,13 @@ export function buildRig(def) {
   addPart(armR, def.arm(-1), material, { name: 'sleeveR' });
   addPart(legL, def.leg(1), material, { name: 'legL' });
   addPart(legR, def.leg(-1), material, { name: 'legR' });
+  const knees = def.boot
+    ? [legL, legR].map((leg, i) => {
+      const knee = pivot(leg, i === 0 ? 'kneeL' : 'kneeR', 0, -def.kneeDrop, 0);
+      addPart(knee, def.boot(i === 0 ? 1 : -1), material, { name: i === 0 ? 'bootL' : 'bootR' });
+      return knee;
+    })
+    : null;
 
   const handAnchor = new THREE.Object3D();
   handAnchor.name = 'handAnchor';
@@ -111,6 +120,10 @@ export function buildRig(def) {
       body.scale.set(1, pose.breath, 1);
       legL.rotation.set(pose.legL, 0, 0);
       legR.rotation.set(pose.legR, 0, 0);
+      if (knees) {
+        knees[0].rotation.set(pose.kneeL, 0, 0);
+        knees[1].rotation.set(pose.kneeR, 0, 0);
+      }
       const holding = Boolean(tool && grips && pose.grip);
       if (tool) {
         tool.root.visible = holding;

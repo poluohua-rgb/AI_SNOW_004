@@ -77,11 +77,18 @@ function armGeometry(side) {
   return merge(parts);
 }
 
+/** 膝在髋下 KNEE_DROP；靴子和皮靴口挂在膝关节上，跑步后摆时向后踢出下摆。 */
+const KNEE_DROP = 0.09;
+
 function legGeometry() {
   const wrap = vFromHeight(limb([[0.07, -0.01], [0.074, 0.05], [0.07, 0.12]], 10), -0.12, 0.01);
-  const parts = [toRegion(wrap, REGION.LEG)];
-  parts.push(toRegion(place(box(0.13, 0.1, 0.215, 0.036, 2), { pos: [0, -0.16, 0.026] }), REGION.BOOT));
-  parts.push(toRegion(place(torus(0.074, 0.018, 4, 12), { pos: [0, -0.108, 0.004], rot: [Math.PI / 2, 0, 0] }), REGION.LEATHER));
+  return toRegion(wrap, REGION.LEG);
+}
+
+function bootGeometry() {
+  const parts = [];
+  parts.push(toRegion(place(box(0.13, 0.1, 0.215, 0.036, 2), { pos: [0, -0.16 + KNEE_DROP, 0.026] }), REGION.BOOT));
+  parts.push(toRegion(place(torus(0.074, 0.018, 4, 12), { pos: [0, -0.108 + KNEE_DROP, 0.004], rot: [Math.PI / 2, 0, 0] }), REGION.LEATHER));
   return merge(parts);
 }
 
@@ -96,6 +103,8 @@ export function createHero({ variant = 'hero' } = {}) {
     torso: torsoGeometry(key),
     arm: armGeometry,
     leg: legGeometry,
+    boot: bootGeometry,
+    kneeDrop: KNEE_DROP,
     shoulder: [0.195, 0.6, 0.02],
     hip: [0.095, 0.21, 0],
     armLength: ARM_LENGTH,

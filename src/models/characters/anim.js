@@ -6,12 +6,14 @@
  * 返回（角度都是弧度）：
  *   roll, bounce, lean, breath, toolSpin   身体整体（冻结字段，含义不变）
  *   legL, legR                             髋关节绕 X，正值向后摆
+ *   kneeL, kneeR                           膝关节绕 X，正值小腿向后弯（只有壮体型有膝）
  *   armL, armR                             { x, z } 肩关节欧拉角；harvest 时由 rig 改成握杆
  *   grip                                   true = 双手握工具杆（只在 harvest）
  *   headNod                                头部（兜帽）点头，跟着弹跳
  *
  * 对照原视频逐帧（30 fps，一步 9 帧、一周期 18 帧 = 0.60 s）：
- *   跑：腿前后 ±34°、手臂反向 ±40° 并外张 14°（t00.00 背面），左右侧倾 ±11°，一周期弹两下（|sin|×0.05），前倾 4°。
+ *   跑：腿前摆 40°、后摆 60°，后摆到底时膝弯 88°，靴子从大衣下摆后方踢出（t00.00 前后 30 fps 逐帧）；
+ *       手臂反向 ±50° 并外张 14°（t00.00 背面），左右侧倾 ±11°，一周期弹两下（|sin|×0.05），前倾 4°。
  *   背着高塔（carrying）：前倾加到 ~9°，手臂摆幅收到 0.6。
  *   收割：双手前伸握杆，前倾 7°，侧倾减到 0.7，腿照跑。
  *   待机：手臂自然下垂略外张，1% 呼吸起伏。
@@ -28,9 +30,17 @@ const DEG = Math.PI / 180;
 export const HARVEST_LEAN = 7 * DEG;
 
 const GAIT = {
-  run: { leg: 40 * DEG, arm: 50 * DEG, roll: PROP.runRollDeg * DEG, bounce: PROP.runBounce, lean: 4 * DEG },
-  walk: { leg: 22 * DEG, arm: 18 * DEG, roll: 6 * DEG, bounce: 0.02, lean: 2 * DEG },
+  run: { leg: 40 * DEG, back: 60 * DEG, knee: 88 * DEG, arm: 50 * DEG, roll: PROP.runRollDeg * DEG, bounce: PROP.runBounce, lean: 4 * DEG },
+  walk: { leg: 22 * DEG, back: 26 * DEG, knee: 24 * DEG, arm: 18 * DEG, roll: 6 * DEG, bounce: 0.02, lean: 2 * DEG },
 };
+
+/** 膝盖在后摆最远之后约 0.05 周期弯到最大，脚跟向后上方踢起。 */
+const KNEE_LAG = 0.05;
+
+function kneeKick(phase) {
+  const s = Math.sin((phase - KNEE_LAG) * Math.PI * 2);
+  return s > 0 ? s ** 1.5 : 0;
+}
 
 /**
  * @param {import('../../contracts.js').AnimState & { tool?: string, toolSpin?: number }} anim
@@ -52,6 +62,8 @@ export function poseFromAnim(anim, t, body = 'stout') {
     toolSpin: 0,
     legL: 0,
     legR: 0,
+    kneeL: 0,
+    kneeR: 0,
     armL: { x: 0, z: splay },
     armR: { x: 0, z: -splay },
     grip: false,
@@ -61,8 +73,11 @@ export function poseFromAnim(anim, t, body = 'stout') {
   if (mode === 'run' || mode === 'harvest' || mode === 'walk') {
     const g = mode === 'walk' ? GAIT.walk : GAIT.run;
     const armK = carrying ? 0.6 : 1;
-    out.legL = w * g.leg * k;
-    out.legR = -w * g.leg * k;
+    const back = body === 'slim' ? g.leg : g.back;
+    out.legL = w * (w > 0 ? back : g.leg) * k;
+    out.legR = -w * (w < 0 ? back : g.leg) * k;
+    out.kneeL = kneeKick(phase) * g.knee * k;
+    out.kneeR = kneeKick(phase + 0.5) * g.knee * k;
     const runSplay = body === 'slim' ? splay : 14 * DEG;
     out.armL = { x: -w * g.arm * k * armK, z: runSplay };
     out.armR = { x: w * g.arm * k * armK, z: -runSplay };
