@@ -17,6 +17,11 @@ function place(actor, x, z) {
   actor.vel[1] = 0;
 }
 
+/** CPU time, not wall time. A busy machine stretched one seek to 522 ms of wall clock. */
+function cpuMillis(usage) {
+  return (usage.user + usage.system) / 1000;
+}
+
 function stepUntil(world, pred, max, label) {
   let steps = 0;
   while (!pred() && steps < max) {
@@ -309,28 +314,28 @@ describe('simulation economy', { concurrency: false }, () => {
 
   test('seeking the full timeline stays under 0.5s and matches a second run', () => {
     const world = createWorld();
-    const started = performance.now();
+    const started = process.cpuUsage();
     world.seek(77.667);
-    const elapsed = performance.now() - started;
+    const elapsed = cpuMillis(process.cpuUsage(started));
     assert.equal(world.tick, END_TICK);
     assert.equal(world.flags.endcard, true);
     const hash = world.hash();
     world.seek(77.667);
     assert.equal(world.hash(), hash);
-    assert.ok(elapsed < 500, `seek took ${elapsed.toFixed(1)} ms`);
+    assert.ok(elapsed < 500, `seek took ${elapsed.toFixed(1)} ms of cpu`);
   });
 
   test('seeking the measured hero track stays under 0.5s', () => {
     const world = createWorld({
       tracks: { hero: heroTrack, camera: cameraTrack, fallback: false },
     });
-    const started = performance.now();
+    const started = process.cpuUsage();
     world.seek(77.667);
-    const elapsed = performance.now() - started;
+    const elapsed = cpuMillis(process.cpuUsage(started));
     assert.equal(world.tick, END_TICK);
     const hash = world.hash();
     world.seek(77.667);
     assert.equal(world.hash(), hash);
-    assert.ok(elapsed < 500, `measured seek took ${elapsed.toFixed(1)} ms`);
+    assert.ok(elapsed < 500, `measured seek took ${elapsed.toFixed(1)} ms of cpu`);
   });
 });

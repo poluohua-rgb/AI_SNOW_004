@@ -41,7 +41,8 @@ const ITEM_CAP = 1536;
 
 /** 原片箭头中心相对 layout 投影点的世界偏移 [dx, dz]，按出场帧解出。 */
 const ARROW_NUDGE = Object.freeze({
-  fieldEntrance: [0.188, 0.164],
+  // 第 0 帧相机按麦田残差平移之后，这个偏移让开场箭头中心落在原片 (642, 245)。
+  fieldEntrance: [0.108, 0.136],
   feed1: [-0.240, 0.314],
   sell1: [-0.282, 0.653],
   cash1: [0.292, 0.271],
