@@ -43,7 +43,7 @@ export function createCoop() {
 }
 
 /**
- * t72.00 的摆位：前槽里隔开坐 3 只，后槽一排 4 只，
+ * t72.00 的摆位（前排 4、后排 4）：前槽里坐 4 只，后槽 3 只，
  * 后挡板顶上再蹲 1 只。顺序即入场顺序：先前槽，再后槽，最后挡板。
  */
 function coopSpots(troughs, troughX) {
@@ -55,8 +55,8 @@ function coopSpots(troughs, troughX) {
     return offsets.map((dx, i) => ({ pos: new THREE.Vector3(troughX + dx, floor, c.z), rotY: FACE + (((i + k) % 3) - 1) * 0.22 }));
   };
   return [
-    ...seat(troughs[0], [0.36, 0, -0.36], 0),
-    ...seat(troughs[1], [0.48, 0.16, -0.16, -0.48], 1),
+    ...seat(troughs[0], [0.45, 0.15, -0.15, -0.45], 0),
+    ...seat(troughs[1], [0.33, 0, -0.33], 1),
     { pos: new THREE.Vector3(-0.1, 0.45, DIMS.coop.depth / 2 - 0.05), rotY: FACE - 0.3 },
   ];
 }
