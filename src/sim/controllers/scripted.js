@@ -40,6 +40,7 @@ export function stepActor(world, actor) {
     const toward = faceCustomer(world, actor);
     if (toward != null) actor.facing = toward;
   }
+  if (actor.anim.mode !== 'harvest') actor.anim.mode = slide.speed >= WALKING ? 'run' : 'idle';
   settleTool(world, actor, slide.speed);
 }
 

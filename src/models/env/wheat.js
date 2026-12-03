@@ -110,14 +110,23 @@ export function wheatTuftAsset() {
   const material = envMat({ vertexColors: true, tint: linearTint(SHADE_TINT.wheat), side: THREE.DoubleSide });
   material.name = 'env.wheat';
   const time = { value: 0 };
+  // 原片未割麦亮度标准差约 32，复刻约 27。视图层把亮部再拉开，模型顶点色不动。
+  const contrast = { value: 1.4 };
   const toonCompile = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     toonCompile(shader, renderer);
     shader.uniforms.uWheatTime = time;
+    shader.uniforms.uWheatContrast = contrast;
     shader.vertexShader = `uniform float uWheatTime;\n${shader.vertexShader.replace('#include <begin_vertex>', SWAY)}`;
+    shader.fragmentShader = `uniform float uWheatContrast;\n${shader.fragmentShader.replace(
+      'vec3 outgoingLight = pow(max(toonSrgb, vec3(0.0)), vec3(2.2)) + totalEmissiveRadiance;',
+      `vec3 wheatMean = vec3(0.78, 0.62, 0.18);
+      toonSrgb = clamp(wheatMean + (toonSrgb - wheatMean) * uWheatContrast, vec3(0.0), vec3(1.0));
+      vec3 outgoingLight = pow(max(toonSrgb, vec3(0.0)), vec3(2.2)) + totalEmissiveRadiance;`,
+    )}`;
   };
   const toonKey = material.customProgramCacheKey;
-  material.customProgramCacheKey = () => `${toonKey()}|wheat`;
+  material.customProgramCacheKey = () => `${toonKey()}|wheat|contrast`;
   shared = {
     geometry,
     material,
@@ -128,6 +137,9 @@ export function wheatTuftAsset() {
     },
     setTime(t) {
       time.value = t;
+    },
+    setContrast(value) {
+      contrast.value = value;
     },
   };
   return shared;
@@ -161,8 +173,9 @@ export function wheatTuftPositions(field, seed) {
     for (let x = minX + step / 2 + offset; x <= maxX; x += step) {
       const px = x + (random() * 2 - 1) * jitter;
       const pz = z + (random() * 2 - 1) * jitter;
-      const rotY = random() * Math.PI * 2;
-      const scale = 0.9 + random() * 0.16;
+      // 原片麦叶朝同一个方向倒，不每丛随机转。yaw 45° 时屏幕向右是 (1,1)。
+      const rotY = Math.PI / 4 + (random() - 0.5) * 0.35;
+      const scale = 0.92 + random() * 0.16;
       if (!insidePolygon(px, pz, poly)) continue;
       out.push({ x: px, z: pz, rotY, scale });
     }

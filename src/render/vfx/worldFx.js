@@ -1,7 +1,8 @@
 /**
  * OWNER: WP09
  * 世界空间特效。全部是 f(事件, t)，不记粒子历史，seek 后按事件日志重算。
- * 触发只看模拟事件（wheat:cut、vfx:pillar、expansion:unlock、tool:upgrade），不写死秒数。
+ * 触发看模拟事件（wheat:cut、vfx:pillar、expansion:unlock、tool:upgrade）。
+ * 回放的割麦碎屑改跟 wheat-track.json 里原片真正被割的那一丛，不跟模拟半径。
  *
  * - 割麦碎屑：#F8D424 弯月碎片，每丛 10–14 片，约 0.45 s
  * - 4 刃刀光：贴刀盘的淡蓝紫环，透明度 0.26，没有实心霓虹带
@@ -18,6 +19,7 @@ import { projectWorld } from '../../config/camera.js';
 import { toolHeadOffset } from '../../models/characters/tools.js';
 import { sampleCameraTarget } from '../../timeline/loaders.js';
 import { toolView } from '../views/actorView.js';
+import { filmedCutsSince } from '../../timeline/wheatTrack.js';
 
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
@@ -188,19 +190,41 @@ function burstCount(world, payload, mowerAt) {
   return pieces;
 }
 
-function syncDebris(world, debris) {
+function debrisEvents(world, t) {
+  if (world.mode !== 'play') {
+    return filmedCutsSince(t, 0.55).map((hit) => ({
+      payload: {
+        fieldId: hit.fieldId,
+        index: hit.index,
+        t: hit.t,
+        pos: [hit.x, 0, hit.z],
+      },
+    }));
+  }
   const log = world.bus?.log ?? [];
-  const mowerAt = mowerSince(world);
-  const { mesh, tint, dummy } = debris;
-  let n = 0;
-  const t = world.t;
-  for (let i = log.length - 1; i >= 0 && n < DEBRIS_CAP; i -= 1) {
+  const out = [];
+  for (let i = log.length - 1; i >= 0; i -= 1) {
     const entry = log[i];
     if (entry.name !== Events.WHEAT_CUT) continue;
     const payload = entry.payload ?? {};
     const age = t - (payload.t ?? t);
     if (age > 0.55) break;
     if (age < 0) continue;
+    out.push({ payload });
+  }
+  return out;
+}
+
+function syncDebris(world, debris) {
+  const mowerAt = mowerSince(world);
+  const { mesh, tint, dummy } = debris;
+  let n = 0;
+  const t = world.t;
+  for (const entry of debrisEvents(world, t)) {
+    if (n >= DEBRIS_CAP) break;
+    const payload = entry.payload ?? {};
+    const age = t - (payload.t ?? t);
+    if (age > 0.55 || age < 0) continue;
     const pos = payload.pos ?? [0, 0, 0];
     const pieces = burstCount(world, payload, mowerAt);
     for (const piece of pieces) {

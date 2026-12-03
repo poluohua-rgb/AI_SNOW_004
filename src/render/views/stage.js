@@ -33,6 +33,7 @@ import { PAD_DECAL, paintPadFace, paintZoneDecal, zoneDecalSize } from '../../te
 import { createWorldFx } from '../vfx/worldFx.js';
 import { facingView, toolView } from './actorView.js';
 import { chickenView, cowView } from './animalView.js';
+import { filmedTuftScale } from '../../timeline/wheatTrack.js';
 
 const ITEM_CAP = 1536;
 
@@ -398,12 +399,18 @@ export function createStage(scene, layout) {
       wheatToken = world.fields;
     }
     wheatAsset.setTime?.(world.t);
+    wheatAsset.setContrast?.(1.4);
     for (const link of wheatLinks ?? []) {
       const { mesh, field, map, positions } = link;
       for (let i = 0; i < positions.length; i += 1) {
         const p = positions[i];
-        const g = growthAt(field, map[i], world.t);
-        const s = (p.scale ?? 1) * wheatAsset.sproutScale(g);
+        // 回放和定格按原片逐丛时间表画。试玩仍走模拟的生长度，割麦半径和出捆规则不动。
+        let g = world.mode === 'play'
+          ? wheatAsset.sproutScale(growthAt(field, map[i], world.t))
+          : filmedTuftScale(p.x, p.z, world.t);
+        // 原片再生是成片长出来的，不是裸地上零星黄点。半高以下不画。
+        if (world.mode !== 'play' && g < 0.55) g = 0;
+        const s = (p.scale ?? 1) * g;
         dummy.position.set(p.x, 0, p.z);
         dummy.rotation.set(0, p.rotY ?? 0, 0);
         dummy.scale.setScalar(s > 0.02 ? s : 0);
