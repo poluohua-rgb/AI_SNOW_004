@@ -257,14 +257,8 @@ function stepAnimation(world, dt) {
       || stackCount(world, actor.stacks?.milk) > 0
       || stackCount(world, actor.stacks?.cash) > 0;
     actor.anim.carrying = carrying;
-    if (actor.tool === 'scythe3') {
-      actor.toolSpin = world.t * PROP.scythe.rps * Math.PI * 2;
-      actor.toolDeployed = true;
-    } else if (actor.tool === 'mower4') {
-      actor.toolSpin = world.t * PROP.mower.rps * Math.PI * 2;
-      actor.toolDeployed = true;
-    } else {
-      actor.toolSpin = 0;
-    }
+    if (actor.tool === 'scythe3') actor.toolSpin = world.t * PROP.scythe.rps * Math.PI * 2;
+    else if (actor.tool === 'mower4') actor.toolSpin = world.t * PROP.mower.rps * Math.PI * 2;
+    else actor.toolSpin = 0;
   }
 }

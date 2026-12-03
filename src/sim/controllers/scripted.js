@@ -33,10 +33,14 @@ export function stepActor(world, actor) {
   actor.pos[1] = next[1];
   actor.vel[0] = vx;
   actor.vel[1] = vz;
-  const speed = Math.hypot(vx, vz);
-  actor.anim.speed = speed;
+  const slide = windowed(world.tracks.hero, world.t);
+  actor.anim.speed = slide.speed;
   actor.facing = trackFacing(world.tracks.hero, world.t, actor.facing);
-  settleTool(world, actor, speed);
+  if (slide.speed < WALKING) {
+    const toward = faceCustomer(world, actor);
+    if (toward != null) actor.facing = toward;
+  }
+  settleTool(world, actor, slide.speed);
 }
 
 function applyKeys(world, actor, keys) {
@@ -82,7 +86,26 @@ function windowed(track, t) {
   return { dx, dz, speed: Math.hypot(dx, dz) / (2 * WINDOW) };
 }
 
-/** 够快就用窗口方向；停下时沿用上一段真正在走的方向（t=13 柜台面朝顾客）。 */
+/** 停下并靠近柜台顾客时面朝顾客，否则用最近一段真正在走的方向。 */
+function faceCustomer(world, actor) {
+  let best = null;
+  let bestD = 2.2;
+  for (const record of world.customers ?? []) {
+    if (record.state !== 'atCounter') continue;
+    const other = world.actor(record.actorId);
+    if (!other) continue;
+    const dx = other.pos[0] - actor.pos[0];
+    const dz = other.pos[1] - actor.pos[1];
+    const dist = Math.hypot(dx, dz);
+    if (dist < bestD) {
+      bestD = dist;
+      best = Math.atan2(dx, dz);
+    }
+  }
+  return best;
+}
+
+/** 够快就用窗口方向；停下时沿用上一段真正在走的方向。 */
 function trackFacing(track, t, fallback) {
   const now = windowed(track, t);
   if (now.speed >= WALKING) return Math.atan2(now.dx, now.dz);
