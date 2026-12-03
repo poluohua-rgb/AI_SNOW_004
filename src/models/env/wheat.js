@@ -1,8 +1,8 @@
 /**
  * OWNER: WP05
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
- *   一丛 22 片柳叶形宽叶（V 形折叶，两面一明一暗，外圈略向外弯，整体偏直立），径 0.38、高 0.93。顶点色：根 #C98612 → 中柠檬黄 #FAD62A → 顶 20% 奶白霜 #FFF4D0；
- *   折叶另一半烘成橙金 #EEB52C（霜尖只到 #F5D27A），丛根 36% 压暗（根部 0.5）。
+ *   一丛 32 片柳叶形窄叶（叶宽 0.10–0.13，t20.30 实测叶宽约为主角身高的 1/10；V 形折叶，两面一明一暗，外圈略向外弯，整体偏直立），径 0.38、高 0.93。顶点色：根 #C98612 → 中柠檬黄 #FAD62A → 顶 20% 奶白霜 #FFF4D0；
+ *   折叶另一半烘成橙金 #F0BA1C（霜尖只到 #F5D27A），丛根 36% 压暗（根部 0.42）。
  *   不加描边。给 InstancedMesh 用；setTime(t) 驱动实例化的微风摆动（t 是回放时间，秒）。
  *   sproutScale(g) 把生长度 0..1 变成整体缩放（刚割下到 0.18 都隐藏，之后缓出到 1）。
  *
@@ -22,15 +22,15 @@ const { diameter, height, step: STEP, jitter: JITTER } = DIMS.wheatTuft;
 function bladeColors(t, root, mid, frost) {
   let c;
   if (t < 0.4) c = root.clone().lerp(mid, t / 0.4);
-  else if (t < 0.8) c = mid.clone();
-  else c = mid.clone().lerp(frost, Math.min(1, (t - 0.8) / 0.14));
+  else if (t < 0.78) c = mid.clone();
+  else c = mid.clone().lerp(frost, Math.min(1, (t - 0.78) / 0.12));
   // 丛根压暗（叶丛里互相遮挡），原片叶缝里是深橙褐。
-  if (t < 0.36) c.multiplyScalar(0.5 + 0.5 * (t / 0.36) ** 0.8);
+  if (t < 0.36) c.multiplyScalar(0.42 + 0.58 * (t / 0.36) ** 0.8);
   return c;
 }
 
 /** 折叶背光的半片：原片每片叶一半柠檬黄、一半橙金，霜尖也跟着暗一档。 */
-const HALF = new THREE.Color('#EEB52C');
+const HALF = new THREE.Color('#F0BA1C');
 const HALF_FROST = new THREE.Color('#F5D27A');
 
 const RINGS = [0, 0.22, 0.44, 0.62, 0.78, 0.9, 1];
@@ -42,7 +42,7 @@ function tuftGeometry() {
   const frost = new THREE.Color(HEX.wheatFrost);
   const pos = [];
   const col = [];
-  const blades = 22;
+  const blades = 32;
   const radius = diameter / 2;
   for (let b = 0; b < blades; b += 1) {
     // 原片的麦丛像一束喷泉：叶基挤在丛心，外圈叶越往上越向外弯，中间几片直立最高。
@@ -54,7 +54,7 @@ function tuftGeometry() {
     const side = new THREE.Vector3(-face.z, 0, face.x);
     const h = height * (inner ? 0.9 + random() * 0.1 : 0.68 + random() * 0.24);
     const flare = radius * (inner ? 0.06 + random() * 0.1 : 0.16 + random() * 0.2);
-    const halfW = (inner ? 0.18 : 0.17 + random() * 0.04) / 2;
+    const halfW = (inner ? 0.11 : 0.1 + random() * 0.03) / 2;
     const fold = 0.38;
     const ring = RINGS.map((t) => {
       const spine = out.clone().multiplyScalar(baseR + flare * t ** 1.7);

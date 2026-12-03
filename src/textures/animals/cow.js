@@ -7,7 +7,7 @@
  * 所以跨接缝、跨面都连续。之后叠一层顺毛方向的短笔触，斑块边缘被毛刷得毛茸茸。
  *
  * 配色（spec §5.2 / architecture 6.2）：底 #202026，斑 #E1E2EC，鼻吻 #DDB7C6（鼻孔 #5A3A44），
- * 角 #E8DCC0，蹄 #2A2A30。对照 t06.50、t56.00：白斑大而圆、占身体三到四成；脸以白为主，
+ * 角 #E8DCC0，蹄 #2A2A30。对照 t06.50、t56.00：身子白底，黑斑大而圆、占身体三到四成；脸以白为主，
  * 头顶和耳根黑，一只眼常落在黑斑里；大白眼、黑瞳、上眼皮半垂；粉色大鼻吻。
  */
 
@@ -85,7 +85,7 @@ function makeNoise(rng) {
 }
 
 /** 椭球 blob 场：> 0 为白斑。 */
-function spotField(blobs, noise, warp) {
+function spotField(blobs, noise, warp, fine = 0) {
   return (x, y, z) => {
     let f = -1;
     for (const b of blobs) {
@@ -94,7 +94,7 @@ function spotField(blobs, noise, warp) {
       const dz = (z - b.z) / b.rz;
       f = Math.max(f, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
-    return f + noise(x * 9, y * 9, z * 9) * warp;
+    return f + noise(x * 9, y * 9, z * 9) * warp + noise(x * 26 + 7, y * 26, z * 26) * fine;
   };
 }
 
@@ -147,11 +147,11 @@ function headBlobs(rng) {
 
 // ---------- 逐像素斑块 ----------
 
-function paintField(ctx, rect, toPoint, field, { soft = 0.05 } = {}) {
+function paintField(ctx, rect, toPoint, field, { soft = 0.05, invert = false } = {}) {
   const img = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
   const d = img.data;
-  const b = hexRgb(BLACK);
-  const w = hexRgb(WHITE);
+  const b = hexRgb(invert ? WHITE : BLACK);
+  const w = hexRgb(invert ? BLACK : WHITE);
   for (let j = 0; j < rect.h; j += 1) {
     for (let i = 0; i < rect.w; i += 1) {
       const p = toPoint((i + 0.5) / rect.w, 1 - (j + 0.5) / rect.h);
@@ -229,14 +229,15 @@ function hShade(ctx, rect, stops) {
 function paintBody(ctx, rng, noise) {
   const r = COW_REGION.BODY;
   const { w, h, l } = COW_SHAPE.body;
-  const field = spotField(bodyBlobs(rng), noise, 0.1);
+  // 视频的黑斑边缘是锯齿状的花斑，不是圆斑：加一层细噪声把边缘咬碎。
+  const field = spotField(bodyBlobs(rng), noise, 0.16, 0.09);
   paintField(ctx, r, (u, v) => {
     const th = (u - 0.5) * Math.PI * 2;
     // 圆角方截面：|sin|、|cos| 取 0.6 次方，把椭圆鼓成方块感。
     const sx = Math.sign(Math.sin(th)) * Math.abs(Math.sin(th)) ** 0.6;
     const sy = Math.sign(Math.cos(th)) * Math.abs(Math.cos(th)) ** 0.6;
     return [sx * w / 2, sy * h / 2, -l / 2 + v * l];
-  }, field, { soft: 0.018 });
+  }, field, { soft: 0.018, invert: true });
   // 毛向：沿身体从胸往尾（图里从上往下），两侧略向下。
   hair(ctx, rng, r, { dir: Math.PI / 2, spread: 0.3, density: 0.025, len: 6, width: 1.1 });
   gloss(ctx, r);

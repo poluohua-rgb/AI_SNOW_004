@@ -3,7 +3,8 @@
  * createCoop() -> Object3D
  *   与牛舍同构的木架台，占地 2.05（局部 X）× 1.80（局部 Z），护栏高 0.62，原点在占地中心、地面。
  *   台面下有一层隔板，局部 -Z 面（rotY = π 时朝世界 +Z，正对镜头）敞开能看到隔板；
- *   局部 +X 端（世界 -X，靠栅栏）是 0.68 高的厚侧板，另一端矮一些。
+ *   局部 +X 端（世界 -X，靠栅栏）是 0.62 高的厚侧板；另一端（t72.00 画面右上）不立板，只有角柱和横栏，
+ *   从这头也能看穿台面下的隔板。
  *   两条淡蓝槽（1.05 × 0.20 × 0.30）偏向局部 +X；layout 里 coop1 的 rotY = π，局部 +X/+Z 落在世界 -X/-Z，
  *   即槽靠近 pool2 的颈口。鸡面朝局部 +Z。
  *   userData.troughs 同 createCowshed；userData.animals 是 8 个摆位（见 coopSpots）。
@@ -34,6 +35,7 @@ export function createCoop() {
     fascia: 0.45,
     shelfY: 0.12,
     endWallLow: 0.45,
+    openLowEnd: true,
     animalX: [-0.68, -0.23, 0.23, 0.68],
     animalBack: 0.35,
     capacity: 8,
@@ -48,7 +50,7 @@ export function createCoop() {
  */
 function coopSpots(troughs, troughX) {
   // 鸡头朝画面左方偏下（侧身对镜头，原片 t72 里胸朝左下、尾在右上），每只略错开一点角度。
-  const FACE = Math.PI * 0.35;
+  const FACE = Math.PI * 0.15;
   const seat = (trough, offsets, k) => {
     const c = trough.center;
     const floor = c.y - DIMS.coopTrough.height * 0.45 + 0.04;

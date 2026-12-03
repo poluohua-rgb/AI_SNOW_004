@@ -2,7 +2,8 @@
  * OWNER: WP04
  * createCow(seedIndex = 0) -> { root, update({ eating, phase }, t), seed }
  *
- * 尺寸（model-proportions §3，f=195 / t06.50）：宽 0.48 × 高 0.85（含耳、角）× 长 1.05，背高 0.78。
+ * 尺寸：几何按宽 0.48 × 高 0.85 × 长 1.05 搭，整体缩到 PROP.cow（长 0.9、高 0.73，背高 0.67），
+ * 按 t56.00 牛舍栏位和牛的并排比例定。
  * 方块感：圆角方盒身子、方头、宽大的粉鼻吻、短粗腿。原点在脚底中心，面向 +Z（槽的方向）。
  *
  *   root
@@ -14,7 +15,7 @@
  *      └─ tail         尾根枢轴：甩尾
  *
  * update 是纯函数：姿态只由 (eating, phase, t, seedIndex) 决定，不读上一帧。
- *   eating：头低 24°，每个 phase 周期（stage 按 0.5 s 给）点一下头，点头里咀嚼两下；
+ *   eating：头基本平视（低 4°，t56.00 牛头平伸在槽上），点头幅度 7°，每个 phase 周期（stage 按 0.5 s 给）点一下头，点头里咀嚼两下；
  *   不吃：头微抬、慢慢左右看，1.2% 呼吸。
  *   甩尾周期 1.3–1.9 s，甩耳每 2.6–4 s 一次，都按种子错相。
  */
@@ -28,6 +29,9 @@ import { roundedBox } from '../env/_geo.js';
 import { COW_ATLAS, COW_REGION as RG, COW_SHAPE, cowAtlas, cowSocks } from '../../textures/animals/cow.js';
 import { boxUV, merge, place, toRect, wrapZ } from './_uv.js';
 
+/** 几何按长 1.05 搭，整体缩到 PROP.cow.length（t56.00 实测牛身屏幕长约 100 px）。 */
+const MODEL_SCALE = PROP.cow.length / 1.05;
+
 const CAN_PAINT = typeof document !== 'undefined';
 const DEG = Math.PI / 180;
 
@@ -36,8 +40,8 @@ const H = COW_SHAPE.head;
 const LEG_H = 0.34;
 const NECK = [0, 0.62, B.z + B.l / 2 - 0.04];
 const HEAD_Z = 0.15;
-const EAT_PITCH = 10 * DEG;
-const NOD = 12 * DEG;
+const EAT_PITCH = 4 * DEG;
+const NOD = 7 * DEG;
 
 const HEAD_FACES = {
   pz: RG.HEAD_PZ, nz: RG.HEAD_NZ, px: RG.HEAD_PX, nx: RG.HEAD_NX, py: RG.HEAD_PY, ny: RG.HEAD_NY,
@@ -124,6 +128,7 @@ function tailGeometry() {
 export function createCow(seedIndex = 0) {
   const root = new THREE.Group();
   root.name = `cow-${seedIndex}`;
+  root.scale.setScalar(MODEL_SCALE);
   const material = toonMaterial({ map: CAN_PAINT ? cowAtlas(seedIndex) : null, color: CAN_PAINT ? HEX.white : HEX.cowBase });
 
   const body = pivot(root, 'body', [0, 0, 0]);

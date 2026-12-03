@@ -74,7 +74,7 @@ export const PROP = Object.freeze({
   coop: Object.freeze({ width: 2.05, depth: 1.8, height: 0.62 }),
   pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
   counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
-  cow: Object.freeze({ length: 1.05, height: 0.85 }),
+  cow: Object.freeze({ length: 0.9, height: 0.73 }),
   chicken: Object.freeze({ height: 0.76 }),
   footRing: Object.freeze({ diameter: 0.42 }),
   arrow: Object.freeze({

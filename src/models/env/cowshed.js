@@ -69,6 +69,7 @@ function trough(length, height, depth, hex) {
  * @param {number} [o.ledge] 槽下垫木的高度（槽架高到动物头部）
  * @param {number} [o.shelfY] 有值时在台面下加一层隔板，-Z 面敞开、-X 端只有立柱和横栏，露出隔板
  * @param {number} [o.endWallLow] -X 端侧墙高（缺省同 height）
+ * @param {boolean} [o.openLowEnd] 有隔板时 -X 端不立墙板，只留两根角柱和台面、隔板两道横栏
  */
 export function tieredStall(o) {
   const root = new THREE.Group();
@@ -104,6 +105,15 @@ export function tieredStall(o) {
   for (const side of [-1, 1]) {
     const x = side * (W / 2 - t / 2);
     const tall = side > 0 || o.endWallLow == null ? o.height : o.endWallLow;
+    if (o.shelfY != null && side < 0 && o.openLowEnd) {
+      const postH = backY + 0.03;
+      for (const z of [zBack + t / 2, zFront - t / 2]) {
+        addMesh(root, roundedBox(t, postH, t, r), wood, { x, y: postH / 2, z, name: 'post-end' });
+      }
+      addMesh(root, roundedBox(t, deckT * 1.6, D, r), wood, { x, y: backY - deckT * 0.8, name: 'deck-end' });
+      addMesh(root, roundedBox(t, 0.05, D, r), wood, { x, y: o.shelfY, name: 'shelf-end' });
+      continue;
+    }
     if (o.shelfY != null) {
       addMesh(root, roundedBox(t, tall, D, r), wood, { x, y: tall / 2, name: `wall-end-${side}` });
       continue;

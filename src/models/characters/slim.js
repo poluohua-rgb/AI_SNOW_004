@@ -59,9 +59,9 @@ function torsoGeometry(form) {
     // 灰色针织帽（t13.00 / t34.50 排队）：略方的圆顶，下沿一圈翻边；后脑同色球补到毛领。
     parts.push(toRegion(place(sphere(0.082, 10, 7), { pos: [0, 0.758, -0.012], scale: [1, 1, 1.04] }), REGION.HEAD));
     const crown = lathe([[0.091, 0.776], [0.095, 0.8], [0.094, 0.83], [0.084, 0.852], [0.058, 0.866], [0.02, 0.871], [0.001, 0.872]], 10, { zScale: 1.04, phiStart: Math.PI / 10 });
-    parts.push(toRegion(vFromHeight(crown, 0.752, 0.872), REGION.HEAD));
+    parts.push(toRegion(vFromHeight(crown, 0.752, 0.884), REGION.HEAD));
     const cuff = lathe([[0.093, 0.752], [0.1, 0.757], [0.102, 0.77], [0.098, 0.783], [0.09, 0.787]], 10, { zScale: 1.04, phiStart: Math.PI / 10 });
-    parts.push(toRegion(vFromHeight(cuff, 0.752, 0.872), REGION.HEAD));
+    parts.push(toRegion(vFromHeight(cuff, 0.752, 0.884), REGION.HEAD));
     const face = sphere(0.064, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
     parts.push(toRegion(place(face, { pos: [0, 0.748, 0.03] }), REGION.FACE));
     parts.push(toRegion(place(torus(0.058, 0.022, 5, 14), { pos: [0, 0.75, 0.066], rot: [-0.12, 0, 0], scale: [1.05, 1.15, 0.8] }), REGION.FUR));
