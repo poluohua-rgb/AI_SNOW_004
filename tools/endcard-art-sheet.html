@@ -86,7 +86,7 @@ function compose(t, plate, { snow = true } = {}) {
     [['no1', pose.badges.left], ['300m', pose.badges.right]].forEach(([kind, box]) => {
       if (box.alpha <= 0.02) return;
       const area = BADGE_CANVAS[kind];
-      drawScaled(ctx, layer(area.w, area.h, (c) => paintBadge(c, { kind })), area, 0.82 + 0.18 * box.alpha, box.alpha);
+      drawScaled(ctx, layer(area.w, area.h, (c) => paintBadge(c, { kind })), area, box.scale ?? 1, box.alpha);
     });
   }
   if (want('button') && pose.cta.alpha > 0.02) {
@@ -96,14 +96,14 @@ function compose(t, plate, { snow = true } = {}) {
       w: BUTTON_CANVAS.w,
       h: BUTTON_CANVAS.h,
     };
-    drawScaled(ctx, layer(BUTTON_CANVAS.w, BUTTON_CANVAS.h, (c) => paintButton(c, { sweep: pose.cta.sweep })), box, pose.cta.scale, pose.cta.alpha);
+    drawScaled(ctx, layer(BUTTON_CANVAS.w, BUTTON_CANVAS.h, (c) => paintButton(c)), box, pose.cta.scale, pose.cta.alpha);
   }
   if (want('note') && pose.disclaimer.alpha > 0.02) {
     drawScaled(ctx, layer(DISCLAIMER_CANVAS.w * 2, DISCLAIMER_CANVAS.h * 2, (c) => paintDisclaimer(c)), DISCLAIMER_CANVAS, 1, pose.disclaimer.alpha);
   }
   if (want('glove') && pose.hand) {
     const hand = pose.hand;
-    drawScaled(ctx, layer(hand.w * 2, hand.h * 2, (c) => paintGlove(c, { pressed: hand.pressed })), hand);
+    drawScaled(ctx, layer(hand.w * 2, hand.h * 2, (c) => paintGlove(c, { squash: hand.squash ?? 1 })), hand);
   }
   if (want('snow')) {
     const flakes = [0, 1, 2].map((v) => layer(64, 64, (c) => paintSnowflake(c, v)));
@@ -357,6 +357,97 @@ function alignOffset(a, b, box, range) {
   return best;
 }
 
+/** 谓词像素的最大连通域，避开单独飘过的雪花。 */
+function largestPred(data, spec, search) {
+  if (spec.kind === 'note') return noteBox(data, search);
+  const pred = PRED[spec.pred];
+  if (!pred) return null;
+  const [x0, y0, x1, y1] = search;
+  const w = x1 - x0;
+  const h = y1 - y0;
+  const mask = new Uint8Array(w * h);
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const i = (y * W + x) * 4;
+      if (pred(data[i], data[i + 1], data[i + 2])) mask[(y - y0) * w + (x - x0)] = 1;
+    }
+  }
+  const seen = new Uint8Array(mask.length);
+  let best = null;
+  for (let k = 0; k < mask.length; k += 1) {
+    if (!mask[k] || seen[k]) continue;
+    const stack = [k];
+    seen[k] = 1;
+    let n = 0;
+    let bx0 = 1e9; let by0 = 1e9; let bx1 = -1; let by1 = -1;
+    while (stack.length) {
+      const q = stack.pop();
+      n += 1;
+      const qx = q % w;
+      const qy = (q / w) | 0;
+      bx0 = Math.min(bx0, qx); by0 = Math.min(by0, qy); bx1 = Math.max(bx1, qx); by1 = Math.max(by1, qy);
+      for (const d of [-1, 1, -w, w]) {
+        const m = q + d;
+        if (m < 0 || m >= mask.length || seen[m] || !mask[m]) continue;
+        if (d === -1 && qx === 0) continue;
+        if (d === 1 && qx === w - 1) continue;
+        seen[m] = 1;
+        stack.push(m);
+      }
+    }
+    if (n >= (spec.minc ?? 3) * 8 && (!best || n > best.n)) {
+      best = { n, box: [x0 + bx0, y0 + by0, x0 + bx1 + 1, y0 + by1 + 1] };
+    }
+  }
+  return best ? best.box : null;
+}
+
+/** 在预期冰框四边附近扫冰沿 / 上沿积雪 / 下沿深蓝唇，取中位。 */
+function cardEdges(data, box) {
+  const x0 = Math.round(box.x);
+  const y0 = Math.round(box.y);
+  const x1 = Math.round(box.x + box.w);
+  const y1 = Math.round(box.y + box.h);
+  const at = (x, y) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return [0, 0, 0];
+    const i = (y * W + x) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const rim = (r, g, b) => b > 220 && g > 200 && b - r > 18 && r < 230;
+  const top = (r, g, b) => (r + g + b > 640 && b >= r - 8) || rim(r, g, b);
+  const lip = (r, g, b) => b > 110 && r < 100 && b - r > 50 && g < 170;
+  const scan = (from, to, fixed, horizontal, pred) => {
+    const step = from < to ? 1 : -1;
+    for (let v = from; v !== to; v += step) {
+      const [r, g, b] = horizontal ? at(v, fixed) : at(fixed, v);
+      if (pred(r, g, b)) return v;
+    }
+    return null;
+  };
+  const lefts = [];
+  const rights = [];
+  const tops = [];
+  const bots = [];
+  const yA = y0 + Math.round((y1 - y0) * 0.32);
+  const yB = y0 + Math.round((y1 - y0) * 0.68);
+  for (let y = yA; y < yB; y += 3) {
+    const l = scan(x0 - 16, x0 + 24, y, true, rim);
+    const r = scan(x1 + 16, x1 - 24, y, true, rim);
+    if (l != null) lefts.push(l);
+    if (r != null) rights.push(r + 1);
+  }
+  const xA = x0 + Math.round((x1 - x0) * 0.3);
+  const xB = x0 + Math.round((x1 - x0) * 0.7);
+  for (let x = xA; x < xB; x += 3) {
+    const t = scan(y0 - 14, y0 + 22, x, false, top);
+    const b = scan(y1 + 14, y1 - 22, x, false, lip);
+    if (t != null) tops.push(t);
+    if (b != null) bots.push(b + 1);
+  }
+  if (lefts.length < 4 || rights.length < 4 || tops.length < 3 || bots.length < 3) return null;
+  return [median(lefts), median(tops), median(rights), median(bots)];
+}
+
 function strokeBox(ctx, b, color, dx = 0) {
   if (!b) return;
   ctx.strokeStyle = color;
@@ -485,14 +576,73 @@ window.sheet = {
     });
     return { rows, sheet: sheet.toDataURL('image/png') };
   },
+  /**
+   * 每 0.1 秒一帧：参考帧和同一时刻的合成（含雪花）并排。
+   * 盒用最大连通域，躲开没挨着元素的雪花；冰框沿预期盒的四边去扫。
+   */
+  async motion({ t, ref, bg }) {
+    const [refImg, bgImg] = await Promise.all([image(ref), image(bg)]);
+    const plate = canvas(W, H);
+    const pctx = plate.getContext('2d');
+    pctx.filter = 'blur(14px)';
+    pctx.drawImage(bgImg, 0, 0);
+    pctx.filter = 'none';
+    const { canvas: comp, pose } = compose(t, plate, { snow: true });
+    const refC = canvas(W, H);
+    refC.getContext('2d').drawImage(refImg, 0, 0);
+    const refData = pixels(refC);
+    const compData = pixels(comp);
+    const rows = [];
+    const push = (name, a, b) => {
+      const err = a && b ? Math.max(...a.map((v, i) => Math.abs(v - b[i]))) : null;
+      rows.push({ name, ref: a, wp07: b, err });
+    };
+    const focus = pose.cards.length ? pose.cards.reduce((m, c) => (Math.abs(c.offset) < Math.abs(m.offset) ? c : m)) : null;
+    if (focus && focus.alpha > 0.4 && focus.x > -20 && focus.x < W - 40) {
+      push('center card', cardEdges(refData, focus), cardEdges(compData, focus));
+    }
+    for (const spec of SPECS) {
+      if (spec.kind === 'frame' || spec.hand) continue;
+      const search = spec.box;
+      push(spec.name, largestPred(refData, spec, search), largestPred(compData, spec, search));
+    }
+    if (pose.hand) {
+      const s = pose.hand.squash ?? 1;
+      const top = pose.hand.y + 2.5 + 95 * (1 - s);
+      const search = [
+        Math.max(0, Math.round(pose.hand.x - 16)),
+        Math.max(0, Math.round(top - 16)),
+        Math.min(W, Math.round(pose.hand.x + pose.hand.w + 20)),
+        Math.min(H, Math.round(pose.hand.y + 110)),
+      ];
+      push('glove', outlineBox(refData, search), outlineBox(compData, search));
+    }
+    const sheet = canvas(W * 2, H);
+    const g = sheet.getContext('2d');
+    g.drawImage(refC, 0, 0);
+    g.drawImage(comp, W, 0);
+    rows.forEach((r) => {
+      strokeBox(g, r.ref, '#FF3355', 0);
+      strokeBox(g, r.wp07, '#22EE66', W);
+    });
+    g.font = 'bold 22px Montserrat, sans-serif';
+    g.fillStyle = '#fff';
+    g.strokeStyle = '#000';
+    g.lineWidth = 4;
+    [['reference', 0], ['WP07', W]].forEach(([txt, x]) => {
+      g.strokeText(`${txt}  t=${t.toFixed(2)}`, x + 12, 30);
+      g.fillText(`${txt}  t=${t.toFixed(2)}`, x + 12, 30);
+    });
+    return { rows, sheet: sheet.toDataURL('image/png') };
+  },
   /** 一张卡面或单个元素的放大图，给细节对照用。 */
   element(name, opts = {}) {
     const scale = opts.scale ?? 2;
     let src;
     if (name.startsWith('card')) src = cardFace(Number(name.slice(4)), opts.t ?? 73.5);
     else if (name === 'logo') src = layer(LOGO_CANVAS.w, LOGO_CANVAS.h, (c) => paintLogo(c, { t: opts.t ?? 1 }));
-    else if (name === 'button') src = layer(BUTTON_CANVAS.w, BUTTON_CANVAS.h, (c) => paintButton(c, { sweep: opts.sweep ?? 0 }));
-    else if (name === 'glove') src = layer(248, 200, (c) => paintGlove(c, { pressed: Boolean(opts.pressed) }));
+    else if (name === 'button') src = layer(BUTTON_CANVAS.w, BUTTON_CANVAS.h, (c) => paintButton(c));
+    else if (name === 'glove') src = layer(248, 200, (c) => paintGlove(c, { squash: opts.squash ?? (opts.pressed ? 0.905 : 1) }));
     else if (name === 'flakes') src = layer(192, 64, (c) => [0, 1, 2].forEach((v) => c.drawImage(layer(64, 64, (f) => paintSnowflake(f, v)), v * 64, 0)));
     else if (name.startsWith('badge')) src = layer(BADGE_CANVAS[name.slice(5)].w, BADGE_CANVAS[name.slice(5)].h, (c) => paintBadge(c, { kind: name.slice(5) }));
     else src = layer(DISCLAIMER_CANVAS.w * 2, DISCLAIMER_CANVAS.h * 2, (c) => paintDisclaimer(c));

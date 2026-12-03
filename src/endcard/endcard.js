@@ -102,7 +102,6 @@ export function createEndcard(overlay) {
   const buttonTex = createDynamicTexture('endcard-button', BUTTON_CANVAS.w, BUTTON_CANVAS.h);
   const button = makeQuad(BUTTON_CANVAS.x, BUTTON_CANVAS.y, BUTTON_CANVAS.w, BUTTON_CANVAS.h, basic(buttonTex.texture));
   root.add(button);
-  let sweepStamp = -1;
 
   const noteTex = createDynamicTexture('endcard-note', DISCLAIMER_CANVAS.w * 2, DISCLAIMER_CANVAS.h * 2);
   const note = makeQuad(DISCLAIMER_CANVAS.x, DISCLAIMER_CANVAS.y, DISCLAIMER_CANVAS.w, DISCLAIMER_CANVAS.h, basic(noteTex.texture));
@@ -112,7 +111,7 @@ export function createEndcard(overlay) {
   const glove = makeQuad(0, 0, GLOVE.w, GLOVE.h, basic(gloveTex.texture));
   glove.visible = false;
   root.add(glove);
-  let glovePressed = null;
+  let gloveSquash = null;
 
   const flakes64 = [0, 1, 2].map((variant) => createDynamicTexture(`endcard-flake-${variant}`, 64, 64));
   const flakeTex = flakes64.map((tex) => tex.texture);
@@ -123,6 +122,7 @@ export function createEndcard(overlay) {
     staticPainted = true;
     badgeTex[0].redraw((ctx) => paintBadge(ctx, { kind: 'no1' }), null);
     badgeTex[1].redraw((ctx) => paintBadge(ctx, { kind: '300m' }), null);
+    buttonTex.redraw((ctx) => paintButton(ctx), null);
     noteTex.redraw((ctx) => paintDisclaimer(ctx, DISCLAIMER), null);
     flakes64.forEach((tex, variant) => tex.redraw((ctx) => paintSnowflake(ctx, variant), null));
   }
@@ -154,15 +154,14 @@ export function createEndcard(overlay) {
         logoTex.redraw((ctx) => paintLogo(ctx, { t: pose.logo.progress }), null);
       }
 
-      const badgeAlpha = [pose.badges.left.alpha, pose.badges.right.alpha];
+      const badgePose = [pose.badges.left, pose.badges.right];
       badgeQuads.forEach((quad, index) => {
-        const alpha = badgeAlpha[index];
+        const badge = badgePose[index];
         const area = index === 0 ? BADGE_CANVAS.no1 : BADGE_CANVAS['300m'];
-        quad.visible = alpha > 0.02;
-        quad.material.opacity = alpha;
-        const s = 0.82 + 0.18 * alpha;
+        quad.visible = badge.alpha > 0.02;
+        quad.material.opacity = badge.alpha;
         placeQuad(quad, area.x, area.y, area.w, area.h);
-        quad.scale.set(s, s, 1);
+        quad.scale.set(badge.scale, badge.scale, 1);
       });
 
       button.visible = pose.cta.alpha > 0.02;
@@ -170,11 +169,6 @@ export function createEndcard(overlay) {
       const buttonBox = centeredOn(pose.cta, BUTTON_CANVAS);
       placeQuad(button, buttonBox.x, buttonBox.y, buttonBox.w, buttonBox.h);
       button.scale.set(pose.cta.scale, pose.cta.scale, 1);
-      const sweepKey = Math.round(pose.cta.sweep * 30);
-      if (sweepKey !== sweepStamp) {
-        sweepStamp = sweepKey;
-        buttonTex.redraw((ctx) => paintButton(ctx, { sweep: pose.cta.sweep }), null);
-      }
 
       note.visible = pose.disclaimer.alpha > 0.02;
       note.material.opacity = pose.disclaimer.alpha;
@@ -197,9 +191,10 @@ export function createEndcard(overlay) {
       const hand = pose.hand;
       glove.visible = Boolean(hand);
       if (hand) {
-        if (glovePressed !== hand.pressed) {
-          glovePressed = hand.pressed;
-          gloveTex.redraw((ctx) => paintGlove(ctx, { pressed: hand.pressed }), null);
+        const squashKey = Math.round((hand.squash ?? 1) * 40);
+        if (squashKey !== gloveSquash) {
+          gloveSquash = squashKey;
+          gloveTex.redraw((ctx) => paintGlove(ctx, { squash: hand.squash ?? 1 }), null);
         }
         placeQuad(glove, hand.x, hand.y, hand.w, hand.h);
         glove.position.z = 2;
@@ -209,6 +204,11 @@ export function createEndcard(overlay) {
         const quad = flakes[index];
         if (!quad) return;
         quad.visible = flake.y > -20 && flake.y < VIEW.height;
+        const map = flakeTex[(flake.variant ?? index) % flakeTex.length];
+        if (quad.material.map !== map) {
+          quad.material.map = map;
+          quad.material.needsUpdate = true;
+        }
         quad.material.opacity = flake.alpha;
         placeQuad(quad, flake.x, flake.y, flake.size, flake.size);
         quad.scale.set(flake.size / 40, flake.size / 40, 1);

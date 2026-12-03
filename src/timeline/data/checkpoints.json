@@ -1077,12 +1077,13 @@
     },
     {
       "id": "EC-03",
-      "t": 74.0,
-      "frame": 2220,
+      "t": 74.1,
+      "frame": 2223,
       "kind": "event",
       "target": "endcard:swipe1Tap",
       "expect": "card0->card1",
-      "tol": 0.067
+      "tol": 0.067,
+      "note": "cards and glove first move at f2223; the 74.0 peak is the press, two frames earlier"
     },
     {
       "id": "S8-35",
@@ -1099,12 +1100,13 @@
     },
     {
       "id": "EC-04",
-      "t": 76.0,
-      "frame": 2280,
+      "t": 75.933,
+      "frame": 2278,
       "kind": "event",
       "target": "endcard:swipe2",
       "expect": "card1->card2",
-      "tol": 0.067
+      "tol": 0.067,
+      "note": "cards and glove first move at f2278; 76.0 is two frames into the swipe, where the whoosh peaks"
     },
     {
       "id": "S8-36",
@@ -1118,6 +1120,16 @@
       },
       "tol": 0.1,
       "specRef": "S8-36"
+    },
+    {
+      "id": "EC-05",
+      "t": 77.3,
+      "frame": 2319,
+      "kind": "event",
+      "target": "endcard:swipe3",
+      "expect": "card2->card3",
+      "tol": 0.067,
+      "note": "glove and cards first move at f2319; film transient onset 77.30, peak 77.36. The 22e1f04 review read 77.50 as the start; the frames are already mid-swipe there."
     },
     {
       "id": "EC-END",

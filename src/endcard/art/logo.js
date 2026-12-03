@@ -1,7 +1,8 @@
 /**
  * OWNER: WP07 — paintLogo(ctx, { t })。
  * WHITEOUT 白色冰雪字，蓝色挤出；第二个 O 是冰块雪花。SURVIVAL 金色描蓝，I 是温度计。
- * 每个字母的墨迹盒按 t73.50 量（屏幕坐标）。t 0..1 是逐字弹入的进度，按原片 72.67–73.10 的先后。
+ * 每个字母的墨迹盒按 t73.50 量（屏幕坐标）。t 0..1 覆盖 72.70–73.10：
+ * 进度 0 是第 2181 帧，每个字母的 start 是它开始放大的帧偏移（30 fps），弹出用 5 帧。
  * 画布覆盖 LOGO_CANVAS，比字大一圈，弹入放大时不被裁。
  */
 import { HEX } from '../../config/palette.js';
@@ -15,31 +16,31 @@ const GOLD_OUTLINE = '#1D77B2';
 const GOLD_EXTRUDE = '#1A74B2';
 
 const WHITE_LETTERS = [
-  { ch: 'W', box: [149, 123, 244, 199], start: 5 },
+  { ch: 'W', box: [149, 123, 244, 199], start: 3 },
   { ch: 'H', box: [248, 122, 292, 172], start: 2 },
-  { ch: 'I', box: [298, 121, 315, 171], start: 3 },
-  { ch: 'T', box: [304, 121, 365, 171], start: 1 },
+  { ch: 'I', box: [298, 121, 315, 171], start: 1 },
+  { ch: 'T', box: [304, 121, 365, 171], start: 0 },
   { ch: 'E', box: [366, 122, 404, 172], start: 0 },
-  { ch: 'O', box: [407, 121, 458, 172], start: 3.5, block: true },
-  { ch: 'U', box: [462, 122, 507, 171], start: 6 },
+  { ch: 'O', box: [407, 121, 458, 172], start: 0, block: true },
+  { ch: 'U', box: [462, 122, 507, 171], start: 3 },
   { ch: 'T', box: [511, 122, 575, 196], start: 3 },
 ];
 
 const GOLD_LETTERS = [
-  { ch: 'S', box: [246, 182, 280, 227], start: 8 },
-  { ch: 'U', box: [283, 184, 320, 226], start: 7 },
-  { ch: 'R', box: [324, 184, 360, 226], start: 6 },
-  { ch: 'V', box: [364, 184, 399, 226], start: 4 },
-  { ch: 'I', box: [400, 180, 421, 225], start: 8, thermometer: true },
-  { ch: 'V', box: [422, 184, 457, 226], start: 7.5 },
+  { ch: 'S', box: [246, 182, 280, 227], start: 5 },
+  { ch: 'U', box: [283, 184, 320, 226], start: 3 },
+  { ch: 'R', box: [324, 184, 360, 226], start: 3 },
+  { ch: 'V', box: [364, 184, 399, 226], start: 3 },
+  { ch: 'I', box: [400, 180, 421, 225], start: 4, thermometer: true },
+  { ch: 'V', box: [422, 184, 457, 226], start: 7 },
   { ch: 'A', box: [460, 184, 500, 226], start: 7 },
-  { ch: 'L', box: [504, 184, 533, 226], start: 8.5 },
+  { ch: 'L', box: [504, 184, 533, 226], start: 6 },
 ];
 
 export const LOGO_TEXT = `${WHITE_LETTERS.map((l) => l.ch).join('')} ${GOLD_LETTERS.map((l) => l.ch).join('')}`;
 
-const FRAMES = 13;
-const POP = 0.2;
+const FRAMES = 12;
+const POP = 5 / 12;
 
 function asBox([x0, y0, x1, y1]) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };

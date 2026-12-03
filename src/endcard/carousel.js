@@ -34,15 +34,27 @@ export function slot(offset) {
   };
 }
 
-/** 中心卡序号。74.00–74.40、76.00–76.50 两次左滑，77.10–77.50 收到第 4 张。 */
+/**
+ * 中心卡序号。三次左滑的起止帧跟手套开始移动和卡片落定：
+ * 2222→2233（74.07–74.43）、2277→2289（75.90–76.30）、2318→2329（77.27–77.63）。
+ * 离开第 2 张时 CENTER2_REST 的外扩跟着收回，77.63 两侧间距回到普通槽位。
+ */
+const SWIPES = [
+  { t0: 2222 / 30, t1: 2233 / 30, from: 0, to: 1 },
+  { t0: 2277 / 30, t1: 2289 / 30, from: 1, to: 2 },
+  { t0: 2318 / 30, t1: 2329 / 30, from: 2, to: 3 },
+];
+
 export function centerOffset(t) {
-  if (t < 74) return 0;
-  if (t < 74.4) return ease((t - 74) / 0.4);
-  if (t < 76) return 1;
-  if (t < 76.5) return 1 + ease((t - 76) / 0.5);
-  if (t < 77.1) return 2;
-  if (t < 77.5) return 2 + ease((t - 77.1) / 0.4);
-  return 3;
+  let center = 0;
+  for (const swipe of SWIPES) {
+    if (t < swipe.t0) return center;
+    if (t < swipe.t1) {
+      return swipe.from + (swipe.to - swipe.from) * ease((t - swipe.t0) / (swipe.t1 - swipe.t0));
+    }
+    center = swipe.to;
+  }
+  return center;
 }
 
 function wrapDelta(index, center) {

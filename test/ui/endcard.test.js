@@ -86,7 +86,7 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   near(full.cta.x, CTA_BOX.x, 0.1, 'cta x');
   near(full.cta.y, 984, 0.1, 'cta y');
   near(full.cta.x + full.cta.w, 547, 0.1, 'cta right');
-  assert.ok(full.cta.sweep > 0.45 && full.cta.sweep < 0.55, `sweep ${full.cta.sweep}`);
+  assert.equal(full.cta.sweep, undefined);
   assert.equal(full.hand, null);
   assert.equal(DISCLAIMER, 'Not actual gameplay. Images for promotion purposes only.');
 
@@ -98,8 +98,11 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   near(swipe1.y + 2.5, 676, 0.1, 'glove outline y');
   assert.equal(swipe1.pressed, false);
   assert.equal(handPosition(74.2).pressed, true);
-  assert.equal(handPosition(76.3).pressed, true);
-  assert.ok(centerOffset(74.2) > 0.2 && centerOffset(74.2) < 0.8);
+  assert.equal(handPosition(76.1).pressed, true);
+  assert.equal(handPosition(76.3).pressed, false);
+  assert.ok(centerOffset(74.067) < 0.001, 'cards still on card 0 at f2222');
+  assert.ok(centerOffset(74.2) > 0.15 && centerOffset(74.2) < 0.7);
+  assert.ok(Math.abs(centerOffset(75.933) - 1) < 0.05, 'swipe 2 starts at f2278');
   assert.equal(cardBoxes(73.5).length, 5);
 });
 

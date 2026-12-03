@@ -6,7 +6,7 @@
  */
 
 import * as THREE from 'three';
-import { CALIBRATION } from '../../config/calibration.js';
+import { backgroundState } from '../../endcard/background.js';
 import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
@@ -460,13 +460,13 @@ export function createStage(scene, layout) {
       return;
     }
     const t0 = eventTime(world, Events.ENDCARD_START) ?? world.t;
-    const u = clamp((world.t - t0) / 0.4, 0, 1);
+    const bg = backgroundState(world.t);
     scene.userData.fx = {
       freeze: true,
       t0,
       now: world.t,
-      blurPx: (CALIBRATION.endcardBlurPx ?? 20) * u,
-      zoom: 1 + ((CALIBRATION.endcardZoom ?? 1.25) - 1) * u,
+      blurPx: bg.blurPx,
+      zoom: bg.zoom,
     };
   }
 

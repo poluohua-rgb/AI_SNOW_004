@@ -1,7 +1,7 @@
 /**
- * OWNER: WP07 — paintButton(ctx, { sweep })。
+ * OWNER: WP07 — paintButton(ctx)。
  * 冰面按钮：上沿积雪挂冰凌，冰面斜向渐变 + 冰裂 + 雪花刻纹，下沿和右沿是深一档的冰厚。
- * sweep 0..1 是一道斜向扫光从左走到右。坐标按 t73.50 的屏幕像素。
+ * 坐标按 t73.50 的屏幕像素。按钮上的亮带是飘过的雪花，不画在按钮贴图里。
  */
 import { HEX } from '../../config/palette.js';
 import { UI_FONT, crack, designSpace, fitText, roundRect, seeded, snowCap, snowflakeStroke, speckles } from './kit.js';
@@ -82,29 +82,6 @@ function paintFace(ctx, rnd) {
   ctx.fillRect(FACE.x + 10, FACE.y + FACE.h - 4.5, FACE.w - 20, 2);
 }
 
-function paintSweep(ctx, sweep) {
-  if (!(sweep > 0 && sweep < 1)) return;
-  const x = FACE.x - 90 + sweep * (FACE.w + 180);
-  ctx.save();
-  facePath(ctx);
-  ctx.clip();
-  const g = ctx.createLinearGradient(x - 34, 0, x + 34, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.55)');
-  g.addColorStop(0.5, 'rgba(255,255,255,0.8)');
-  g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x - 10, FACE.y - 4);
-  ctx.lineTo(x + 40, FACE.y - 4);
-  ctx.lineTo(x + 10, FACE.y + FACE.h + 4);
-  ctx.lineTo(x - 40, FACE.y + FACE.h + 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 function paintLabel(ctx) {
   const fit = fitText(ctx, BUTTON_TEXT, TEXT_BOX, UI_FONT, '900');
   const k = 1 / Math.min(fit.sx, fit.sy);
@@ -132,9 +109,8 @@ function paintLabel(ctx) {
 
 /**
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ sweep?: number }} [opts]
  */
-export function paintButton(ctx, { sweep = 0 } = {}) {
+export function paintButton(ctx) {
   const { width, height } = ctx.canvas;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -143,7 +119,6 @@ export function paintButton(ctx, { sweep = 0 } = {}) {
   const rnd = seeded(0xc7a);
   paintFace(ctx, rnd);
   paintLabel(ctx);
-  paintSweep(ctx, sweep);
   snowCap(ctx, seeded(0x5a0), FACE.x + 2, FACE.x + FACE.w - 3, FACE.y + 3, {
     depth: 7,
     icicles: 9,

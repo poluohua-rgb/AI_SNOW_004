@@ -75,6 +75,35 @@ async function main() {
     ['disclaimer', texts.disclaimer, EXPECT_TEXT.disclaimer],
   ].map(([name, got, want]) => ({ name, got, want, ok: got === want }));
 
+  if (process.argv.includes('--motion-only')) {
+    const motionDir = path.resolve(arg('motion-dir', path.join(out, 'motion')));
+    fs.mkdirSync(motionDir, { recursive: true });
+    const bg = frameUrl(video, PLATE_BG, tmp);
+    const motion = [];
+    let worst = 0;
+    const only = arg('times', '');
+    const wanted = only ? only.split(',').map((s) => Number(s)) : null;
+    for (let i = 0; ; i += 1) {
+      const t = Math.round((72.2 + i * 0.1) * 10) / 10;
+      if (t > 77.63) break;
+      if (wanted && !wanted.some((w) => Math.abs(w - t) < 0.001)) continue;
+      const frame = Math.round(t * 30);
+      const ref = frameUrl(video, frame, tmp);
+      const res = await page.evaluate((args) => window.sheet.motion(args), { t, ref, bg });
+      const label = t.toFixed(2);
+      savePng(res.sheet, path.join(motionDir, `sidebyside-t${label}.png`));
+      motion.push({ t, frame, rows: res.rows });
+      const bad = res.rows.filter((r) => r.err == null || r.err > 3);
+      worst = Math.max(worst, ...res.rows.map((r) => r.err ?? 0));
+      if (bad.length) console.log(`t${label} f${frame}`, bad.map((r) => `${r.name} err ${r.err} ref ${JSON.stringify(r.ref)} wp07 ${JSON.stringify(r.wp07)}`).join(' | '));
+    }
+    fs.writeFileSync(path.join(motionDir, 'boxes.json'), `${JSON.stringify({ motion, worst }, null, 2)}\n`);
+    console.log(`motion frames ${motion.length}, worst ${worst} px`);
+    await browser.close();
+    server.close();
+    process.exit(only || worst <= 3 ? 0 : 1);
+  }
+
   const plateRef = frameUrl(video, PLATE_REF, tmp);
   const bg = frameUrl(video, PLATE_BG, tmp);
   const statics = STATIC_FRAMES.map((n) => frameUrl(video, n, tmp));

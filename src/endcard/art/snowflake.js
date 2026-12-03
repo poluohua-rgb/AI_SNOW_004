@@ -45,7 +45,9 @@ function dendrite(ctx, c, r) {
 
 function star(ctx, c, r) {
   const glow = ctx.createRadialGradient(c, c, 0, c, c, r);
-  glow.addColorStop(0, 'rgba(255,255,255,0.9)');
+  glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+  glow.addColorStop(0.28, 'rgba(255,255,255,0.78)');
+  glow.addColorStop(0.55, 'rgba(236,248,255,0.42)');
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glow;
   ellipse(ctx, c, c, r, r);
@@ -53,7 +55,7 @@ function star(ctx, c, r) {
   ctx.beginPath();
   for (let k = 0; k < 12; k += 1) {
     const a = -Math.PI / 2 + (k * Math.PI) / 6;
-    const rr = k % 2 ? r * 0.28 : r * 0.82;
+    const rr = k % 2 ? r * 0.16 : r * 0.46;
     const x = c + Math.cos(a) * rr;
     const y = c + Math.sin(a) * rr;
     if (k) ctx.lineTo(x, y);

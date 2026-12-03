@@ -20,8 +20,11 @@ export const CALIBRATION = Object.freeze({
   pushInStart: 70.3,
   pushInEnd: 72.1,
   cashArcHeight: 0.6,
-  /** 结算页冻结帧：模糊半径（px）和背景放大。 */
-  endcardBlurPx: 20,
-  endcardZoom: 1.25,
+  /**
+   * 结算页冻结帧。半径 14 经 blur.js（sigma = 半径×0.42）约等于高斯 σ 6，
+   * 对齐 72.267 的清晰帧模糊到 t73.50 背景的梯度；放大 1（实测 1.25 对不上）。
+   */
+  endcardBlurPx: 14,
+  endcardZoom: 1,
   shadowNormalBias: 0.02,
 });

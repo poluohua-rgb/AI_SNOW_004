@@ -125,17 +125,19 @@ function hand(ctx) {
 
 /**
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ pressed?: boolean }} [opts]
+ * @param {{ pressed?: boolean, squash?: number }} [opts]
+ * squash 是竖直缩放，1 为松开，PRESSED_SQUASH 为按到底。pressed 等价于按到底。
  */
-export function paintGlove(ctx, { pressed = false } = {}) {
+export function paintGlove(ctx, { pressed = false, squash = 1 } = {}) {
   const { width, height } = ctx.canvas;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   designSpace(ctx, GLOVE_CANVAS.x, GLOVE_CANVAS.y, GLOVE_CANVAS.w, GLOVE_CANVAS.h);
-  if (pressed) {
+  const scaleY = Math.max(PRESSED_SQUASH, Math.min(1, pressed ? PRESSED_SQUASH : squash));
+  if (scaleY < 0.999) {
     ctx.translate(0, 95);
-    ctx.scale(1, PRESSED_SQUASH);
+    ctx.scale(1, scaleY);
     ctx.translate(0, -95);
   }
   hand(ctx);
