@@ -5,6 +5,7 @@
  *   浅棕圆角池沿：宽 0.13、高 0.11、倒角 0.022，外角圆角 0.18。冰面低于池沿顶 0.08。
  *   池沿按原片 t30 / t61 的横截面上色（顶点色）：顶面中间色，内缘倒角一道亮边，内壁一圈暗带，
  *   外壁深棕。冰面贴池沿只有很窄的一圈冷蓝内阴影。
+ *   描边：外沿一圈、池沿顶内缘一圈暗线 (93,79,74)、冰面边一圈。
  *   没有多边形时用一块 1.56 × 2.07 的默认池（中心在原点）。
  *   userData.surfaceY 是冰面高度，userData.inner 是冰面多边形（池沿内边界），给 WP09 摆放奶瓶等用。
  */
@@ -89,6 +90,7 @@ export function createPool(polygon = []) {
   // 挤出体的分段法线会让外壳描边在内沿裂成几道线，这里改用贴地的细线圈：外沿一圈、内沿（冰面边）一圈。
   root.add(lineRing(outer, 0.006, -0.006, 0.002, 'pool-line-outer'));
   root.add(lineRing(outer, -rim + 0.006, -rim - 0.008, ICE_Y + 0.001, 'pool-line-inner'));
+  root.add(rimInnerLine(outer, rim, rimHeight));
 
   const iceGeo = new THREE.ShapeGeometry(shapeFromXZ(roundPolygon(offsetPolygon(outer, -rim + 0.02), corner - rim * 0.6, 6)));
   iceGeo.rotateX(-Math.PI / 2);
@@ -198,6 +200,32 @@ function lineRing(outer, from, to, y, name) {
   mesh.position.y = y;
   mesh.renderOrder = 3;
   mesh.name = name;
+  return mesh;
+}
+
+/**
+ * 池沿顶内缘的细暗线（顶面和内壁的交线）。线宽 0.014，斜着看约 1.5 px。
+ */
+function rimInnerLine(outer, rim, rimHeight) {
+  const { corner } = DIMS.pool;
+  const ring = (o) => roundPolygon(offsetPolygon(outer, o), corner - rim * 0.6 + (o + rim), 6);
+  const a = ring(-rim + 0.015);
+  const b = ring(-rim + 0.001);
+  const pos = [];
+  const y = rimHeight + 0.0015;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    pos.push(a[i][0], y, a[i][1], b[i][0], y, b[i][1], b[j][0], y, b[j][1]);
+    pos.push(a[i][0], y, a[i][1], b[j][0], y, b[j][1], a[j][0], y, a[j][1]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // 原片池沿内缘描边的取色 (93,79,74)
+  const mat = new THREE.MeshBasicMaterial({ color: '#5D4F4A', side: THREE.DoubleSide, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 3;
+  mesh.name = 'pool-line-rim-inner';
   return mesh;
 }
 
