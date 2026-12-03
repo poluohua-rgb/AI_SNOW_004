@@ -3,7 +3,7 @@
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
  *   一丛 16 片扁平带状叶，扇形直立，外圈向外斜，最高的几片在中线（原片的奶白尖成一簇）。
  *   叶宽约 0.08–0.09，到六成高才收尖；整丛顶宽约 0.6、高约 0.86，丛根横向铺开约 0.32。
- *   颜色是原片麦田区 k-means 的五档加一个过渡档（WHEAT_TIERS），按高度分段平涂、
+ *   颜色是原片麦田区 k-means 的五档加一个过渡档（WHEAT_TIERS），按叶长和离地高度各半分段平涂、
  *   段间只留很窄的过渡：根影 → 橙金 → 柠檬 → 淡黄 → 奶白尖。前排叶左半亮、右半暗一档，
  *   后排叶整片走暗的一档（橙金更长，中间夹一段过渡色）。
  *   模型在“屏幕坐标”里搭：+X 屏幕向右，+Z 朝镜头；实例统一转 TUFT_YAW，原片每丛同一朝向。
@@ -47,7 +47,7 @@ export const WHEAT_TIERS = Object.freeze({
  * 叶表：[根 x, 根 z, 长, 倾角（度，正为向左倒）, 最宽]，rng 'wheat.tuft' 一次生成。
  * 16 片叶的根沿屏幕横向铺开约 0.32，往上扇开到约 0.6（原片 t=25.7 孤立丛 4.17,0.61
  * 顶宽约 105 px）。前后两排交错：后排高、整片偏橙金（被前排挡光），前排矮、亮面柠檬黄；
- * 最高的几片在中线（奶白尖成一簇）。
+ * 最高的几片在中线（奶白尖成一簇）。色档一半按叶长、一半按离地高度，两侧短叶到不了奶白。
  */
 const BLADES = (() => {
   const random = rng('wheat.tuft');
@@ -67,6 +67,8 @@ const BLADES = (() => {
   return out;
 })();
 
+/** 整丛往画面右挪：原片丛尖比丛根的检测位置偏右约 6 px（三个景深段一致）。 */
+const SHIFT_X = 0.034;
 const RINGS = [0, 0.18, 0.22, 0.24, 0.28, 0.36, 0.4, 0.5, 0.54, 0.62, 0.66, 0.7, 0.74, 0.76, 0.79, 0.8, 0.84, 0.86, 0.9, 0.95, 1];
 
 function srgb(hex) {
@@ -111,7 +113,7 @@ function tuftGeometry() {
     // 叶面朝镜头，往后仰一点；z 稍错开，免得同一平面上打架
     const ring = RINGS.map((u) => {
       const bend = tilt * (0.8 + 0.3 * u);
-      const x = bx - Math.sin(bend) * len * u * 0.9;
+      const x = bx + SHIFT_X - Math.sin(bend) * len * u * 0.9;
       const y = Math.cos(tilt * 0.6) * len * u;
       const z = bz - 0.04 * u * u + b * 0.0005;
       const w = wide * (u < 0.62 ? 0.82 + 0.18 * (u / 0.62) : ((1 - u) / 0.38) ** 0.75) / 2;
