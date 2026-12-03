@@ -8,7 +8,7 @@
  * bladeTexture(kind)   拉丝金属 + 刃口高光 + 根部铆钉。
  * poleTexture(kind)    杆身：v 0..1 从握把尾端到杆头；尾段缠防滑带，杆头金属箍。
  * hubTexture(kind)     刀盘盖：径向拉丝、螺栓圈。
- * footRingTexture()    脚环：四段白芯青边圆弧，缺口在世界 ±X、±Z 轴上，带外发光。
+ * footRingTexture()    脚环：四段 72° 白芯亮青圆弧（18° 缺口在世界 ±X、±Z 轴上），深蓝描边，带外发光。
  */
 
 import * as THREE from 'three';
@@ -203,6 +203,9 @@ export function hubTexture(kind) {
 /** 平面宽 = 脚环外径 / FOOT_RING_FILL。 */
 export const FOOT_RING_FILL = 0.8;
 
+const RING_CORE = '#66E8FF';
+const RING_OUTLINE = 'rgba(26,92,122,0.9)';
+
 function footRingPainter(ctx, w, h) {
   const cx = w / 2;
   const cy = h / 2;
@@ -210,7 +213,7 @@ function footRingPainter(ctx, w, h) {
   const band = outer * 0.2;
   const mid = outer - band / 2;
   ctx.clearRect(0, 0, w, h);
-  const gapHalf = 0.2;
+  const gapHalf = Math.PI / 20;
   // 缺口中心在 0、π/2、π、3π/2（贴图 x、y 轴 = 世界 X、Z 轴）。
   for (let i = 0; i < 4; i += 1) {
     const a0 = i * (Math.PI / 2) + gapHalf;
@@ -222,7 +225,12 @@ function footRingPainter(ctx, w, h) {
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);
     ctx.stroke();
-    ctx.strokeStyle = HEX.footRing;
+    ctx.strokeStyle = RING_OUTLINE;
+    ctx.lineWidth = band + 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, mid, a0, a1);
+    ctx.stroke();
+    ctx.strokeStyle = RING_CORE;
     ctx.lineWidth = band;
     ctx.beginPath();
     ctx.arc(cx, cy, mid, a0, a1);

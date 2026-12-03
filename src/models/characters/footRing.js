@@ -1,6 +1,6 @@
 /**
  * OWNER: WP03
- * createFootRing() -> Object3D。外径 PROP.footRing.diameter（0.42），四段白芯青边圆弧，
+ * createFootRing() -> Object3D。外径 PROP.footRing.diameter（0.42），四段 72° 白芯亮青圆弧、深蓝描边，
  * 缺口在世界 ±X、±Z 轴上（屏幕对角方向），外圈淡青辉光。
  * 一张贴图的平面贴地，不投影、不写深度，不加描边。由视图决定谁拥有它（主角有，帮手没有）。
  */
