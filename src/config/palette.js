@@ -97,6 +97,9 @@ export const HEX = Object.freeze({
   pillarGold: '#FFF078',
   wheatFrost: '#FFF4D0',
   white: '#FFFFFF',
+  // spec 原值：wheatRoot、cowNose 已按回放帧实测改深（t20.30 麦缝、t56.00 牛鼻），原值留在这里备查。
+  specWheatRoot: '#C98612',
+  specCowNose: '#DDB7C6',
 
   // —— 架构补充，spec 正文表格里没有独立写出 ——
   coatShade: '#0B6EAA',

@@ -1,83 +1,153 @@
 /**
  * OWNER: WP05
  * createCoop() -> Object3D
- *   与牛舍同构的木架台，占地 2.30（局部 x ∈ [-1.325, 0.975]）× 1.42（局部 z ∈ [-0.52, 0.90]），护栏高 0.62，原点在地面。
- *   t72.00 原片按鸡身高量：台长约 3.6 只鸡高、台深约 2.7、槽长约 2.7；两道槽占满台长的近七成，靠镜头一侧只留窄台沿。
- *   台面下有一层隔板，局部 -Z 面（rotY = π 时朝世界 +Z，正对镜头）敞开能看到隔板；
- *   局部 +X 端（世界 -X，靠栅栏）是 0.62 高的厚侧板；另一端（t72.00 画面右上）不立板，只有角柱和横栏，
- *   从这头也能看穿台面下的隔板。
- *   两条淡蓝槽（1.55 × 0.20 × 0.42）偏向局部 +X；layout 里 coop1 的 rotY = π，局部 +X/+Z 落在世界 -X/-Z，
- *   即槽靠近 pool2 的颈口。鸡面朝局部 +Z。
+ *   木鸡舍，占地 2.30（局部 x ∈ [-1.325, 0.975]）× 1.42（局部 z ∈ [-0.52, 0.90]），原点在地面。
+ *   layout 里 coop1 的 rotY = π：局部 +X 落在世界 -X（靠栅栏，画面左下），局部 -Z 朝镜头。
+ *   按 t72.00 / f2154 / f2160 原片分成两段：
+ *   - 槽段（局部 x 0.975 → -0.15）：两条淡蓝浅槽（1.0 × 0.2 × 0.5）并排，槽沿和木台齐平；
+ *     靠栅栏一端是 0.62 高的厚端板，靠镜头一侧是 0.45 高的前挡板，挡住近槽下半截。
+ *   - 木台段（局部 x -0.15 → -1.325）：0.34 高的木台面，下面一层 0.12 高的隔板，
+ *     朝镜头的一面和开口端只有角柱和两道横栏，能看穿两层；前排鸡站在台面上，比槽里的鸡高一截。
+ *   两段交界的后半边立一块 0.62 高的木挡板（沿 Z），挡板顶上站 1 只鸡。
  *   userData.troughs 同 createCowshed；userData.animals 是 8 个摆位（见 coopSpots）。
  */
 
 import * as THREE from 'three';
 import { HEX } from '../../config/palette.js';
+import { plankTexture } from '../../textures/env/wood.js';
 import { DIMS } from './dims.js';
-import { tieredStall } from './cowshed.js';
+import { addMesh, envMat, roundedBox, tintFromPair, WOOD_TINT } from './_geo.js';
 
-/** 厚侧板（局部 +X 端）的外沿到原点的距离，layout 的 coop1 摆位按它对着栅栏。 */
+/** 厚端板（局部 +X 端）的外沿到原点的距离，layout 的 coop1 摆位按它对着栅栏。 */
 const BOARD_END_X = 0.975;
-const BACK_OFFSET = 0.42;
+const X_MIN = BOARD_END_X - DIMS.coop.width;
+const Z_NEAR = -0.52;
+const Z_FAR = Z_NEAR + DIMS.coop.depth;
+/** 槽段和木台段的分界。 */
+const SPLIT_X = -0.15;
+const DECK_Y = 0.34;
+const SHELF_Y = 0.12;
+const FASCIA = 0.45;
+const BOARD_H = 0.62;
+const T = 0.1;
+const R = 0.03;
+/** 两条槽的中心 z：近槽（朝镜头）、远槽。 */
+const TROUGH_Z = [-0.17, 0.37];
+
+let mats = null;
+
+function materials() {
+  if (!mats) {
+    const wood = envMat({ map: plankTexture('coop', HEX.coopWood, { contrast: 0.7 }), tint: WOOD_TINT });
+    wood.name = 'env.coopWood';
+    const tint = tintFromPair(HEX.coopTrough, HEX.troughShadow);
+    const shell = envMat({ color: HEX.coopTrough, tint });
+    shell.name = 'env.coopTrough';
+    const floor = envMat({ color: HEX.troughShadow, tint });
+    floor.name = 'env.coopTroughFloor';
+    mats = { wood, shell, floor };
+  }
+  return mats;
+}
+
+function tray(parent, { x, y, z, length, depth, height }, name) {
+  const { shell, floor } = materials();
+  const g = new THREE.Group();
+  g.name = name;
+  g.position.set(x, y, z);
+  const wall = 0.045;
+  addMesh(g, roundedBox(length, height * 0.45, depth, 0.018), shell, { y: height * 0.225 });
+  addMesh(g, new THREE.BoxGeometry(length - wall * 2, 0.01, depth - wall * 2), floor, { y: height * 0.45 + 0.005, outline: false });
+  for (const s of [-1, 1]) {
+    addMesh(g, roundedBox(length, height * 0.55, wall, 0.018), shell, { y: height * 0.725, z: s * (depth / 2 - wall / 2) });
+    addMesh(g, roundedBox(wall, height * 0.55, depth, 0.018), shell, { y: height * 0.725, x: s * (length / 2 - wall / 2) });
+  }
+  parent.add(g);
+  return g;
+}
 
 export function createCoop() {
-  const { width, depth, height } = DIMS.coop;
+  const { height } = DIMS.coop;
   const tr = DIMS.coopTrough;
-  const zFront = 0.9;
-  const zBack = zFront - depth;
-  const troughX = width / 2 - 0.1 - tr.length / 2 - 0.04;
-  const root = tieredStall({
-    name: 'coop',
-    width,
-    depth,
-    height,
-    zBack,
-    woodHex: HEX.coopWood,
-    troughHex: HEX.coopTrough,
-    trough: { length: tr.length, height: tr.height, depth: tr.depth },
-    troughX,
-    troughZ: [zBack + 0.4, zBack + 0.88],
-    split: zBack + 0.64,
-    deckY: [0.34, 0.34],
-    frontWall: 0.45,
-    fascia: 0.45,
-    shelfY: 0.12,
-    endWallLow: 0.45,
-    openLowEnd: true,
-    animalX: [-0.68, -0.23, 0.23, 0.68],
-    animalBack: 0.35,
-    capacity: 8,
+  const { wood } = materials();
+  const root = new THREE.Group();
+  root.name = 'coop';
+  const midX = (BOARD_END_X + X_MIN) / 2;
+  const fullW = BOARD_END_X - X_MIN;
+  const fullD = Z_FAR - Z_NEAR;
+  const midZ = (Z_NEAR + Z_FAR) / 2;
+
+  // 外框：靠栅栏的厚端板、后墙、槽段前挡板。
+  addMesh(root, roundedBox(T, height, fullD, R), wood, { x: BOARD_END_X - T / 2, y: height / 2, z: midZ, name: 'wall-end' });
+  addMesh(root, roundedBox(fullW, FASCIA, T, R), wood, { x: midX, y: FASCIA / 2, z: Z_FAR - T / 2, name: 'wall-back' });
+  const troughLen = BOARD_END_X - T - SPLIT_X;
+  addMesh(root, roundedBox(troughLen + T, FASCIA, T, R), wood, { x: SPLIT_X + troughLen / 2 + T / 2, y: FASCIA / 2, z: Z_NEAR + T / 2, name: 'fascia' });
+
+  // 槽段：实心木底座托着两条槽，槽沿和木台齐平。
+  const trayY = DECK_Y - tr.height;
+  const innerD = fullD - 2 * T;
+  addMesh(root, new THREE.BoxGeometry(troughLen, trayY, innerD), wood, { x: SPLIT_X + troughLen / 2, y: trayY / 2, z: midZ, outline: false, name: 'tray-base' });
+  addMesh(root, roundedBox(troughLen, 0.05, innerD, 0.01), wood, { x: SPLIT_X + troughLen / 2, y: trayY - 0.025, z: midZ, name: 'tray-floor' });
+  const trayX = SPLIT_X + troughLen / 2;
+  const troughs = TROUGH_Z.map((z, row) => {
+    tray(root, { x: trayX, y: trayY, z, length: tr.length, depth: tr.depth, height: tr.height }, `trough-${row}`);
+    return {
+      id: row === 0 ? 'upper' : 'lower',
+      center: new THREE.Vector3(trayX, trayY + tr.height * 0.45 + 0.01, z),
+      size: [tr.length, tr.height, tr.depth],
+      capacity: 8,
+      axis: 'x',
+    };
   });
-  // 比旧台长出的部分只往开口端（局部 -X）伸，厚侧板留在栅栏边原位。
-  const shiftX = -(width - BOARD_END_X * 2) / 2;
-  for (const child of root.children) child.position.x += shiftX;
-  for (const t of root.userData.troughs) t.center.x += shiftX;
-  // f2154 / f2160：后槽比前槽错向画面右上，后排 3 只鸡站得更靠开口端。
-  const back = root.getObjectByName('trough-1');
-  back.position.x -= BACK_OFFSET;
-  root.userData.troughs[1].center.x -= BACK_OFFSET;
-  root.userData.animals = coopSpots(root.userData.troughs, troughX + shiftX, zFront);
+  // 两槽之间、槽和墙之间的木沿。
+  const gap = (TROUGH_Z[1] - tr.depth / 2) - (TROUGH_Z[0] + tr.depth / 2);
+  addMesh(root, roundedBox(troughLen, 0.05, gap, 0.01), wood, { x: trayX, y: DECK_Y - 0.025, z: (TROUGH_Z[0] + TROUGH_Z[1]) / 2, name: 'tray-rail' });
+  const farGap = Z_FAR - T - (TROUGH_Z[1] + tr.depth / 2);
+  addMesh(root, roundedBox(troughLen, 0.05, farGap, 0.01), wood, { x: trayX, y: DECK_Y - 0.025, z: Z_FAR - T - farGap / 2, name: 'tray-back' });
+
+  // 木台段：台面 + 隔板，朝镜头面和开口端只有角柱、横栏。
+  const deckLen = SPLIT_X - X_MIN;
+  const deckX = X_MIN + deckLen / 2;
+  addMesh(root, roundedBox(deckLen, 0.06, fullD - T, 0.01), wood, { x: deckX, y: DECK_Y - 0.03, z: midZ - T / 2, name: 'deck' });
+  addMesh(root, roundedBox(deckLen, 0.05, fullD - T, 0.01), wood, { x: deckX, y: SHELF_Y, z: midZ - T / 2, name: 'shelf' });
+  const postH = DECK_Y + 0.03;
+  for (const [x, z] of [[X_MIN + T / 2, Z_NEAR + T / 2], [X_MIN + T / 2, Z_FAR - T / 2], [SPLIT_X - T / 2, Z_NEAR + T / 2]]) {
+    addMesh(root, roundedBox(T, postH, T, R), wood, { x, y: postH / 2, z, name: 'post' });
+  }
+  for (const y of [DECK_Y - 0.05, SHELF_Y]) {
+    addMesh(root, roundedBox(deckLen, 0.06, T * 0.8, R), wood, { x: deckX, y, z: Z_NEAR + T * 0.4, name: 'rail-near' });
+    addMesh(root, roundedBox(T * 0.8, 0.06, fullD, R), wood, { x: X_MIN + T * 0.4, y, z: midZ, name: 'rail-end' });
+  }
+
+  // 交界处后半边的高挡板。
+  const boardD = Z_FAR - T - (TROUGH_Z[1] - tr.depth / 2) + 0.04;
+  const boardZ = Z_FAR - T - boardD / 2;
+  addMesh(root, roundedBox(T * 0.9, BOARD_H, boardD, R), wood, { x: SPLIT_X, y: BOARD_H / 2, z: boardZ, name: 'board' });
+
+  root.userData.troughs = troughs;
+  root.userData.animals = coopSpots(troughs);
+  root.userData.size = new THREE.Vector3(fullW, height, fullD);
   return root;
 }
 
 /**
- * f2154 / f2160 的摆位（state-tracks 1.2）：前排 4 只沿前槽从画面左下到右上排一列；后排 3 只在后槽，
- * 1 只立在后挡板高位。全部朝画面左上（约 11 点）。顺序即入场顺序：先前槽，再后槽，最后挡板。
+ * f2154 / f2160 的摆位（state-tracks 1.2）：前排 4 只站在木台面上沿近槽那一行往开口端排开；
+ * 后排 3 只在远槽里，1 只站在交界高挡板顶上。全部朝画面左上（约 11 点）。顺序即入场顺序。
  */
-function coopSpots(troughs, troughX, zFront) {
-  // 鸡头朝画面左上（约 11 点），每只只错开一点角度。
+function coopSpots(troughs) {
   const FACE = Math.PI * 0.15;
   const tr = DIMS.coopTrough;
-  const seat = (trough, offsets, k) => {
-    const c = trough.center;
-    return offsets.map((dx, i) => ({
-      pos: new THREE.Vector3(c.x + dx, c.y - tr.height * 0.45 + 0.04, c.z),
-      rotY: FACE + (((i + k) % 3) - 1) * 0.12,
-    }));
-  };
-  return [
-    ...seat(troughs[0], [0.6, 0.2, -0.2, -0.6], 0),
-    ...seat(troughs[1], [0.42, 0, -0.42], 1),
-    { pos: new THREE.Vector3(troughX + 0.1, 0.45, zFront - 0.05), rotY: FACE },
-  ];
+  const jitter = (i) => FACE + ((i % 3) - 1) * 0.12;
+  const nearZ = TROUGH_Z[0];
+  const front = [-0.33, -0.6, -0.87, -1.14].map((x, i) => ({
+    pos: new THREE.Vector3(x, DECK_Y, nearZ + 0.06 - i * 0.04),
+    rotY: jitter(i),
+  }));
+  const far = troughs[1].center;
+  const back = [0.72, 0.4, 0.08].map((dx, i) => ({
+    pos: new THREE.Vector3(dx, far.y - tr.height * 0.45 + 0.01, far.z),
+    rotY: jitter(i + 1),
+  }));
+  const board = { pos: new THREE.Vector3(SPLIT_X, BOARD_H, TROUGH_Z[1] + 0.12), rotY: FACE };
+  return [...front, ...back, board];
 }

@@ -75,7 +75,7 @@ export const PROP = Object.freeze({
   pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
   counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
   cow: Object.freeze({ length: 0.84, height: 0.68 }),
-  chicken: Object.freeze({ height: 0.76 }),
+  chicken: Object.freeze({ height: 0.6 }),
   footRing: Object.freeze({ diameter: 0.42 }),
   arrow: Object.freeze({
     width: 0.27,

@@ -2,8 +2,8 @@
  * OWNER: WP04
  * createChicken(seedIndex) -> { root, update({ flap, phase, cycle, reveal, sit }, t), seed }
  *
- * 尺寸：高 0.76（爪到喙尖），宽 0.37 × 长 0.56（胸到尾羽）；按 t72.00 鸡和鸡舍、冰池的并排比例定。
- * 压扁的椭球胖身子，橙色葫芦颈一路长到小圆头；头仰着，喙朝前上、深色小眼珠长在头侧，
+ * 尺寸：高 0.60（爪到喙尖）；t72.00 原片鸡身高约 75 px，复刻机位下 0.76 量出 95 px，按像素收到 0.60。
+ * 竖着的蛋形胖身子，橙色葫芦颈一路长到圆头；头仰着，喙朝上、头前上侧一对黑瞳大白眼，
  * 冠和肉垂红，奶黄翅膀贴身往后，橙红方头尾羽成扇。
  * 原点在脚底中心，面向 +Z。
  *
@@ -41,15 +41,15 @@ const NECK_PROFILE = [
   [0.104, 0.51], [0.092, 0.58], [0.086, 0.65], [0.001, 0.69],
 ];
 const NECK_Z = 0.1;
-/** 身子：压扁拉长的椭球，尾端微翘。 */
-const BODY_C = [0, 0.235, -0.05];
-const BODY_R = [0.205, 0.2, 0.275];
+/** 身子：竖着的蛋形，胸口抬起、尾端压低（t72.00 原片鸡都直立着仰头）。 */
+const BODY_C = [0, 0.255, -0.03];
+const BODY_R = [0.2, 0.25, 0.21];
 const BODY_TOP = BODY_C[1] + BODY_R[1];
-const NECK = [0, 0.58, 0.15];
-const HEAD_R = 0.1;
+const NECK = [0, 0.62, 0.13];
+const HEAD_R = 0.105;
 /** 颈往前探：每升高 1 单位 z 前移 SHEAR。 */
 const SHEAR = 0.1;
-const SIT_DROP = 0.05;
+const SIT_DROP = 0.01;
 /** 头的几何本身就是仰着的（喙朝前上、眼睛在头顶），枢轴只再微仰一点。 */
 const LOOK_UP = -8 * DEG;
 /** 轮廓按 0.86 高建，整体缩到 PROP.chicken.height。 */
@@ -92,7 +92,7 @@ function sphereFront(r, w, h) {
 
 function torsoGeometry() {
   const body = sphereFront(1, 18, 12);
-  place(body, { scale: BODY_R, rot: [0.14, 0, 0], pos: BODY_C });
+  place(body, { scale: BODY_R, rot: [-0.5, 0, 0], pos: BODY_C });
   vByHeight(body, BODY_C[1] - BODY_R[1], BODY_TOP);
   const parts = [toRect(body, RG.BODY, A)];
   const neck = new THREE.LatheGeometry(NECK_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 16);
@@ -106,10 +106,10 @@ function torsoGeometry() {
     for (let i = 0; i < n; i += 1) {
       const a = (i - (n - 1) / 2) * (layer === 0 ? 0.36 : 0.34);
       const len = 1 - Math.abs(i - (n - 1) / 2) * 0.08;
-      const f = toRect(roundedBoxGeo(0.07, 0.035, 0.17 * len), RG.TAIL, A);
-      place(f, { pos: [0, 0, -0.085 * len] });
+      const f = toRect(roundedBoxGeo(0.07, 0.035, 0.13 * len), RG.TAIL, A);
+      place(f, { pos: [0, 0, -0.065 * len] });
       place(f, { rot: [layer === 0 ? 0.15 : 0.55, a, 0] });
-      place(f, { pos: [0, 0.15 + layer * 0.07, -0.27 + layer * 0.03] });
+      place(f, { pos: [0, 0.12 + layer * 0.07, -0.22 + layer * 0.03] });
       parts.push(f);
     }
   }
@@ -146,7 +146,7 @@ function onHead(dir, r = HEAD_R) {
   return [v.x, v.y + HEAD_C[1], v.z + HEAD_C[2]];
 }
 const HEAD_C = [0, 0.085, 0.0];
-const BEAK_DIR = [0, 0.72, 0.7];
+const BEAK_DIR = [0, 0.86, 0.5];
 
 function headGeometry() {
   const parts = [];
@@ -169,13 +169,13 @@ function headGeometry() {
 
 /** 眼睛单独一网格（不描边，球太小描边会糊成黑点）。 */
 function eyesGeometry() {
-  // t72.00 放大：头侧一粒深色小眼珠，只在前上沿露一弯白。
+  // t72.00 放大：头前上侧一颗大白眼（约头宽 0.4），黑瞳贴在白眼朝前上的一侧，鸡仰头时眼睛朝天。
   const parts = [];
   for (const s of [1, -1]) {
-    const c = onHead([s * 0.74, 0.56, 0.38], HEAD_R * 0.74);
-    parts.push(place(toRect(new THREE.SphereGeometry(0.029, 10, 8), RG.EYE, A), { pos: c }));
-    const dir = new THREE.Vector3(s * 0.75, 0.2, 0.25).normalize().multiplyScalar(0.012);
-    parts.push(place(toRect(new THREE.SphereGeometry(0.024, 8, 6), RG.PUPIL, A), { pos: [c[0] + dir.x, c[1] + dir.y - 0.004, c[2] + dir.z - 0.004] }));
+    const c = onHead([s * 0.6, 0.55, 0.58], HEAD_R * 0.8);
+    parts.push(place(toRect(new THREE.SphereGeometry(0.042, 12, 9), RG.EYE, A), { pos: c }));
+    const dir = new THREE.Vector3(s * 0.55, 0.45, 0.7).normalize().multiplyScalar(0.03);
+    parts.push(place(toRect(new THREE.SphereGeometry(0.02, 8, 6), RG.PUPIL, A), { pos: [c[0] + dir.x, c[1] + dir.y, c[2] + dir.z] }));
   }
   return merge(parts);
 }
@@ -183,7 +183,7 @@ function eyesGeometry() {
 /** 收着的翅膀斜搭在背上两侧（原片背上是一大片金黄折羽），沿身子往后，翅尖朝后下；拍翅时绕翅根向外上掀。 */
 function wingGeometry(side) {
   const g = toRect(new THREE.SphereGeometry(0.12, 12, 8), RG.WING, A);
-  place(g, { scale: [0.42, 0.9, 1.8] });
+  place(g, { scale: [0.4, 0.95, 1.3] });
   return place(g, { rot: [0.3, 0, side * 0.62], pos: [-side * 0.04, 0.0, -0.1] });
 }
 
@@ -202,7 +202,7 @@ export function createChicken(seedIndex = 0) {
   addMesh(head, headGeometry(), material, 'headMesh');
   addMesh(head, eyesGeometry(), material, 'eyes', false);
   const wings = [1, -1].map((s) => {
-    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.178, 0.35, 0.0]);
+    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.175, 0.37, 0.0]);
     addMesh(w, wingGeometry(s), material, s > 0 ? 'wingMeshL' : 'wingMeshR');
     return w;
   });
