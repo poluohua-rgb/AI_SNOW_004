@@ -2,8 +2,9 @@
  * OWNER: WP05
  * createPool(polygon) -> Object3D
  *   polygon 是池沿外边界的世界坐标 [x, z] 列表（layout.stations[type=pool].polygon），直接加入场景，不用再摆位置。
- *   浅棕圆角池沿：宽 0.13、高 0.11、倒角 0.05，外角圆角 0.18。冰面低于池沿顶 0.08，内壁露出一圈暗面，
- *   冰面贴池沿有一圈 0.16 宽的冷蓝内阴影向池心淡出。
+ *   浅棕圆角池沿：宽 0.13、高 0.11、倒角 0.022，外角圆角 0.18。冰面低于池沿顶 0.08。
+ *   池沿按原片 t30 / t61 的横截面上色（顶点色）：顶面中间色，内缘倒角一道亮边，内壁一圈暗带，
+ *   外壁深棕。冰面贴池沿只有很窄的一圈冷蓝内阴影。
  *   没有多边形时用一块 1.56 × 2.07 的默认池（中心在原点）。
  *   userData.surfaceY 是冰面高度，userData.inner 是冰面多边形（池沿内边界），给 WP09 摆放奶瓶等用。
  */
@@ -26,14 +27,28 @@ import {
 
 const DEFAULT = [[-0.78, -1.035], [0.78, -1.035], [0.78, 1.035], [-0.78, 1.035]];
 const ICE_Y = 0.03;
-const LINE = '#5C3F2A';
+const LINE = '#553A26';
+/**
+ * 池沿横截面颜色（sRGB 字节，受光面的成片颜色），量自原片 f900 / f1830 池沿横切。
+ * 顶面从外缘到内缘略变亮，内缘倒角最亮，内壁从上往下变暗，外壁更深。
+ */
+const RIM_COLORS = Object.freeze({
+  topOuter: [198, 160, 114],
+  topInner: [210, 172, 130],
+  bevelInner: [222, 184, 144],
+  bevelOuter: [204, 165, 126],
+  wallInnerTop: [166, 118, 80],
+  wallInnerLow: [128, 91, 64],
+  wallOuterTop: [150, 100, 60],
+  wallOuterLow: [112, 68, 32],
+});
 
 let rimMat = null;
 let iceMat = null;
 
 function materials() {
   if (!rimMat) {
-    rimMat = envMat({ color: HEX.poolFrame, tint: tintFromPair(HEX.poolFrame, HEX.poolFrameShade) });
+    rimMat = envMat({ vertexColors: true, tint: tintFromPair(HEX.poolFrame, HEX.poolFrameShade) });
     rimMat.name = 'env.poolRim';
     iceMat = envMat({ map: groundTexture('ice'), tint: linearTint(SHADOW_TINT.ice) });
     iceMat.name = 'env.poolIce';
@@ -48,7 +63,7 @@ export function createPool(polygon = []) {
   let outer = cleanPolygon(polygon.length >= 3 ? polygon : DEFAULT);
   if (signedArea(outer) < 0) outer = [...outer].reverse();
   const { rim, rimHeight, corner } = DIMS.pool;
-  const bevel = 0.05;
+  const bevel = 0.022;
   const inner = offsetPolygon(outer, -rim);
   const { rimMat: rm, iceMat: im } = materials();
 
@@ -63,6 +78,7 @@ export function createPool(polygon = []) {
     curveSegments: 4,
   });
   rimGeo.rotateX(-Math.PI / 2);
+  paintRim(rimGeo, outer, rim, rimHeight, bevel);
   const rimMesh = new THREE.Mesh(rimGeo, rm);
   rimMesh.position.y = bevel;
   // 池沿很矮，投影可以忽略；投影会在陡峭的圆角内壁上产生自阴影条纹。
@@ -90,6 +106,44 @@ export function createPool(polygon = []) {
   return root;
 }
 
+function linearByte(v) {
+  return Math.pow(v / 255, 2.2);
+}
+
+function mixColor(a, b, k) {
+  return [0, 1, 2].map((i) => linearByte(a[i] + (b[i] - a[i]) * k));
+}
+
+/** 按法线和离内外沿的距离给池沿顶点上色。几何在 rimMesh 局部，底面在 y = -bevel。 */
+function paintRim(geo, outer, rim, rimHeight, bevel) {
+  const outerRing = roundPolygon(outer, DIMS.pool.corner, 6);
+  const innerRing = roundPolygon(offsetPolygon(outer, -rim), Math.max(0.02, DIMS.pool.corner - rim), 6);
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const colors = new Float32Array(pos.count * 3);
+  const C = RIM_COLORS;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const h = clamp01((pos.getY(i) + bevel) / rimHeight);
+    const ny = nor.getY(i);
+    const dOut = distanceToRing(x, z, outerRing);
+    const dIn = distanceToRing(x, z, innerRing);
+    const inner = dIn < dOut;
+    let c;
+    if (ny > 0.97) c = mixColor(C.topOuter, C.topInner, clamp01(dOut / Math.max(1e-6, dOut + dIn)));
+    else if (ny > 0.25) c = mixColor(inner ? C.bevelInner : C.bevelOuter, C.topInner, 0);
+    else if (inner) c = mixColor(C.wallInnerLow, C.wallInnerTop, h);
+    else c = mixColor(C.wallOuterLow, C.wallOuterTop, h);
+    colors.set(c, i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
 let lineMat = null;
 let shadeMat = null;
 
@@ -108,7 +162,7 @@ function iceShadeRing(outer, rim) {
   const colors = [];
   for (let i = 0; i < pos.count; i += 1) {
     const d = distanceToRing(pos.getX(i), -pos.getY(i), edge);
-    const a = d < 0.03 ? 0.42 : 0;
+    const a = d < 0.03 ? 0.2 : 0;
     colors.push(1, 1, 1, a);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));

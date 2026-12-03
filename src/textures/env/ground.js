@@ -69,24 +69,11 @@ function icePainter(ctx, w, h, rng) {
     const n = low(u, v);
     // 斜向光泽：沿屏幕上的对角线方向（世界 x+z）缓慢起伏。
     const band = 0.5 + 0.5 * Math.sin((u + v) * Math.PI * 2 * 2 + n * 2.2);
-    let c = mixRgb(base, sheen, Math.max(0, band - 0.62) * 0.9);
-    c = mixRgb(c, deep, Math.max(0, 0.42 - n) * 0.35);
+    // 原片 t30 净冰面标准差只有 0.5：光泽和暗斑都压得很淡，不画裂纹。
+    let c = mixRgb(base, sheen, Math.max(0, band - 0.62) * 0.18);
+    c = mixRgb(c, deep, Math.max(0, 0.42 - n) * 0.07);
     return c;
   });
-  ctx.strokeStyle = 'rgba(236,246,252,0.35)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 7; i += 1) {
-    let x = rng() * w;
-    let y = rng() * h;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let k = 0; k < 4; k += 1) {
-      x += (rng() - 0.3) * 60;
-      y += (rng() - 0.3) * 60;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
 }
 
 export function groundTexture(kind) {
