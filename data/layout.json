@@ -159,15 +159,15 @@
           4.1
         ],
         [
-          1.6862,
+          2.12,
           4.1036
         ],
         [
-          1.7012,
+          2.12,
           5.1963
         ],
         [
-          1.7012,
+          2.12,
           7.62
         ],
         [
@@ -405,6 +405,34 @@
         [
           -3.1988,
           7.62
+        ],
+        [
+          -3.25,
+          8.25
+        ],
+        [
+          -0.1,
+          8.28
+        ]
+      ],
+      "step": 0.105,
+      "group": "expansionReveal",
+      "locked": true
+    },
+    {
+      "id": "expNE_crates",
+      "polyline": [
+        [
+          1.0718,
+          5.9574
+        ],
+        [
+          1.8841,
+          6.3108
+        ],
+        [
+          0.8123,
+          7.152
         ]
       ],
       "step": 0.105,
@@ -468,9 +496,9 @@
       "type": "pallet",
       "id": "pallet2",
       "pos": [
-        0.9691,
+        1.7883,
         0.0,
-        4.6647
+        5.4342
       ],
       "rotY": 1.5708,
       "variant": 0,
@@ -605,9 +633,9 @@
       "type": "tree",
       "id": "tree_se",
       "pos": [
-        -4.7888,
+        -3.9543,
         0.0,
-        6.69
+        7.4804
       ],
       "rotY": 1.1,
       "variant": 2,
@@ -641,13 +669,49 @@
       "type": "rock",
       "id": "rock_se",
       "pos": [
-        -5.0088,
+        -4.0693,
         0.0,
-        5.82
+        6.8561
       ],
       "rotY": 1.5,
       "variant": 2,
       "locked": false
+    },
+    {
+      "type": "crate",
+      "id": "crate_se_1",
+      "pos": [
+        1.45,
+        0.0,
+        5.9
+      ],
+      "rotY": 0.0,
+      "variant": 0,
+      "locked": true
+    },
+    {
+      "type": "crate",
+      "id": "crate_se_2",
+      "pos": [
+        1.6904,
+        0.0,
+        6.0832
+      ],
+      "rotY": 0.05,
+      "variant": 0,
+      "locked": true
+    },
+    {
+      "type": "crate",
+      "id": "crate_se_3",
+      "pos": [
+        1.6904,
+        0.391,
+        6.0832
+      ],
+      "rotY": -0.08,
+      "variant": 0,
+      "locked": true
     }
   ],
   "stations": [
@@ -723,22 +787,6 @@
       "polygon": [
         [
           -2.1037,
-          -2.7835
-        ],
-        [
-          -1.9137,
-          -2.7835
-        ],
-        [
-          -1.9137,
-          -2.5035
-        ],
-        [
-          -1.5937,
-          -2.5035
-        ],
-        [
-          -1.5937,
           -2.7835
         ],
         [
@@ -1006,7 +1054,8 @@
         ],
         "rotY": -0.046
       },
-      "station": "coop1"
+      "station": "coop1",
+      "icon": false
     }
   ],
   "pads": [
@@ -1199,6 +1248,7 @@
       "yardExp",
       "path2",
       "expSW_pool",
+      "expNE_crates",
       "counter2",
       "pool2",
       "coop1",
@@ -1206,6 +1256,9 @@
       "cash2",
       "feed2",
       "pallet2",
+      "crate_se_1",
+      "crate_se_2",
+      "crate_se_3",
       "queue2"
     ],
     "sinkFences": [

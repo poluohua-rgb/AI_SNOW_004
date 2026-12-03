@@ -500,15 +500,20 @@ export function createStage(scene, layout) {
       }
     }
     const runtime = new Map((world.zones ?? []).map((zone) => [zone.id, zone]));
+    const revealIds = new Set(layout?.expansion?.reveal ?? []);
+    const showT = expansionShowT(world);
+    const showExp = showT == null || world.t + 1e-9 >= showT;
     for (const view of zones) {
       const zone = runtime.get(view.zone.id);
       const active = Boolean(zone?.active);
       const locked = Boolean(world.locked?.has(view.zone.id) || (view.zone.station && world.locked?.has(view.zone.station)));
-      view.mesh.visible = !locked;
+      const held = revealIds.has(view.zone.id) && !showExp;
+      view.mesh.visible = !locked && !held;
       if (view.active === active) continue;
       view.active = active;
+      const kind = view.zone.icon === false ? 'frame' : (ZONE_KIND[view.zone.kind] ?? view.zone.kind);
       view.tex.redraw((ctx) => paintZoneDecal(ctx, {
-        kind: ZONE_KIND[view.zone.kind] ?? view.zone.kind,
+        kind,
         active,
         shape: view.zone.shape,
       }), null);
