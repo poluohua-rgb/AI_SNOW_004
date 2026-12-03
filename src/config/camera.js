@@ -1,7 +1,8 @@
 /**
  * OWNER: WP09 — 可以改内部标定，但下面这些导出名字要留着，app 和 overlay 在用。
- * 默认值是 WP01 的实测：俯仰 48.2°、177 px/单位、阴影地面方向 normalize(1.86, 0, -1)。
- * 偏航仍是 45°。光的仰角仍是 48°（没有单独测出）。不变焦。
+ * 透视拟合（奶瓶立柱曲率 + 栅栏桩多帧重投影）：竖直 vFOV 11.61°，焦距 6295 px，
+ * 俯仰 47.68°，偏航 45°。目标点处横向 177 px/单位（distance = 6295/177）。
+ * 光的仰角仍是 48°。不变焦。70.30–72.10 的推镜是轨迹平移。
  * config/calibration.js 必须和这里一致，app 用那份覆盖运行中的相机。
  *
  * 本文件不依赖 Three，Node 测试可以直接引进。
@@ -9,15 +10,20 @@
 
 import { PX_PER_UNIT, VIEW } from './units.js';
 
+const FOCAL_PX = 6295;
+
 export const CAMERA = Object.freeze({
-  projection: 'orthographic',
-  fov: 24,
+  projection: 'perspective',
+  /** 竖直视场角，度。焦距 FOCAL_PX = (画面高/2) / tan(fov/2)。 */
+  fov: (2 * Math.atan((VIEW.height / 2) / FOCAL_PX) * 180) / Math.PI,
+  focalPx: FOCAL_PX,
   yawDeg: 45,
-  pitchDeg: 48.2,
+  pitchDeg: 47.68,
   pxPerUnit: PX_PER_UNIT,
-  distance: 40,
-  near: 0.1,
-  far: 200,
+  /** 相机到目标点沿视线的距离。f/D = 177，目标点处的横向比例和原来的正交标定一致。 */
+  distance: FOCAL_PX / PX_PER_UNIT,
+  near: 8,
+  far: 90,
   viewWidth: VIEW.width,
   viewHeight: VIEW.height,
   /** 相机目标点（地面）落在屏幕上的像素。 */
@@ -100,9 +106,20 @@ export function cameraUp(pitchDeg = CAMERA.pitchDeg, yawDeg = CAMERA.yawDeg) {
 }
 
 /**
- * 把世界坐标投到 720×1280 像素。
+ * 地面相对目标点的 (u, v)：u 沿视线水平分量指向远处（屏幕向上），v 沿屏幕向右。
+ * @returns {[number, number]}
+ */
+function groundUV(dx, dz, yawDeg) {
+  const yaw = deg(yawDeg);
+  const sy = Math.sin(yaw);
+  const cy = Math.cos(yaw);
+  return [sy * dx - cy * dz, cy * dx + sy * dz];
+}
+
+/**
+ * 把世界坐标投到 720×1280 像素。透视：焦距 CAMERA.focalPx，相机在目标点后方
+ * CAMERA.distance 处，沿 lookDirection 的反方向。
  * cameraTarget 是落在屏幕 (360, 640) 的地面点，传 [x, z] 或 [x, y, z] 都行。
- * 正交投影丢掉视线方向上的分量。
  * @param {[number, number, number]} worldPos
  * @param {[number, number]|[number, number, number]} cameraTarget
  * @returns {[number, number]}
@@ -110,13 +127,14 @@ export function cameraUp(pitchDeg = CAMERA.pitchDeg, yawDeg = CAMERA.yawDeg) {
 export function projectWorld(worldPos, cameraTarget, pitchDeg = CAMERA.pitchDeg, yawDeg = CAMERA.yawDeg) {
   const tx = cameraTarget[0];
   const tz = cameraTarget.length === 2 ? cameraTarget[1] : cameraTarget[2];
-  const rel = sub(worldPos, [tx, 0, tz]);
-  const right = screenRight(yawDeg);
-  const up = cameraUp(pitchDeg, yawDeg);
-  const xCam = dot(rel, right);
-  const yCam = dot(rel, up);
+  const [u, v] = groundUV(worldPos[0] - tx, worldPos[2] - tz, yawDeg);
+  const p = deg(pitchDeg);
+  const sp = Math.sin(p);
+  const cp = Math.cos(p);
+  const yCam = sp * u + cp * worldPos[1];
+  const zCam = CAMERA.distance + cp * u - sp * worldPos[1];
   const [cx, cy] = CAMERA.centerScreen;
-  return [cx + xCam * PX_PER_UNIT, cy - yCam * PX_PER_UNIT];
+  return [cx + (CAMERA.focalPx * v) / zCam, cy - (CAMERA.focalPx * yCam) / zCam];
 }
 
 /**
@@ -124,17 +142,19 @@ export function projectWorld(worldPos, cameraTarget, pitchDeg = CAMERA.pitchDeg,
  * 返回相对目标点的 [dx, dz]。
  */
 export function groundOffsetForScreenPoint(px, py, pitchDeg = CAMERA.pitchDeg, yawDeg = CAMERA.yawDeg) {
-  const right = screenRight(yawDeg);
-  const up = cameraUp(pitchDeg, yawDeg);
+  const p = deg(pitchDeg);
+  const sp = Math.sin(p);
+  const cp = Math.cos(p);
   const [cx, cy] = CAMERA.centerScreen;
-  const xCam = (px - cx) / PX_PER_UNIT;
-  const yCam = (cy - py) / PX_PER_UNIT;
-  const a = right[0];
-  const b = right[2];
-  const c = up[0];
-  const d = up[2];
-  const det = a * d - b * c || 1;
-  return [(xCam * d - b * yCam) / det, (a * yCam - xCam * c) / det];
+  const dyUp = cy - py;
+  const denom = CAMERA.focalPx * sp - dyUp * cp;
+  const u = (dyUp * CAMERA.distance) / (denom || 1);
+  const zCam = CAMERA.distance + cp * u;
+  const v = ((px - cx) * zCam) / CAMERA.focalPx;
+  const yaw = deg(yawDeg);
+  const sy = Math.sin(yaw);
+  const cyaw = Math.cos(yaw);
+  return [u * sy + v * cyaw, -u * cyaw + v * sy];
 }
 
 /**

@@ -25,7 +25,7 @@ import { stackSlotPos } from '../../sim/stacks.js';
 import { syncOutline } from '../materials/outline.js';
 import { addOutline } from '../materials/outline.js';
 import { createDynamicTexture } from '../../textures/texCache.js';
-import { paintPadFace, paintZoneDecal } from '../../textures/ui/paint.js';
+import { PAD_DECAL, paintPadFace, paintZoneDecal, zoneDecalSize } from '../../textures/ui/paint.js';
 import { createWorldFx } from '../vfx/worldFx.js';
 import { facingView, toolView } from './actorView.js';
 
@@ -214,14 +214,15 @@ export function padShown(pad) {
 
 function makePad(pad) {
   const tex = createDynamicTexture(`pad-${pad.id}`, 256, 256);
+  // 不受光：MeshBasicMaterial。面的边长是中心尺度 0.806，圆角以外的像素透明。
   const material = new THREE.MeshBasicMaterial({
     map: tex.texture,
     transparent: true,
     depthWrite: false,
     toneMapped: false,
   });
-  const w = pad.size?.[0] ?? 0.92;
-  const d = pad.size?.[1] ?? 0.92;
+  const w = PAD_DECAL.world;
+  const d = PAD_DECAL.world;
   const geo = new THREE.PlaneGeometry(w, d);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
@@ -240,25 +241,34 @@ function padOccupied(world, pad) {
   return false;
 }
 
+/** layout 的 kind 换成贴花画家认得的名字。 */
+const ZONE_KIND = {
+  feed: 'feed',
+  cash: 'cashPickup',
+  sell: 'sellStand',
+  milk: 'milkPickup',
+};
+
 function makeZone(zone) {
   const shape = zone.shape ?? {};
   const center = shape.center ?? [0, 0];
-  const radius = shape.r ?? shape.radius ?? 0.5;
-  const size = shape.kind === 'circle'
-    ? [radius * 2, radius * 2]
-    : (shape.size ?? [1, 1]);
-  const tex = createDynamicTexture(`zone-${zone.id}`, 256, 256);
+  // zoneDecalSize 是 [沿局部 Z, 沿局部 X]。贴图右 → 局部 +Z，贴图上 → 局部 +X。
+  const decal = zoneDecalSize(zone);
+  const texW = 256;
+  const texH = Math.max(64, Math.round((texW * decal[1]) / decal[0]));
+  const tex = createDynamicTexture(`zone-${zone.id}`, texW, texH);
   const material = new THREE.MeshBasicMaterial({
     map: tex.texture,
     transparent: true,
     depthWrite: false,
     toneMapped: false,
   });
-  const geo = new THREE.PlaneGeometry(size[0], size[1]);
+  const geo = new THREE.PlaneGeometry(decal[0], decal[1]);
   geo.rotateX(-Math.PI / 2);
+  geo.rotateY(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(center[0], 0.02, center[1]);
-  mesh.rotation.y = shape.rotY ?? 0;
+  mesh.rotation.y = -(shape.rotY ?? 0);
   mesh.renderOrder = 2;
   return { zone, mesh, tex, active: null };
 }
@@ -436,7 +446,11 @@ export function createStage(scene, layout) {
       view.mesh.visible = !locked;
       if (view.active === active) continue;
       view.active = active;
-      view.tex.redraw((ctx) => paintZoneDecal(ctx, { kind: view.zone.kind, active }), null);
+      view.tex.redraw((ctx) => paintZoneDecal(ctx, {
+        kind: ZONE_KIND[view.zone.kind] ?? view.zone.kind,
+        active,
+        shape: view.zone.shape,
+      }), null);
     }
     const target = targetOf(layout, world.flags?.guide);
     arrow.visible = Boolean(target);

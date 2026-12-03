@@ -1,20 +1,20 @@
 /**
  * 冻结单位（WP00）。模型挂点和堆叠间距以这里为准。
- * 1 单位 = 1 H = 主角站立高度。实测（WP01，俯仰 48.2°，不变焦）：
- * 屏幕横向 177 px = 1 单位。
- * 世界 Y 在屏幕上 118 px（177·cos 48.2°）。
- * 沿视线的地面纵深 1 单位在屏幕上 132 px（177·sin 48.2°）。
+ * 1 单位 = 1 H = 主角站立高度。透视拟合（俯仰 47.68°，焦距 6295 px，不变焦）：
+ * 目标点处屏幕横向 177 px = 1 单位。
+ * 世界 Y 在目标点处 122 px（头比脚更靠近相机，所以比 177·cos 47.68° 略大）。
+ * 主角脚底（画面 y≈700）处竖直 1 单位约 119 px，和实测身高 118 px 一致。
  *
  * 改任何数字都会牵动全部模型和工作包，必须经协调者。
  */
 
 export const VIEW = Object.freeze({ width: 720, height: 1280 });
 
-/** 正交视锥和横向投影用的像素比例。实测 177。 */
+/** 目标点处横向投影的像素比例。透视焦距 6295 px、距离 6295/177。 */
 export const PX_PER_UNIT = 177;
 
-/** 世界 Y（站立高度）在屏幕上的像素。177·cos(48.2°) ≈ 118。 */
-export const PX_PER_UNIT_Y = 118;
+/** 世界 Y 在目标点处的像素。透视下头比脚近，所以是 122 而不是 177·cos(俯仰)。 */
+export const PX_PER_UNIT_Y = 122;
 
 export const SIM_HZ = 60;
 export const VIDEO_FPS = 30;
@@ -47,11 +47,15 @@ export const BODY = Object.freeze({
   }),
 });
 
-/** 堆叠层距。屏幕像素：麦束 24、奶瓶 30、钞票 9。奶瓶双列 dx = 0.20。 */
+/**
+ * 堆叠层距和占地。dy 是层距，size 是模型外形 [宽, 高, 深]。
+ * 麦束 dy 0.193、外形 0.41×0.22×0.21；奶瓶 dy 0.254、dx 0.16、直径 0.14、高 0.32；
+ * 钞票 dy 0.083、外形 0.35×0.083×0.20。高比层距大的部分向上伸出。
+ */
 export const STACK = Object.freeze({
-  bale: Object.freeze({ dy: 0.171, size: Object.freeze([0.45, 0.171, 0.28]) }),
-  milk: Object.freeze({ dy: 0.214, dx: 0.20, diameter: 0.18, size: Object.freeze([0.18, 0.214, 0.18]) }),
-  cash: Object.freeze({ dy: 0.064, size: Object.freeze([0.42, 0.064, 0.24]) }),
+  bale: Object.freeze({ dy: 0.193, size: Object.freeze([0.41, 0.22, 0.21]) }),
+  milk: Object.freeze({ dy: 0.254, dx: 0.16, diameter: 0.14, size: Object.freeze([0.14, 0.32, 0.14]) }),
+  cash: Object.freeze({ dy: 0.083, size: Object.freeze([0.35, 0.083, 0.2]) }),
 });
 
 /**

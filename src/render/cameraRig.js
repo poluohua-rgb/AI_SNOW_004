@@ -27,12 +27,17 @@ export function createCameraRig(cal) {
     FRUSTUM_W / 2,
     FRUSTUM_H / 2,
     -FRUSTUM_H / 2,
+    0.1,
+    200,
+  );
+  const persp = new THREE.PerspectiveCamera(
+    cal.fov ?? CAMERA.fov,
+    VIEW.width / VIEW.height,
     CAMERA.near,
     CAMERA.far,
   );
-  const persp = new THREE.PerspectiveCamera(cal.fov ?? CAMERA.fov, VIEW.width / VIEW.height, CAMERA.near, CAMERA.far);
-  let active = ortho;
-  let projection = 'orthographic';
+  let active = persp;
+  let projection = 'perspective';
   const target = new THREE.Vector3();
   const current = { x: 0, z: 0 };
   const dir = lookDirection(pitch, yaw);

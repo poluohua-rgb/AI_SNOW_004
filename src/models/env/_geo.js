@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { toonMaterial } from '../../render/materials/toon.js';
 import { addOutline } from '../../render/materials/outline.js';
 import { HEX, SHADE_TINT } from '../../config/palette.js';
-import { FRUSTUM_H } from '../../config/camera.js';
 import { VIEW } from '../../config/units.js';
 
 function byteChannels(hex) {
@@ -113,10 +112,12 @@ export function addInstancedOutline(mesh, { px = 1.6, color = HEX.outlineProp, o
       uniforms: {
         uColor: { value: new THREE.Color(color) },
         uOpacity: { value: opacity },
-        uWorld: { value: (px * FRUSTUM_H) / VIEW.height },
+        uPx: { value: px },
+        uResolution: { value: new THREE.Vector2(VIEW.width, VIEW.height) },
       },
       vertexShader: /* glsl */ `
-        uniform float uWorld;
+        uniform float uPx;
+        uniform vec2 uResolution;
         void main() {
           vec4 local = vec4(position, 1.0);
           vec3 n = normal;
@@ -125,7 +126,9 @@ export function addInstancedOutline(mesh, { px = 1.6, color = HEX.outlineProp, o
             n = mat3(instanceMatrix) * n;
           #endif
           vec4 mv = modelViewMatrix * local;
-          mv.xyz += normalize(mat3(modelViewMatrix) * n) * uWorld;
+          vec4 clip = projectionMatrix * mv;
+          float unitsPerPx = abs(clip.w) / (projectionMatrix[1][1] * uResolution.y * 0.5);
+          mv.xyz += normalize(mat3(modelViewMatrix) * n) * (uPx * unitsPerPx);
           gl_Position = projectionMatrix * mv;
         }
       `,

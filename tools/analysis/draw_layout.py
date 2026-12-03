@@ -5,9 +5,8 @@
         --layout data/layout.json --mosaic mosaic.png \
         --meta mosaic-meta.json --camera camera-track.json --out overlay.png
 
-World (x, z) is projected with the frame-0 camera target, then shifted into
-the mosaic using mosaic-meta.json's origin. This is the picture WP02 uses
-to check fences and stations against the stitch (tolerance 0.1 unit).
+World (x, z) is projected with the perspective camera and the frame-0
+target, then shifted into the mosaic using mosaic-meta.json's origin.
 """
 
 from __future__ import annotations

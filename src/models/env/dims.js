@@ -1,7 +1,8 @@
 /**
  * OWNER: WP05
- * 环境模型的尺寸。取自 internal/video-analysis/annotations/model-proportions.md
- * （俯仰 48.2°、177 px/单位、竖直 118 px = 1 H 实测）。config/units.js 的 PROP 与这里对齐。
+ * 环境模型的尺寸。取自 model-proportions.md。透视重拟合后主角脚底处竖直约 119 px = 1 H
+ * （原表 118），目标点横向仍 177 px/H，差在表的精度之内，所以数字不改。
+ * config/units.js 的 PROP 与这里对齐。
  * W × H × D 对应局部 X × Y × Z。
  */
 

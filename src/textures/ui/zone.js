@@ -14,7 +14,7 @@
  * 换成 three.js 是 mesh.rotation.y = −rotY（叠在贴花基底之后）。
  *
  * 尺寸按 t08–t13 把画面反投影到地面实测（0.0025 单位/px），再按透视换到画面中心尺度
- * （原片近大远小，每往下 1 px 放大约 0.028%，见 perspectiveFactor）：线宽 0.036；矩形四角是带圆弧的
+ * （原片近大远小，每往下 1 px 放大约 0.0144%，见 perspectiveFactor）：线宽 0.036；矩形四角是带圆弧的
  * L 形（外缘臂长 0.187，中线圆角 0.044），每条边中间均匀排 0.171 长的短划、间隙约 0.097。
  * 收钱区的短划、臂长整体是投料区的 0.72 倍，线宽一样。售奶圆环 5 段，每段占 65%，线宽 0.03。
  * 线外有一圈压暗描边。站上去只换颜色，大小不变（t06.50 实测）。
@@ -37,9 +37,9 @@ export const ZONE_DECAL = Object.freeze({
   iconScale: Object.freeze({ feed: 1.1, cashPickup: 0.923, milkPickup: 1 }),
 });
 
-/** 原片透视：画面 y 处的尺度 / 画面中心（y = 640）的尺度。实测斜率 2.8e-4 / px。 */
+/** 原片透视：画面 y 处的地面尺度 / 画面中心的尺度。拟合焦距 6295 px、俯仰 47.68°，斜率 cot(p)/f ≈ 1.44e-4 / px。 */
 export function perspectiveFactor(screenY) {
-  return 1 + 2.8e-4 * (screenY - 640);
+  return 1 + 1.44e-4 * (screenY - 640);
 }
 
 export const ZONE_COLORS = Object.freeze({

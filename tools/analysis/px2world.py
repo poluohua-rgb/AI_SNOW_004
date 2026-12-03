@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Screen pixels <-> world XZ for the AI_SNOW_004 ortho camera.
+"""Screen pixels <-> world XZ for the AI_SNOW_004 perspective camera.
+
+The fitted camera is a pinhole with focal length 6295 px (vertical FOV 11.61 deg),
+pitch 47.68 deg down from horizontal, yaw 45 deg. `px_per_unit` is the transverse
+ground scale at the camera target, so the camera distance is focal_px / px_per_unit.
+The old orthographic helpers are kept as `*_ortho` for the section-12 tracks.
 
 Conventions match internal/architecture.md §3:
 
@@ -32,6 +37,7 @@ SCREEN_H = 1280
 CENTER_X = 360.0
 CENTER_Y = 640.0
 SQRT2 = math.sqrt(2.0)
+FOCAL_PX = 6295.0
 
 
 def pitch_from_axis_deg(alpha_deg: float) -> float:
@@ -55,11 +61,32 @@ def px_per_unit_from_hero(hero_px: float, pitch_deg: float) -> float:
     return hero_px / c
 
 
-def screen_delta_to_world(dx: float, dy: float, pitch_deg: float, px_per_unit: float):
+def _axes(yaw_deg: float = 45.0):
+    yaw = math.radians(yaw_deg)
+    return math.sin(yaw), math.cos(yaw)
+
+
+def screen_delta_to_world(dx: float, dy: float, pitch_deg: float, px_per_unit: float,
+                          focal_px: float = FOCAL_PX, yaw_deg: float = 45.0):
     """Map a screen offset from the camera center (dx right, dy down) to world (x, z).
 
-    The result is the ground point's offset from the camera target.
+    Perspective inverse. The result is the ground point's offset from the camera target.
+    `dy` is positive downward, matching screen y.
     """
+    pitch = math.radians(pitch_deg)
+    sp, cp = math.sin(pitch), math.cos(pitch)
+    distance = float(focal_px) / float(px_per_unit)
+    dy_up = -dy
+    denom = focal_px * sp - dy_up * cp
+    u = dy_up * distance / denom
+    z_cam = distance + cp * u
+    v = dx * z_cam / focal_px
+    sy, cy = _axes(yaw_deg)
+    return u * sy + v * cy, -u * cy + v * sy
+
+
+def screen_delta_to_world_ortho(dx: float, dy: float, pitch_deg: float, px_per_unit: float):
+    """Orthographic inverse kept for the section-12 tracks."""
     s = float(px_per_unit)
     sy = s * math.sin(math.radians(pitch_deg))
     xz_sum = dx * SQRT2 / s
@@ -76,13 +103,29 @@ def screen_to_world(px: float, py: float, cam_x: float, cam_z: float,
 
 
 def world_to_screen(x: float, z: float, cam_x: float, cam_z: float,
-                    pitch_deg: float, px_per_unit: float):
+                    pitch_deg: float, px_per_unit: float, y: float = 0.0,
+                    focal_px: float = FOCAL_PX, yaw_deg: float = 45.0):
+    """Project a world point. y is height above the ground."""
+    pitch = math.radians(pitch_deg)
+    sp, cp = math.sin(pitch), math.cos(pitch)
+    distance = float(focal_px) / float(px_per_unit)
+    sy, cy = _axes(yaw_deg)
+    dxw, dzw = x - cam_x, z - cam_z
+    u = sy * dxw - cy * dzw
+    v = cy * dxw + sy * dzw
+    y_cam = sp * u + cp * y
+    z_cam = distance + cp * u - sp * y
+    return CENTER_X + focal_px * v / z_cam, CENTER_Y - focal_px * y_cam / z_cam
+
+
+def world_to_screen_ortho(x: float, z: float, cam_x: float, cam_z: float,
+                          pitch_deg: float, px_per_unit: float, y: float = 0.0):
     s = float(px_per_unit)
     sy = s * math.sin(math.radians(pitch_deg))
-    dxw = x - cam_x
-    dzw = z - cam_z
+    cp = math.cos(math.radians(pitch_deg))
+    dxw, dzw = x - cam_x, z - cam_z
     px = CENTER_X + (s / SQRT2) * (dxw + dzw)
-    py = CENTER_Y - (sy / SQRT2) * (dxw - dzw)
+    py = CENTER_Y - (sy / SQRT2) * (dxw - dzw) - cp * y * s
     return px, py
 
 

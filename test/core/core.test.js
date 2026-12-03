@@ -151,15 +151,16 @@ test('hero anchor matches units and update is pure', () => {
 
 test('item size and terrain placeholder', () => {
   const bale = itemAsset('bale');
-  assert.deepEqual(bale.size, [0.45, 0.171, 0.28]);
+  assert.deepEqual(bale.size, [0.41, 0.22, 0.21]);
   const world = createWorld();
   const terrain = buildTerrain(world.layout);
   assert.ok(terrain.children.length >= 4);
 });
 
-test('measured scale: 177 px across, about 118 px of height', () => {
+test('measured scale: 177 px across at the target, about 122 px of height', () => {
   assert.equal(PX_PER_UNIT, 177);
-  assert.equal(CAMERA.pitchDeg, 48.2);
+  assert.equal(CAMERA.pitchDeg, 47.68);
+  assert.equal(CAMERA.projection, 'perspective');
   assert.equal(CAMERA.zoom, false);
   assert.equal(CAMERA.pushInStart, 70.3);
   assert.equal(CAMERA.pushInEnd, 72.1);

@@ -2,8 +2,8 @@
  * 冻结 API（WP00 基础实现，WP09 只改内部）。
  *
  * addOutline(object3D, { px = 1.6, color, opacity })
- *   给网格加一圈反向外壳。正交相机下外扩量是恒定像素：
- *   世界单位 = px / pxPerUnit = px * frustumHeight / resolution.y。
+ *   给网格加一圈反向外壳。外扩量是恒定像素，正交和透视都成立：
+ *   该深度处 1 像素对应的视图单位 = clip.w / (P[1][1] · resolution.y · 0.5)。
  *   这里 resolution 用逻辑分辨率 720×1280，所以描边不随 devicePixelRatio 变细。
  *
  * 普通 Mesh 的外壳挂在网格下面。InstancedMesh 的外壳是同实例数的兄弟节点，
@@ -18,7 +18,6 @@
 
 import * as THREE from 'three';
 import { HEX } from '../../config/palette.js';
-import { FRUSTUM_H } from '../../config/camera.js';
 import { VIEW } from '../../config/units.js';
 
 const materials = new Map();
@@ -38,12 +37,10 @@ function outlineMaterial(px, color, opacity) {
       uColor: { value: new THREE.Color(color) },
       uOpacity: { value: opacity },
       uPx: { value: px },
-      uFrustumHeight: { value: FRUSTUM_H },
       uResolution: { value: new THREE.Vector2(VIEW.width, VIEW.height) },
     },
     vertexShader: /* glsl */ `
       uniform float uPx;
-      uniform float uFrustumHeight;
       uniform vec2 uResolution;
       void main() {
         vec4 local = vec4(position, 1.0);
@@ -54,7 +51,8 @@ function outlineMaterial(px, color, opacity) {
         #endif
         vec4 mvPosition = modelViewMatrix * local;
         vec3 viewNormal = normalize(mat3(modelViewMatrix) * n);
-        float unitsPerPx = uFrustumHeight / uResolution.y;
+        vec4 clip = projectionMatrix * mvPosition;
+        float unitsPerPx = abs(clip.w) / (projectionMatrix[1][1] * uResolution.y * 0.5);
         mvPosition.xyz += viewNormal * (uPx * unitsPerPx);
         gl_Position = projectionMatrix * mvPosition;
       }

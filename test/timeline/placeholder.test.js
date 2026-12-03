@@ -19,15 +19,16 @@ test('script points at the measured tracks and fallback stays deterministic', ()
 });
 
 test('measured tracks keep extra fields and drive the replay camera', () => {
-  assert.equal(cameraTrack.pitchDeg, 48.2);
+  assert.equal(cameraTrack.pitchDeg, 47.68);
   assert.equal(cameraTrack.pxPerUnit, 177);
+  assert.equal(cameraTrack.projection, 'perspective');
   assert.equal(cameraTrack.zoom, false);
   assert.equal(cameraTrack.frames, 2330);
   assert.equal(cameraTrack.target.length, 2330);
   assert.ok(Array.isArray(cameraTrack.screen));
   const at0 = sampleCameraTarget(cameraTrack, 0);
-  assert.ok(Math.abs(at0[0] - 0.3641) < 1e-4);
-  assert.ok(Math.abs(at0[1] - -0.2197) < 1e-4);
+  assert.ok(Math.abs(at0[0] - 0.1701) < 1e-4);
+  assert.ok(Math.abs(at0[1] - -0.2103) < 1e-4);
   const pushed = sampleCameraTarget(cameraTrack, 72.1);
   assert.ok(pushed[2] === undefined);
   assert.ok(Math.abs(pushed[1] - cameraTrack.target[2163][1]) < 1e-6);
