@@ -72,6 +72,14 @@ export async function startApp(params) {
     const keyboard = createKeyboard();
     const joystick = createJoystick(document.body, { enabled: mode !== 'capture' });
     const audio = createAudioEngine({ muted: params.mute || mode === 'capture' });
+    audio.attach(world.bus);
+    if (!audio.muted) {
+      const bed = [...world.bus.log].reverse().find((entry) => entry.name === 'audio:bgm');
+      if (bed) audio.onEvent(bed.name, bed.payload);
+    }
+    const unlockAudio = () => audio.unlock();
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
     const clock = new FixedClock(world.hz);
     clock.mirror(world.tick);
 
@@ -122,7 +130,15 @@ export async function startApp(params) {
     }
 
     async function seek(time) {
+      const hear = !audio.muted;
+      audio.setMuted(true);
       world.seek(time);
+      audio.setMuted(!hear);
+      if (hear) {
+        unlockAudio();
+        const bed = [...world.bus.log].reverse().find((entry) => entry.name === 'audio:bgm');
+        if (bed) audio.onEvent(bed.name, bed.payload);
+      }
       clock.mirror(world.tick);
       draw();
       await nextFrame();
@@ -187,6 +203,7 @@ export async function startApp(params) {
     const loop = (now) => {
       const simulating = mode !== 'capture' && (playing || world.mode === 'play');
       if (simulating) {
+        unlockAudio();
         if (last == null) last = now;
         const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
         last = now;

@@ -216,24 +216,24 @@
       },
       {
         "round": 2,
-        "t": 35.37,
-        "frame": 1061,
+        "t": 35.8,
+        "frame": 1074,
         "seller": "hero",
         "pay": 4,
-        "cashFlyFrame": 1068
+        "cashFlyFrame": 1081
       },
       {
         "round": 2,
-        "t": 36.3,
-        "frame": 1089,
+        "t": 36.8,
+        "frame": 1104,
         "seller": "hero",
         "pay": 4,
-        "cashFlyFrame": 1096
+        "cashFlyFrame": 1111
       },
       {
         "round": 2,
-        "t": 37.47,
-        "frame": 1124,
+        "t": 37.7,
+        "frame": 1131,
         "seller": "hero",
         "pay": 4,
         "cashFlyFrame": 1131

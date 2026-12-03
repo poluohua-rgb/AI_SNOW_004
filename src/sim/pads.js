@@ -84,17 +84,19 @@ function resolvePad(world, pad) {
         .map((item) => item.id));
     }
   } else if (pad.icon === 'tool') {
-    const actorIds = [];
-    for (const actor of world.actors) {
-      if (actor.kind !== 'hero' && actor.kind !== 'helper1') continue;
-      actor.tool = 'mower4';
-      actor.toolDeployed = true;
-      actorIds.push(actor.id);
-      world.bus.emit(Events.VFX_PILLAR, { actorId: actor.id, kind: 'upgrade', t: world.t });
-    }
     pad.relabel = pad.nextCost ?? pad.display;
-    world.bus.emit(Events.TOOL_UPGRADE, { actorIds, kind: 'mower4', t: world.t });
     world.bus.emit(Events.PAD_RELABEL, { padId: pad.id, display: pad.relabel, t: world.t });
+    if (world.mode !== 'replay') {
+      const actorIds = [];
+      for (const actor of world.actors) {
+        if (actor.kind !== 'hero' && actor.kind !== 'helper1') continue;
+        actor.tool = 'mower4';
+        actor.toolDeployed = true;
+        actorIds.push(actor.id);
+        world.bus.emit(Events.VFX_PILLAR, { actorId: actor.id, kind: 'upgrade', t: world.t });
+      }
+      world.bus.emit(Events.TOOL_UPGRADE, { actorIds, kind: 'mower4', t: world.t });
+    }
   } else if (pad.icon === 'expand') {
     scheduleEndcard(world);
     openExpansion(world);

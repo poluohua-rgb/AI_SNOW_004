@@ -553,8 +553,8 @@
     },
     {
       "id": "SL-07",
-      "t": 35.367,
-      "frame": 1061,
+      "t": 35.8,
+      "frame": 1074,
       "kind": "event",
       "target": "sale:counter1",
       "expect": 4,
@@ -562,8 +562,8 @@
     },
     {
       "id": "SL-08",
-      "t": 36.3,
-      "frame": 1089,
+      "t": 36.8,
+      "frame": 1104,
       "kind": "event",
       "target": "sale:counter1",
       "expect": 4,
@@ -571,8 +571,8 @@
     },
     {
       "id": "SL-09",
-      "t": 37.467,
-      "frame": 1124,
+      "t": 37.7,
+      "frame": 1131,
       "kind": "event",
       "target": "sale:counter1",
       "expect": 4,
@@ -757,8 +757,8 @@
     },
     {
       "id": "S8-26",
-      "t": 46.0,
-      "frame": 1380,
+      "t": 45.8,
+      "frame": 1374,
       "kind": "event",
       "target": "tool.upgrade:mower4",
       "expect": {
@@ -1077,8 +1077,8 @@
     },
     {
       "id": "EC-03",
-      "t": 74.133,
-      "frame": 2224,
+      "t": 74.0,
+      "frame": 2220,
       "kind": "event",
       "target": "endcard:swipe1Tap",
       "expect": "card0->card1",
@@ -1099,8 +1099,8 @@
     },
     {
       "id": "EC-04",
-      "t": 76.267,
-      "frame": 2288,
+      "t": 76.0,
+      "frame": 2280,
       "kind": "event",
       "target": "endcard:swipe2",
       "expect": "card1->card2",

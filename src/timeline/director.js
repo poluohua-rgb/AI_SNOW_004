@@ -102,7 +102,16 @@ function applyDelta(world, target, delta) {
         const stack = world.stack(id);
         const room = (stack?.capacity ?? trough.capacity ?? left) - (stack?.items.length ?? 0);
         const take = Math.min(room, left);
-        if (take > 0) addStacked(world, id, 'bale', take);
+        if (take > 0) {
+          addStacked(world, id, 'bale', take);
+          for (let i = 0; i < take; i += 1) {
+            world.bus.emit(Events.BALE_SPAWN, {
+              t: world.t,
+              context: 'feed',
+              to: id,
+            });
+          }
+        }
         left -= take;
       }
       return;
@@ -272,6 +281,11 @@ export function createDirector(script) {
           actor.toolDeployed = ev.kind !== 'none';
         }
         world.bus.emit(Events.TOOL_UPGRADE, { actorIds: ev.actorIds, kind: ev.kind, t: ev.t });
+        if (ev.kind === 'mower4') {
+          for (const id of ev.actorIds ?? []) {
+            world.bus.emit(Events.VFX_PILLAR, { actorId: id, kind: 'upgrade', t: ev.t });
+          }
+        }
         break;
       case 'endcard.start':
       case 'endcard:blurStart':

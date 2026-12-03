@@ -104,10 +104,10 @@ export function actorInField(world, actor) {
 }
 
 function cutRadius(actor) {
-  // 刀盘视觉伸出：3 刃约 0.95，4 刃约 1.20。PROP.diameter 是刀片宽度，
-  // 用它的一半会在主角脚下留下一圈没割的麦子（t=48.5）。
+  // 4 刃刀盘伸出约 1.20。用刀片宽度的一半会在收割机脚下留一圈麦子（t=48.5）。
+  // 3 刃仍用刀片半径：试玩按「站到一株上割一株」凑整捆数，半径大会一次割出半单卖不掉的奶。
   if (actor.tool === 'mower4') return 1.2;
-  if (actor.tool === 'scythe3') return 0.95;
+  if (actor.tool === 'scythe3') return 0.325;
   return 0;
 }
 
