@@ -6,9 +6,13 @@
  */
 
 import { sampleHero } from '../../timeline/loaders.js';
+import { actorInField } from '../wheat.js';
 import { sampleKeys } from '../tracks.js';
 
 const HOLD_SPEED = 0.05;
+/** 低于这个速度视为停下。单 tick 的轨迹抖动不能拿来当朝向。 */
+const WALKING = 0.9;
+const WINDOW = 0.1;
 
 /**
  * @param {import('../world.js').World} world
@@ -31,8 +35,8 @@ export function stepActor(world, actor) {
   actor.vel[1] = vz;
   const speed = Math.hypot(vx, vz);
   actor.anim.speed = speed;
-  actor.anim.mode = speed > HOLD_SPEED ? (actor.toolDeployed ? 'harvest' : 'run') : 'idle';
-  if (speed > HOLD_SPEED) actor.facing = Math.atan2(vx, vz);
+  actor.facing = trackFacing(world.tracks.hero, world.t, actor.facing);
+  settleTool(world, actor, speed);
 }
 
 function applyKeys(world, actor, keys) {
@@ -53,5 +57,49 @@ function applyKeys(world, actor, keys) {
   if (sample.mode === 'harvest' || sample.mode === 'upgrade') actor.anim.mode = 'harvest';
   else if (sample.mode === 'sell') actor.anim.mode = 'serve';
   else actor.anim.mode = speed > HOLD_SPEED ? 'run' : 'idle';
-  if (speed > HOLD_SPEED) actor.facing = Math.atan2(vx, vz);
+  const slide = keyDelta(keys, world.t);
+  if (speed >= WALKING && slide.speed > HOLD_SPEED) actor.facing = Math.atan2(slide.dx, slide.dz);
+  else if (Array.isArray(sample.face) && sample.face.length >= 2) {
+    actor.facing = Math.atan2(sample.face[0], sample.face[1]);
+  }
+  settleTool(world, actor, speed);
+}
+
+function keyDelta(keys, t) {
+  const a = sampleKeys(keys, Math.max(0, t - WINDOW));
+  const b = sampleKeys(keys, t + WINDOW);
+  if (!a || !b) return { dx: 0, dz: 0, speed: 0 };
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  return { dx, dz, speed: Math.hypot(dx, dz) / (2 * WINDOW) };
+}
+
+function windowed(track, t) {
+  const a = sampleHero(track, Math.max(0, t - WINDOW));
+  const b = sampleHero(track, t + WINDOW);
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  return { dx, dz, speed: Math.hypot(dx, dz) / (2 * WINDOW) };
+}
+
+/** 够快就用窗口方向；停下时沿用上一段真正在走的方向（t=13 柜台面朝顾客）。 */
+function trackFacing(track, t, fallback) {
+  const now = windowed(track, t);
+  if (now.speed >= WALKING) return Math.atan2(now.dx, now.dz);
+  for (let k = 1; k <= 90; k += 1) {
+    const past = windowed(track, t - k / 30);
+    if (past.speed >= WALKING) return Math.atan2(past.dx, past.dz);
+  }
+  return fallback;
+}
+
+/** 工具只在麦田里拿出来。田外（柜台、垫子）双手空着，姿态也不再是收割。 */
+function settleTool(world, actor, speed) {
+  const hasTool = actor.tool === 'scythe3' || actor.tool === 'mower4';
+  actor.toolDeployed = hasTool && actorInField(world, actor);
+  if (actor.toolDeployed) {
+    if (actor.anim.mode === 'run' || actor.anim.mode === 'idle') actor.anim.mode = 'harvest';
+    return;
+  }
+  if (actor.anim.mode === 'harvest') actor.anim.mode = speed >= WALKING ? 'run' : 'idle';
 }

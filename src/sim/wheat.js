@@ -104,8 +104,10 @@ export function actorInField(world, actor) {
 }
 
 function cutRadius(actor) {
-  if (actor.tool === 'mower4') return PROP.mower.diameter / 2;
-  if (actor.tool === 'scythe3') return PROP.scythe.diameter / 2;
+  // 刀盘视觉伸出：3 刃约 0.95，4 刃约 1.20。PROP.diameter 是刀片宽度，
+  // 用它的一半会在主角脚下留下一圈没割的麦子（t=48.5）。
+  if (actor.tool === 'mower4') return 1.2;
+  if (actor.tool === 'scythe3') return 0.95;
   return 0;
 }
 

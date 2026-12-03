@@ -89,12 +89,44 @@ function recycle(world, record, actor) {
   record.state = 'queue';
   record.bubble = null;
   record.travel = 0;
-  const p = pointAtDistance(record.path, back * (record.spacing ?? 0.6));
+  const slot = queueSlot(world, record);
+  const p = pointAtDistance(record.path, slot * (record.spacing ?? 0.6));
   actor.pos[0] = p[0];
   actor.pos[1] = p[1];
   actor.vel[0] = 0;
   actor.vel[1] = 0;
   actor.anim.mode = 'idle';
+  actor.facing = faceAlongQueue(record.path, slot * (record.spacing ?? 0.6));
+}
+
+function queueMates(world, record) {
+  const mates = [];
+  for (const other of world.customers) {
+    if (other.queueId !== record.queueId || other.follow || other.state === 'leaving') continue;
+    mates.push(other);
+  }
+  mates.sort((a, b) => a.queueIndex - b.queueIndex || (a.actorId < b.actorId ? -1 : 1));
+  return mates;
+}
+
+function queueSlot(world, record) {
+  const mates = queueMates(world, record);
+  const slot = mates.findIndex((item) => item.actorId === record.actorId);
+  return slot < 0 ? 0 : slot;
+}
+
+/** 面朝队头（柜台）。队头再往前外推一小段，避免人和目标重合时朝向变成 0。 */
+function faceAlongQueue(path, along) {
+  const here = pointAtDistance(path, along);
+  let ahead;
+  if (along > 0.2) ahead = pointAtDistance(path, along - 0.35);
+  else if (path.length >= 2) {
+    const dx = path[0][0] - path[1][0];
+    const dz = path[0][1] - path[1][1];
+    const len = Math.hypot(dx, dz) || 1;
+    ahead = [path[0][0] + (dx / len) * 0.35, path[0][1] + (dz / len) * 0.35];
+  } else ahead = [here[0] + 1, here[1]];
+  return Math.atan2(ahead[0] - here[0], ahead[1] - here[1]);
 }
 
 function stepCustomer(world, actor) {
@@ -126,6 +158,39 @@ function stepCustomer(world, actor) {
     actor.anim.mode = 'walk';
     actor.anim.speed = speed;
     if (record.travel >= (record.exitLen ?? 0)) recycle(world, record, actor);
+    else actor.facing = Math.atan2(
+      pointAtDistance(record.exitPath, record.travel + 0.1)[0] - actor.pos[0],
+      pointAtDistance(record.exitPath, record.travel + 0.1)[1] - actor.pos[1],
+    );
+    return;
+  }
+  if (record.path?.length) {
+    const spacing = record.spacing ?? 0.6;
+    const slot = queueSlot(world, record);
+    const along = slot * spacing;
+    const p = pointAtDistance(record.path, along);
+    const dx = p[0] - actor.pos[0];
+    const dz = p[1] - actor.pos[1];
+    const dist = Math.hypot(dx, dz);
+    const speed = record.walkSpeed ?? 1.5;
+    const step = speed / world.hz;
+    if (dist > 0.02) {
+      const m = Math.min(1, step / dist);
+      actor.pos[0] += dx * m;
+      actor.pos[1] += dz * m;
+      actor.facing = Math.atan2(dx, dz);
+      actor.anim.mode = 'walk';
+      actor.anim.speed = speed;
+    } else {
+      actor.pos[0] = p[0];
+      actor.pos[1] = p[1];
+      actor.facing = faceAlongQueue(record.path, along);
+      actor.anim.mode = 'idle';
+      actor.anim.speed = 0;
+    }
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    if (record.state !== 'leaving') record.state = slot === 0 ? 'atCounter' : 'queue';
     return;
   }
   actor.vel[0] = 0;

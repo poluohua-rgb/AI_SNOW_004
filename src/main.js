@@ -13,12 +13,15 @@ import { startApp } from './app.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') || 'replay';
+// 回放和截图默认走原片的 100 垫数字（t=68 显示 75）。?padQuirk=0 关掉。试玩默认按剩余金额。
+const quirkParam = params.get('padQuirk');
+const padQuirk = mode === 'play' ? quirkParam === '1' : quirkParam !== '0';
 
 startApp({
   mode,
   t: Number(params.get('t') ?? 0),
   speed: Number(params.get('speed') ?? 1),
-  padQuirk: params.get('padQuirk') === '1',
+  padQuirk,
   mute: params.get('mute') === '1' || mode === 'capture',
   debug: params.get('debug') === '1',
   ref: params.get('ref') || '',
