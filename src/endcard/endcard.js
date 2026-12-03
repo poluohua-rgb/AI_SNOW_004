@@ -114,7 +114,8 @@ export function createEndcard(overlay) {
   let gloveSquash = null;
 
   const flakes64 = [0, 1, 2].map((variant) => createDynamicTexture(`endcard-flake-${variant}`, 64, 64));
-  const flakeTex = flakes64.map((tex) => tex.texture);
+  const glowTex = createDynamicTexture('endcard-flake-glow', 256, 256);
+  const flakeTex = [...flakes64.map((tex) => tex.texture), glowTex.texture];
 
   // 静态贴图等字体加载完（app 在第一次 draw 之前 await loadFonts）再画，第一次 update 时画一次。
   let staticPainted = false;
@@ -125,6 +126,7 @@ export function createEndcard(overlay) {
     buttonTex.redraw((ctx) => paintButton(ctx), null);
     noteTex.redraw((ctx) => paintDisclaimer(ctx, DISCLAIMER), null);
     flakes64.forEach((tex, variant) => tex.redraw((ctx) => paintSnowflake(ctx, variant), null));
+    glowTex.redraw((ctx) => paintSnowflake(ctx, 3), null);
   }
   const flakes = [];
   for (let i = 0; i < 14; i += 1) {

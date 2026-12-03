@@ -1,7 +1,8 @@
 /**
  * OWNER: WP07 — paintSnowflake(ctx, variant)，variant 0..2。
- * 0 六瓣菱形晶片（原片里最大的那种），1 带侧枝的枝晶，2 小六角星。
- * 白色主体、淡青描边，透明度由运行时按每片 0.35–0.95 设置。
+ * 0 六瓣菱形晶片（原片里最大的那种），1 带侧枝的枝晶，2 小六角星，
+ * 3 只给按钮那一朵：软边光晕，没有长星芒。
+ * 白色主体、淡青描边，透明度由运行时按每片设置。
  */
 import { ellipse, snowflakePetals, snowflakeStroke } from './kit.js';
 
@@ -70,6 +71,23 @@ function star(ctx, c, r) {
 }
 
 /**
+ * 按钮那一朵的光晕。f2226 相对静止帧的额外亮度从中心一直淡到大约 140 px，
+ * 不是贴图边缘一刀切，也不是长星芒。
+ */
+function softGlow(ctx, c, r) {
+  const glow = ctx.createRadialGradient(c, c, r * 0.02, c, c, r);
+  glow.addColorStop(0, 'rgba(255,255,255,0.42)');
+  glow.addColorStop(0.22, 'rgba(255,255,255,0.38)');
+  glow.addColorStop(0.42, 'rgba(248,252,255,0.26)');
+  glow.addColorStop(0.62, 'rgba(236,248,255,0.14)');
+  glow.addColorStop(0.8, 'rgba(255,255,255,0.05)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ellipse(ctx, c, c, r, r);
+  ctx.fill();
+}
+
+/**
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} variant
  */
@@ -80,9 +98,10 @@ export function paintSnowflake(ctx, variant = 0) {
   ctx.clearRect(0, 0, w, h);
   const c = Math.min(w, h) / 2;
   const r = c * 0.92;
-  const v = ((variant | 0) % 3 + 3) % 3;
+  const v = ((variant | 0) % 4 + 4) % 4;
   if (v === 0) crystal(ctx, c, r);
   else if (v === 1) dendrite(ctx, c, r);
-  else star(ctx, c, r);
+  else if (v === 2) star(ctx, c, r);
+  else softGlow(ctx, c, c);
   ctx.restore();
 }

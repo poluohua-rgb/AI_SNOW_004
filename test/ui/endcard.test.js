@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { CARD, CENTER2_REST, cardBoxes, centerOffset, slot } from '../../src/endcard/carousel.js';
+import { endcardFlakes } from '../../src/endcard/snow.js';
 import { GLOVE, handPosition } from '../../src/endcard/hand.js';
 import { BADGE_CANVAS, BADGE_TEXT } from '../../src/endcard/art/badges.js';
 import { BUTTON_CANVAS, BUTTON_TEXT } from '../../src/endcard/art/button.js';
@@ -58,7 +59,7 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   const farLeft = slot(-2);
   near(farLeft.x, 33, 2, 'outer left edge');
 
-  for (const [t, index] of [[73.5, 0], [74.5, 1], [77.633, 3]]) {
+  for (const [t, index] of [[73.5, 0], [74.5, 1]]) {
     const pose = endcardPose(t);
     near(pose.center, index, 0.001, `center ${t}`);
     const focus = pose.cards.find((card) => card.index === index);
@@ -67,6 +68,15 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
     near(focus.w, CARD.w, 0.2, `card w ${t}`);
     near(focus.h, CARD.h, 0.2, `card h ${t}`);
   }
+  const last = 2329 / 30;
+  const endCenter = centerOffset(last);
+  const prevCenter = centerOffset(2328 / 30);
+  near(endCenter, 2 + 134 / 137, 0.002, 'swipe 3 has not settled at f2329');
+  near(endCenter - prevCenter, 6 / 137, 0.004, 'swipe 3 speed at the last frame');
+  const endPose = endcardPose(last);
+  const card3 = endPose.cards.find((card) => card.index === 3);
+  assert.ok(card3.x > CARD.x + 2, `card 3 still short of rest, x=${card3.x}`);
+  assert.ok(centerOffset(77.667) < 2.99, 'the pose stays unfinished after the last frame');
   const rest2 = endcardPose(76.5);
   near(rest2.center, 2, 0.001, 'center 76.5');
   const card2 = rest2.cards.find((card) => card.index === 2);
@@ -104,6 +114,33 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   assert.ok(centerOffset(74.2) > 0.15 && centerOffset(74.2) < 0.7);
   assert.ok(Math.abs(centerOffset(75.933) - 1) < 0.05, 'swipe 2 starts at f2278');
   assert.equal(cardBoxes(73.5).length, 5);
+
+  const flakes = endcardFlakes(74.8);
+  assert.equal(flakes.length, 14);
+  const sizes = flakes.map((flake) => flake.size).sort((a, b) => a - b);
+  near(sizes[0], 18, 0.1, 'smallest flake');
+  near(sizes[6], 42, 0.1, 'median flake');
+  near(sizes[13], 80, 0.1, 'largest flake');
+  const later = endcardFlakes(75.0);
+  let dy = 0;
+  let dx = 0;
+  let n = 0;
+  for (let i = 0; i < flakes.length; i += 1) {
+    const y = later[i].y - flakes[i].y;
+    const x = later[i].x - flakes[i].x;
+    if (y > 0 && y < 30 && Math.abs(x) < 20) {
+      dy += y;
+      dx += x;
+      n += 1;
+    }
+  }
+  assert.ok(n >= 10, `tracked flakes ${n}`);
+  const vy = dy / n / 0.2;
+  const vx = dx / n / 0.2;
+  assert.ok(vy > 30 && vy < 100, `fall speed ${vy}`);
+  assert.ok(vx > -5 && vx < 25, `drift ${vx}`);
+  const pass = endcardFlakes(74.2).find((flake) => flake.variant === 3);
+  assert.ok(pass && pass.size > 240, 'button flake uses the soft glow');
 });
 
 test('endcard art keeps the filmed text and covers each element box', () => {

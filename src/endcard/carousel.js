@@ -35,15 +35,30 @@ export function slot(offset) {
 }
 
 /**
- * 中心卡序号。三次左滑的起止帧跟手套开始移动和卡片落定：
- * 2222→2233（74.07–74.43）、2277→2289（75.90–76.30）、2318→2329（77.27–77.63）。
- * 离开第 2 张时 CENTER2_REST 的外扩跟着收回，77.63 两侧间距回到普通槽位。
+ * 中心卡序号。前两次左滑起止帧跟手套开始移动和卡片落定：
+ * 2222→2233（74.07–74.43）、2277→2289（75.90–76.30）。
+ * 第三次 2318 起。原片 f2329 还在往左走（相对 f2318 的画面位移 134 px，末步约 6 px），
+ * 按没停稳保持，不收到整数 3。离开第 2 张时 CENTER2_REST 的外扩跟着这个进度收回。
  */
 const SWIPES = [
   { t0: 2222 / 30, t1: 2233 / 30, from: 0, to: 1 },
   { t0: 2277 / 30, t1: 2289 / 30, from: 1, to: 2 },
-  { t0: 2318 / 30, t1: 2329 / 30, from: 2, to: 3 },
 ];
+
+/** 第 3 滑各帧相对 f2318 的画面位移（px）。停稳大约还要 137，片尾只走到 134。 */
+const SWIPE3_T0 = 2318 / 30;
+const SWIPE3_SHIFT = [0, 5, 15, 26, 39, 53, 70, 86, 101, 115, 128, 134];
+const SWIPE3_FULL = 137;
+
+function swipe3Progress(t) {
+  const frame = (t - SWIPE3_T0) * 30;
+  if (frame <= 0) return 0;
+  const last = SWIPE3_SHIFT.length - 1;
+  if (frame >= last) return SWIPE3_SHIFT[last] / SWIPE3_FULL;
+  const i = Math.floor(frame);
+  const u = frame - i;
+  return (SWIPE3_SHIFT[i] + (SWIPE3_SHIFT[i + 1] - SWIPE3_SHIFT[i]) * u) / SWIPE3_FULL;
+}
 
 export function centerOffset(t) {
   let center = 0;
@@ -54,7 +69,8 @@ export function centerOffset(t) {
     }
     center = swipe.to;
   }
-  return center;
+  if (t < SWIPE3_T0) return center;
+  return center + swipe3Progress(t);
 }
 
 function wrapDelta(index, center) {
