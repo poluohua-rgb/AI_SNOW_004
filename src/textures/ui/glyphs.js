@@ -93,13 +93,13 @@ function digitPath(ctx, ch, w, sw) {
   }
 }
 
-/** 文本在 em 下的总宽。 */
-export function digitsWidth(text) {
+/** 文本在 em 下的总宽。advance 可覆盖个别字宽，gap 是字间距（em）。 */
+export function digitsWidth(text, { advance = null, gap = DIGIT_GAP } = {}) {
   const chars = String(text).split('');
   let total = 0;
   chars.forEach((ch, i) => {
-    total += DIGIT_ADVANCE[ch] ?? 0.6;
-    if (i < chars.length - 1) total += DIGIT_GAP;
+    total += advance?.[ch] ?? DIGIT_ADVANCE[ch] ?? 0.6;
+    if (i < chars.length - 1) total += gap;
   });
   return total;
 }
@@ -107,6 +107,7 @@ export function digitsWidth(text) {
 /**
  * 粗体几何数字。x 由 align 决定（'left' | 'center' | 'right'），y 是大写顶部，size 是大写高（px）。
  * shadow：{ dx, dy, color, blur } 或 null。outline：{ width, color } 或 null，画在字形外侧。
+ * advance / gap 覆盖字宽和字距（em），垫面数字比 HUD 排得紧。
  */
 export function drawDigits(ctx, text, {
   x = 0,
@@ -117,9 +118,11 @@ export function drawDigits(ctx, text, {
   weight = STROKE,
   shadow = null,
   outline = null,
+  advance = null,
+  gap = DIGIT_GAP,
 } = {}) {
   const str = String(text);
-  const width = digitsWidth(str) * size;
+  const width = digitsWidth(str, { advance, gap }) * size;
   let left = x;
   if (align === 'center') left = x - width / 2;
   else if (align === 'right') left = x - width;
@@ -127,7 +130,7 @@ export function drawDigits(ctx, text, {
   const pass = (fill, extra, dx = 0, dy = 0) => {
     let pen = left + dx;
     for (const ch of str) {
-      const w = DIGIT_ADVANCE[ch] ?? 0.6;
+      const w = advance?.[ch] ?? DIGIT_ADVANCE[ch] ?? 0.6;
       ctx.save();
       ctx.translate(pen, y + dy);
       ctx.scale(size, size);
@@ -141,7 +144,7 @@ export function drawDigits(ctx, text, {
       ctx.strokeStyle = fill;
       ctx.stroke();
       ctx.restore();
-      pen += (w + DIGIT_GAP) * size;
+      pen += (w + gap) * size;
     }
   };
 
