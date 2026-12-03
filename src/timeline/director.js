@@ -11,6 +11,7 @@ import { holdCeilings } from '../sim/counter.js';
 import { addStacked, stackCount, stackSlotPos } from '../sim/stacks.js';
 import { spawnFlying } from '../sim/transfers.js';
 import { launchFromStack } from '../sim/transfers.js';
+import { applyStateTrack } from './stateTrack.js';
 
 function freshTimeline() {
   return {
@@ -281,6 +282,11 @@ function pourFeed(world, ev) {
   }
 }
 
+function trackDriven(world) {
+  if (world.mode === 'play') return false;
+  return (world.script?.events ?? []).some((event) => event.type === 'flow.hold');
+}
+
 function ensureSaleStock(world) {
   const sale = world.saleSchedule?.[world.saleCursor];
   if (!sale || world.t + 1e-9 < sale.t) return;
@@ -387,6 +393,7 @@ export function createDirector(script) {
         }
         break;
       case 'pad.pay':
+        if (trackDriven(world)) break;
         if (ev.fund && ev.pad) funded.add(ev.pad);
         if (holdFlows && (ev.actor ?? 'hero') === 'hero') {
           world.timeline.planned['hero.cash'] = (world.timeline.planned['hero.cash'] ?? 0) - (ev.count ?? 0);
@@ -405,6 +412,7 @@ export function createDirector(script) {
         world.timeline.curves[ev.target] = ev.samples ?? [];
         break;
       case 'stack.step':
+        if (trackDriven(world)) break;
         world.timeline.planned[ev.target] = (world.timeline.planned[ev.target] ?? 0) + ev.delta;
         if (ev.flight && ev.delta > 0 && launchMilk(world, ev.target, ev.flight)) {
           world.timeline.stepLog.push({
@@ -425,6 +433,7 @@ export function createDirector(script) {
         });
         break;
       case 'flow.batch':
+        if (trackDriven(world)) break;
         if (ev.kind === 'feed') pourFeed(world, ev);
         world.bus.emit('flow.batch', { t: ev.t, kind: ev.kind, station: ev.station, count: ev.count });
         break;
@@ -455,6 +464,10 @@ export function createDirector(script) {
 
   function flush(world) {
     pending = [];
+    if (trackDriven(world)) {
+      applyStateTrack(world);
+      return;
+    }
     holdCeilings(world);
     reconcile(world);
     const hero = world.actor('hero');

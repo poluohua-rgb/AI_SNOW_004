@@ -21,7 +21,7 @@ export function watermarkAlphas(t, side) {
   if (side === 'none') return { left: 0, right: 0, leftLate: 0 };
   const toRight = fade(t, 16, 16.6);
   const toLeft = fade(t, 44.6, 45);
-  const out = 1 - fade(t, 72.267, 72.467);
+  const out = 1 - fade(t, 72.1, 72.3);
   return {
     left: (1 - toRight) * (1 - toLeft) * out,
     right: toRight * (1 - toLeft) * out,

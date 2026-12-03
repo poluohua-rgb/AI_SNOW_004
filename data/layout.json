@@ -679,18 +679,6 @@
     },
     {
       "type": "crate",
-      "id": "crate_se_1",
-      "pos": [
-        1.45,
-        0.0,
-        5.9
-      ],
-      "rotY": 0.0,
-      "variant": 0,
-      "locked": true
-    },
-    {
-      "type": "crate",
       "id": "crate_se_2",
       "pos": [
         1.6904,
@@ -1256,7 +1244,6 @@
       "cash2",
       "feed2",
       "pallet2",
-      "crate_se_1",
       "crate_se_2",
       "crate_se_3",
       "queue2"

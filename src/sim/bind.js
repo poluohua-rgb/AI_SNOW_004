@@ -16,6 +16,20 @@ function asList(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/** 蓝篮左后方的筐底。柜台局部 +Z 朝顾客，篮心在台面偏前。 */
+function counterMilkPos(station) {
+  const length = 1.4;
+  const height = 0.36;
+  const localX = length * 0.08 - 0.12;
+  const localZ = 0.08 - 0.12;
+  const ry = station.rotY ?? 0;
+  const c = Math.cos(ry);
+  const s = Math.sin(ry);
+  const x = station.pos[0] + localX * c + localZ * s;
+  const z = (station.pos[2] ?? station.stand?.[1] ?? 0) - localX * s + localZ * c;
+  return [x, height + 0.04, z];
+}
+
 function lockFrom(world, lists) {
   for (const list of lists) {
     for (const item of list ?? []) {
@@ -168,7 +182,7 @@ export function bind(world) {
           pos: [ax, station.pos[1] ?? 0, az],
           rotY: 0,
         },
-        layout: { kind: 'grid', nx: 4, nz: 3, dx: 0.34, dz: 0.28, dy: 0.04 },
+        layout: { kind: 'grid', nx: 6, nz: 4, dx: 0.26, dz: 0.32, dy: 0.06 },
       });
     }
     if (station.type === 'counter') {
@@ -178,8 +192,8 @@ export function bind(world) {
         stationId: station.id,
         anchor: {
           kind: 'world',
-          pos: [station.pos[0], 0.4, station.pos[2] ?? station.stand[1]],
-          rotY: 0,
+          pos: counterMilkPos(station),
+          rotY: station.rotY ?? 0,
         },
         layout: { kind: 'grid', nx: 2, nz: 2, dx: STACK.milk.dx, dz: STACK.milk.dx, dy: STACK.milk.dy },
       });

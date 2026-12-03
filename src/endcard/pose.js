@@ -87,7 +87,7 @@ export function ctaState(t) {
  * @param {{ center?: number }} [override]
  */
 export function endcardPose(t, override = {}) {
-  const on = t >= 72.267;
+  const on = t >= 72.1;
   const center = override.center ?? centerOffset(t);
   return {
     on,

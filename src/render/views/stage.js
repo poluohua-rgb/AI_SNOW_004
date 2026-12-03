@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { backgroundState } from '../../endcard/background.js';
-import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
+import { PROP, PX_PER_UNIT_Y, STACK } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { projectWorld } from '../../config/camera.js';
@@ -212,6 +212,34 @@ function makeItems() {
   return { group, views, dummy };
 }
 
+/**
+ * t66.50 原片：竖直段从 y679 到 y76（604 px），按 10 px/捆数出 56 捆，
+ * 剩下的沿屏幕右上方弯成拱，间距拉开，不再把整塔竖直送出画面顶。
+ */
+function cashArchPose(world, stack, item, p, rot) {
+  if (stack.type !== 'cash' || stack.anchor?.kind !== 'actor') return null;
+  const upright = 56;
+  const i = item.slot ?? 0;
+  if (i < upright) return null;
+  const top = stackSlotPos(world, stack, upright - 1);
+  const nArch = Math.max(1, stack.items.length - upright);
+  const u = (i - upright + 1) / (nArch + 0.15);
+  const ang = Math.min(u, 1) * Math.PI * 0.82;
+  const radius = 0.92;
+  const rx = Math.SQRT1_2;
+  const rz = Math.SQRT1_2;
+  return {
+    p: [
+      top[0] + radius * (1 - Math.cos(ang)) * rx,
+      top[1] + radius * Math.sin(ang) * 0.42,
+      top[2] + radius * (1 - Math.cos(ang)) * rz,
+    ],
+    rot,
+    rotX: 0,
+    roll: ang * 0.85,
+  };
+}
+
 function itemPose(world, item, byId) {
   if (item.state === 'stacked' && item.stackId && world.stack) {
     const stack = world.stack(item.stackId);
@@ -239,6 +267,8 @@ function itemPose(world, item, byId) {
         if (Number.isFinite(y)) p[1] = y + 0.02;
         return { p, rot, rotX: Math.PI / 2 };
       }
+      const carried = cashArchPose(world, stack, item, p, rot);
+      if (carried) return carried;
       return { p, rot };
     }
   }
@@ -389,7 +419,7 @@ export function createStage(scene, layout) {
     for (const actor of world.actors ?? []) {
       live.add(actor.id);
       const rig = ensureRig(actor);
-      rig.root.visible = true;
+      rig.root.visible = actor.trackHidden !== true;
       const px = actor.pos[0];
       const pz = actor.pos[1];
       const face = facingView(world, actor);
@@ -447,9 +477,9 @@ export function createStage(scene, layout) {
       const view = items.views[item.type] ?? items.views.bale;
       const n = counts[item.type] ?? 0;
       if (n >= ITEM_CAP) continue;
-      let { p, rot, rotX } = itemPose(world, item, env.byId);
+      let { p, rot, rotX, roll: posedRoll } = itemPose(world, item, env.byId);
       let pitch = rotX ?? 0;
-      let roll = 0;
+      let roll = posedRoll ?? 0;
       let lift = rotX ? view.height * 0.15 : view.height / 2;
       if (padPx && billAimsAtExpand(item, pad)) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
@@ -462,6 +492,11 @@ export function createStage(scene, layout) {
         pitch = clamp(Math.sin(ang) * 0.35, -0.5, 0.5);
         roll = clamp((ang - Math.PI / 2) * 1.05 + wobble, -1.1, 1.1);
         lift = 0;
+      } else if (item.state === 'flying' && item.flight?.path) {
+        pitch = Math.PI / 2;
+        rot = item.rotY ?? rot;
+        roll = 0;
+        lift = view.height * 0.15;
       } else if (item.state === 'flying' && item.flight) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
         pitch = u * Math.PI;

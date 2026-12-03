@@ -36,10 +36,10 @@ export const GAMEPLAY = Object.freeze({
   /** 解锁扩展区之后进入结算页的延迟。 */
   endcardDelay: 1.9,
   glowSec: 0.8,
-  /** 栈板 4×2×2。 */
+  /** 栈板 4×2 占地，最多 4 层（32 捆）。原片满板是 4×2×4。 */
   palletNx: 4,
   palletNz: 2,
-  palletLayers: 2,
+  palletLayers: 4,
   followHalfLife: 0.17,
   /**
    * 规格里的垫价格。运行时读 layout.pads，缺字段时才退回这里。

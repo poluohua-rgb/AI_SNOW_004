@@ -217,7 +217,7 @@
       "mode": "harvest",
       "tool": "scythe3",
       "offscreen": true,
-      "note": "pallet1 reaches full 4x2x2=16 bales"
+      "note": "pallet1 holds 12 at f1035 and reaches 32 (4x2x4) by f1608"
     },
     {
       "t": 36.0,

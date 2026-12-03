@@ -228,7 +228,7 @@ export function createEndcard(overlay) {
   if (canvas) {
     canvas.addEventListener('pointerdown', (ev) => {
       const world = worldRef;
-      if (!world || world.t < 72.267) return;
+      if (!world || world.t < 72.1) return;
       const pt = localPoint(canvas, ev);
       const pose = endcardPose(world.t, world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
       if (pose.cta.alpha > 0.8 && hit(pt, pose.cta)) {

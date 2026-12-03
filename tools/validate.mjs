@@ -8,6 +8,8 @@ import { containsShape, pointInPoly } from '../src/sim/geom.js';
 import { stackCount } from '../src/sim/stacks.js';
 import { createWorld } from '../src/sim/world.js';
 import { replayTracks } from '../src/timeline/loaders.js';
+import { diffSnapshot } from '../src/timeline/stateTrack.js';
+import stateTracks from '../src/timeline/data/state-tracks.json' with { type: 'json' };
 import cameraTrack from '../src/timeline/data/camera-track.json' with { type: 'json' };
 import checkpoints from '../src/timeline/data/checkpoints.json' with { type: 'json' };
 import heroTrack from '../src/timeline/data/hero-track.json' with { type: 'json' };
@@ -292,6 +294,16 @@ export function evaluate(world, items = checkpoints.items) {
     }
   };
   const jumps = [];
+  const snapshotMisses = [];
+  let snapAt = 0;
+  const checkSnapshots = () => {
+    while (snapAt < stateTracks.snapshots.length && stateTracks.snapshots[snapAt].t <= world.t + 1e-9) {
+      const snap = stateTracks.snapshots[snapAt];
+      const bad = diffSnapshot(world, snap);
+      if (bad.length) snapshotMisses.push({ t: snap.t, bad });
+      snapAt += 1;
+    }
+  };
   let prev = towerSnapshot(world);
   let prevTick = world.tick;
   const sampleFrame = () => {
@@ -320,13 +332,15 @@ export function evaluate(world, items = checkpoints.items) {
   };
   take();
   sampleFrame();
+  checkSnapshots();
   while (world.tick < END_TICK) {
     world.step();
     take();
     sampleFrame();
+    checkSnapshots();
   }
   const corrections = world.timeline?.corrections ?? [];
-  return { failures, frameMisses, corrections, jumps, tick: world.tick, hash: world.hash() };
+  return { failures, frameMisses, snapshotMisses, corrections, jumps, tick: world.tick, hash: world.hash() };
 }
 
 function towerSnapshot(world) {
@@ -347,9 +361,9 @@ function towerSnapshot(world) {
 
 function main() {
   const tracks = replayTracks(cameraTrack, heroTrack);
-  const a = createWorld({ tracks });
+  const a = createWorld({ tracks, padQuirk: true });
   const report = evaluate(a);
-  const b = createWorld({ tracks });
+  const b = createWorld({ tracks, padQuirk: true });
   b.seek(77.667);
   const problems = [];
   if (a.tick !== END_TICK || b.tick !== END_TICK) problems.push(`tick ${a.tick}/${b.tick} !== ${END_TICK}`);
@@ -359,6 +373,11 @@ function main() {
     for (const item of big) problems.push(`correction t=${item.t} ${item.target} delta=${item.delta}`);
     for (const item of report.jumps) {
       problems.push(`jump t=${item.t} ${item.target} delta=${item.delta} scripted=${item.scripted} fixed=${item.fixed}`);
+    }
+  }
+  if (report.snapshotMisses?.length) {
+    for (const miss of report.snapshotMisses) {
+      problems.push(`snapshot t=${miss.t} ${miss.bad.slice(0, 8).join('; ')}`);
     }
   }
   if (report.failures.length) {

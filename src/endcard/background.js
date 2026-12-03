@@ -4,7 +4,7 @@
  * 背景抬亮一档，实测均值只差 1–2）。模糊 pass 在 render/post/blur.js，stage 读这里。
  */
 
-export const BLUR_T0 = 72.267;
+export const BLUR_T0 = 72.1;
 export const BLUR_DUR = 0.333;
 
 export function backgroundState(t) {

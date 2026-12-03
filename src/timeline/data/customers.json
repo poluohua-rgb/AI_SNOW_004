@@ -216,67 +216,66 @@
       },
       {
         "round": 2,
-        "t": 35.8,
-        "frame": 1074,
+        "t": 35.533,
+        "frame": 1066,
         "seller": "hero",
         "pay": 4,
+        "milk": 4,
         "cashFlyFrame": 1081
       },
       {
         "round": 2,
-        "t": 36.8,
-        "frame": 1104,
+        "t": 36.467,
+        "frame": 1094,
         "seller": "hero",
-        "pay": 4,
+        "pay": 8,
+        "milk": 8,
         "cashFlyFrame": 1111
       },
       {
         "round": 2,
-        "t": 37.7,
-        "frame": 1131,
+        "t": 37.533,
+        "frame": 1126,
         "seller": "hero",
         "pay": 4,
+        "milk": 4,
         "cashFlyFrame": 1131
       },
       {
         "round": 2,
-        "t": 38.4,
-        "frame": 1152,
+        "t": 38.467,
+        "frame": 1154,
         "seller": "hero",
-        "pay": 4,
+        "pay": 8,
+        "milk": 8,
         "cashFlyFrame": 1159
       },
       {
         "round": 2,
-        "t": 39.33,
-        "frame": 1180,
+        "t": 39.467,
+        "frame": 1184,
         "seller": "hero",
         "pay": 4,
+        "milk": 4,
         "cashFlyFrame": 1186
       },
       {
         "round": 3,
-        "t": 41.6,
-        "frame": 1248,
-        "seller": "helper2",
-        "pay": 4,
-        "note": "helper2 first auto-sale (HUD 4->8)"
-      },
-      {
-        "round": 3,
-        "t": 42.23,
-        "frame": 1267,
+        "t": 42.067,
+        "frame": 1262,
         "seller": "helper2",
         "pay": 8,
-        "note": "2 rapid sales / accumulated cash (HUD 8->16)"
+        "milk": 8,
+        "note": "helper2 first sale, 2 crates; cash lands at f1262 (HUD 8->16)"
       },
       {
         "round": 3,
-        "t": 43.23,
-        "frame": 1297,
+        "t": 43.067,
+        "frame": 1292,
         "seller": "helper2",
         "pay": 4,
-        "note": "HUD 16->20"
+        "milk": 4,
+        "note": "sale #13, 1 crate; HUD 16->20"
       },
       {
         "round": 4,
@@ -284,7 +283,7 @@
         "frame": 1816,
         "seller": "helper2",
         "pay": 4,
-        "note": "resumes after pool1 milk fetch"
+        "note": "on-screen sales after the pool fetch. The 75-bill tower is helper2's offscreen sales from f1324 to f1944; the track places that cash, these rows do not invent those sales"
       },
       {
         "round": 4,

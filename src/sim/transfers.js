@@ -71,7 +71,17 @@ function emitLaunch(world, item, fromStack, to, context) {
   }
 }
 
-function beginFlight(world, item, p0, p2, { toId, toSlot, consume, dur, arc, context, fromStack }) {
+function pointOnPath(path, u) {
+  const segs = path.length - 1;
+  const x = Math.min(1, Math.max(0, u)) * segs;
+  const i = Math.min(segs - 1, Math.floor(x));
+  const f = x - i;
+  const a = path[i];
+  const b = path[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+function beginFlight(world, item, p0, p2, { toId, toSlot, consume, dur, arc, context, fromStack, path }) {
   const ctrl = flightControl(p0, p2, arc);
   item.state = 'flying';
   item.stackId = undefined;
@@ -84,13 +94,14 @@ function beginFlight(world, item, p0, p2, { toId, toSlot, consume, dur, arc, con
     toStackId: toId ?? '',
     toSlot: toSlot ?? 0,
     consume: Boolean(consume),
+    path: path ?? null,
   };
   world.flights.push(item.id);
   emitLaunch(world, item, fromStack, toId || 'consume', context);
   return item;
 }
 
-export function spawnFlying(world, { type, p0, toId, context, dur, arc, consume, point }) {
+export function spawnFlying(world, { type, p0, toId, context, dur, arc, consume, point, path }) {
   const to = toId ? world.stack(toId) : null;
   if (to && to.capacity != null && to.items.length + to.reserved >= to.capacity) return null;
   const item = makeItem(world, type, p0);
@@ -109,6 +120,7 @@ export function spawnFlying(world, { type, p0, toId, context, dur, arc, consume,
     arc: arc ?? GAMEPLAY.arcHeight,
     context,
     fromStack: 'spawn',
+    path,
   });
 }
 
@@ -179,7 +191,7 @@ function stepFlights(world) {
       landItem(world, item);
       continue;
     }
-    const pos = bezier2(flight.p0, flight.p1, flight.p2, u);
+    const pos = flight.path?.length > 1 ? pointOnPath(flight.path, u) : bezier2(flight.p0, flight.p1, flight.p2, u);
     item.pos[0] = pos[0];
     item.pos[1] = pos[1];
     item.pos[2] = pos[2];

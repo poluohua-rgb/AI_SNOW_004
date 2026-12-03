@@ -20,8 +20,10 @@ function headPoint(actor) {
 
 export function createBubbles(overlay) {
   const wantTex = createDynamicTexture('bubble-want', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
+  const want2Tex = createDynamicTexture('bubble-want-2', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
   const doneTex = createDynamicTexture('bubble-done', BUBBLE_SIZE.w * 2, BUBBLE_SIZE.h * 2);
   wantTex.redraw((ctx) => paintBubble(ctx, { state: 'want', count: 4 }), null);
+  want2Tex.redraw((ctx) => paintBubble(ctx, { state: 'want', count: 2 }), null);
   doneTex.redraw((ctx) => paintBubble(ctx, { state: 'done' }), null);
   const quads = [];
   for (let i = 0; i < POOL; i += 1) {
@@ -70,7 +72,8 @@ export function createBubbles(overlay) {
         const h = BUBBLE_SIZE.h * scale;
         const quad = quads[slot];
         slot += 1;
-        quad.material.map = record.bubble === 'done' ? doneTex.texture : wantTex.texture;
+        const wantMap = record.crates === 2 ? want2Tex.texture : wantTex.texture;
+        quad.material.map = record.bubble === 'done' ? doneTex.texture : wantMap;
         quad.visible = true;
         placeQuad(quad, px - BUBBLE_SIZE.cx * scale, py - BUBBLE_SIZE.cy * scale, w, h);
         quad.scale.set(scale, scale, 1);
