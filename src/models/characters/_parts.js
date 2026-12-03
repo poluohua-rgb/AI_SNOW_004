@@ -134,9 +134,9 @@ export function triangleCount(root) {
   return Math.round(n);
 }
 
-/** 光柱余晖：视频里角色在光柱里仍保持本色，只是微微发亮，所以最多 0.3 的青色自发光。 */
+/** 光柱余晖：视频里角色在光柱里裹一层青白亮光，本色仍可辨，所以最多 0.5 的青色自发光。 */
 export function setGlowOn(materials, v) {
-  const k = Math.max(0, Math.min(1, v)) * 0.3;
+  const k = Math.max(0, Math.min(1, v)) * 0.5;
   for (const m of materials) {
     if (!m.emissive) continue;
     m.emissive.set(HEX.pillarCyan).multiplyScalar(k);

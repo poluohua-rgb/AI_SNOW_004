@@ -25,8 +25,8 @@ export function createCrate() {
   const { width, height } = DIMS.crate;
   if (!crateMats) {
     // 原片木箱顶面最亮，朝镜头右侧的 +Z 面稍暗，左侧 -X 面最暗（t46.00：#D8A052 / 约 #B87030 / #99511D）。
-    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT, color: '#F4DAC4' });
-    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT, color: '#CEAC94' });
+    const side = envMat({ map: crateTexture('side'), tint: WOOD_TINT, color: '#DEB99B' });
+    const sideB = envMat({ map: crateTexture('sideB'), tint: WOOD_TINT, color: '#BB9275' });
     const top = envMat({ map: crateTexture('top'), tint: WOOD_TINT });
     // 关键帧里朝 -X 的面斜撑是 \，朝 +Z 的面是 /。
     crateMats = [sideB, sideB, top, top, side, side];

@@ -17,12 +17,13 @@ function mudPainter(ctx, w, h, rng) {
   const low = fbm(rng, [3, 6, 12], [0.5, 0.32, 0.18]);
   const grain = valueGrid(rng, 128);
   fillPixels(ctx, w, h, (u, v) => {
-    const k = 1 + (low(u, v) - 0.5) * 0.07 + (grain.at(u, v) - 0.5) * 0.07;
+    // 起伏和颗粒幅度按 t30 / t44 原片净泥地高通标准差（2.9–3.7）定。
+    const k = 1 + (low(u, v) - 0.5) * 0.09 + (grain.at(u, v) - 0.5) * 0.1;
     return scaleRgb(base, k);
   });
   // 细砂粒：亮粒多、暗粒少，尺寸 1–2 px（屏幕上不到 1.5 px）。
   const light = rgbCss(mixRgb(base, [255, 236, 206], 0.35), 0.55);
-  const dark = rgbCss(scaleRgb(base, 0.86), 0.45);
+  const dark = rgbCss(scaleRgb(base, 0.82), 0.5);
   for (let i = 0; i < 2600; i += 1) {
     wrapDot(ctx, w, h, rng() * w, rng() * h, 0.6 + rng() * 0.9, light);
   }

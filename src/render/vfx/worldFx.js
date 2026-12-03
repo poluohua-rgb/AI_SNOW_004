@@ -343,10 +343,11 @@ function syncTrails(world, trails) {
   });
 }
 
+/** heart 是中间几条光丝：原片三处光柱中心都是接近白色的高亮芯。 */
 const PALETTE = {
-  cyan: { core: '#14C4FF', halo: '#7BE7FF' },
-  gold: { core: '#E8A018', halo: '#FFE28A' },
-  ice: { core: '#7EC8FF', halo: '#E7F6FF' },
+  cyan: { core: '#14C4FF', halo: '#7BE7FF', heart: '#E6FCFF' },
+  gold: { core: '#F0A814', halo: '#FFE28A', heart: '#FFF8DC' },
+  ice: { core: '#5FB8FF', halo: '#E7F6FF', heart: '#FFFFFF' },
 };
 
 function pillarKind(payload) {
@@ -426,12 +427,12 @@ function placePillar(slot, world, payload) {
     streak.group.scale.y = h;
     const edge = Math.abs(streak.side);
     streak.mat.blending = THREE.NormalBlending;
-    streak.mat.uniforms.uColor.value.set(edge < 0.18 ? colors.halo : colors.core);
-    streak.mat.uniforms.uOpacity.value = (edge < 0.18 ? 0.78 : 0.42) * fade;
+    streak.mat.uniforms.uColor.value.set(edge < 0.18 ? colors.heart : edge < 0.45 ? colors.halo : colors.core);
+    streak.mat.uniforms.uOpacity.value = (edge < 0.18 ? 0.96 : edge < 0.45 ? 0.8 : 0.6) * fade;
   });
   slot.glow.scale.setScalar(0.7 + riseE * 0.2);
-  slot.glowMat.uniforms.uColor.value.set(colors.core);
-  slot.glowMat.uniforms.uOpacity.value = 0.22 * fade;
+  slot.glowMat.uniforms.uColor.value.set(colors.heart);
+  slot.glowMat.uniforms.uOpacity.value = 0.9 * fade;
 }
 
 function activePillars(world) {

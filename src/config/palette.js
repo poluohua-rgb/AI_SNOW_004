@@ -51,7 +51,7 @@ export const HEX = Object.freeze({
   palletSeam: '#8F5100',
   trailViolet: '#9078A1',
   footRing: '#94DEE7',
-  register: '#9BA2AA',
+  register: '#B1B4AE',
   laurel: '#9EE2FF',
   fieldSoil: '#9F623F',
   yardMudShade: '#A6764E',
@@ -59,9 +59,9 @@ export const HEX = Object.freeze({
   treeTrunk: '#AC6445',
   crateInset: '#B06B2E',
   poolFrameShade: '#B28154',
-  rockLit: '#B3ADA6',
+  rockLit: '#C6BFB8',
   coopTrough: '#B6D4EA',
-  cowshedWood: '#B87E48',
+  cowshedWood: '#AF7845',
   trailCyan: '#B8F2FF',
   coopWood: '#BD8854',
   fenceLit: '#BF7030',
@@ -75,7 +75,7 @@ export const HEX = Object.freeze({
   crateBrace: '#CE8847',
   chickenTail: '#D0571C',
   yardMudLit: '#D39D6E',
-  wheatRoot: '#8A4E0E',
+  wheatRoot: '#C98612',
   poolFrame: '#D1A87C',
   pallet: '#DA8200',
   cowNose: '#DFA8BE',
@@ -97,9 +97,11 @@ export const HEX = Object.freeze({
   pillarGold: '#FFF078',
   wheatFrost: '#FFF4D0',
   white: '#FFFFFF',
-  // spec 原值：wheatRoot、cowNose 已按回放帧实测改深（t20.30 麦缝、t56.00 牛鼻），原值留在这里备查。
-  specWheatRoot: '#C98612',
+  // spec 原值：以下键已按回放帧实测改过（t56.00 牛鼻、t30 / t38 支付垫、t30 岩石、t56 牛棚木），原值留在这里备查。
   specCowNose: '#DDB7C6',
+  specRegister: '#9BA2AA',
+  specRockLit: '#B3ADA6',
+  specCowshedWood: '#B87E48',
 
   // —— 架构补充，spec 正文表格里没有独立写出 ——
   coatShade: '#0B6EAA',
@@ -148,18 +150,18 @@ export const SHADE_TINT = Object.freeze({
   snow: Object.freeze([0.89, 0.92, 0.94]),
   fenceWood: Object.freeze([0.74, 0.70, 0.63]),
   rock: Object.freeze([0.77, 0.77, 0.77]),
-  wheat: Object.freeze([0.66, 0.5, 0.5]),
+  wheat: Object.freeze([0.86, 0.8, 0.66]),
   default: Object.freeze([0.78, 0.80, 0.86]),
 });
 
 /**
  * 地面接收投影时的暗面字节比（全影 / 同一块地的亮面），回放帧逐种地面实测：
- * 泥地 #92613F / #D6A170（t00 主角影心），雪地 #B9CBD9 / #E2E6EE（t13 枯树干影），
+ * 泥地 #8B5D3F / #D6A171（t00 主角整块影子均值，影心 #7B5139），雪地 #B9CBD9 / #E2E6EE（t13 枯树干影），
  * 冰面 #72A6C4 / #C0DAE9（t08.5 池边栅栏桩影心），雪路 #756D6B / #C0AFA8（t61 顾客影）。
  * 地面是平的，暗面只来自投影，所以这就是投影颜色。
  */
 export const SHADOW_TINT = Object.freeze({
-  mud: Object.freeze([0.68, 0.6, 0.56]),
+  mud: Object.freeze([0.66, 0.58, 0.545]),
   snow: Object.freeze([0.818, 0.882, 0.912]),
   ice: Object.freeze([0.6, 0.765, 0.84]),
   path: Object.freeze([0.61, 0.62, 0.64]),

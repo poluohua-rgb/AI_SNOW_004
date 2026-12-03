@@ -106,8 +106,8 @@ function torsoGeometry() {
     for (let i = 0; i < n; i += 1) {
       const a = (i - (n - 1) / 2) * (layer === 0 ? 0.36 : 0.34);
       const len = 1 - Math.abs(i - (n - 1) / 2) * 0.08;
-      const f = toRect(roundedBoxGeo(0.07, 0.035, 0.13 * len), RG.TAIL, A);
-      place(f, { pos: [0, 0, -0.065 * len] });
+      const f = toRect(roundedBoxGeo(0.085, 0.04, 0.17 * len), RG.TAIL, A);
+      place(f, { pos: [0, 0, -0.085 * len] });
       place(f, { rot: [layer === 0 ? 0.15 : 0.55, a, 0] });
       place(f, { pos: [0, 0.12 + layer * 0.07, -0.22 + layer * 0.03] });
       parts.push(f);
@@ -210,6 +210,8 @@ export function createChicken(seedIndex = 0) {
   const tilt = (hash01(seedIndex, 1) * 2 - 1) * 9 * DEG;
   const swayOff = hash01(seedIndex, 2) * Math.PI * 2;
   const hopChance = 0.3;
+  const peckPeriod = 2.2 + hash01(seedIndex, 3) * 1.2;
+  const peckOff = hash01(seedIndex, 4) * peckPeriod;
 
   return {
     root,
@@ -234,7 +236,10 @@ export function createChicken(seedIndex = 0) {
       }
       // 头：仰着看天（t72.00），拍翅时更仰，平时轻点、歪着。
       const bob = Math.sin(t * 2.4 + swayOff) * 4 * DEG;
-      head.rotation.set(LOOK_UP - wing * 8 * DEG + bob, Math.sin(t * 0.7 + swayOff) * 12 * DEG, tilt);
+      // 啄食：每只鸡按种子错开，每 2.2–3.4 s 在 0.5 s 里连啄两下，身子前倾、头低下去。
+      const pp = (((t + peckOff) % peckPeriod) + peckPeriod) % peckPeriod / 0.5;
+      const peck = flap || pp >= 1 ? 0 : Math.sin(Math.PI * pp * 2) ** 2;
+      head.rotation.set(LOOK_UP - wing * 8 * DEG + bob + peck * 45 * DEG, Math.sin(t * 0.7 + swayOff) * 12 * DEG, tilt);
 
       let y = sit ? -SIT_DROP : 0;
       let sx = 1;
@@ -261,7 +266,7 @@ export function createChicken(seedIndex = 0) {
         }
       }
       body.position.set(0, y, 0);
-      body.rotation.set(0, 0, roll);
+      body.rotation.set(peck * 25 * DEG, 0, roll);
       body.scale.set(sx, sy, sx);
     },
   };

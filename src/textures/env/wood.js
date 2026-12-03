@@ -113,9 +113,11 @@ export function crateTexture(face = 'side') {
     h: 256,
     painter(ctx, w, h, rng) {
       // 原片木箱比色板偏金黄：t46.00 顶面面板约 #D8A052，框更亮。
-      const frame = mixRgb(hexRgb(HEX.crateFrame), [240, 186, 108], 0.55);
-      const inset = mixRgb(hexRgb(HEX.crateInset), [214, 150, 74], 0.4);
-      const brace = mixRgb(hexRgb(HEX.crateBrace), [238, 182, 104], 0.55);
+      // 顶面在回放里比原片暗（t30.00 顶 #BF7C39，原片 #DFA456），顶面贴图单独提亮偏金。
+      const lift = (c) => (face === 'top' ? scaleRgb(mixRgb(c, [252, 204, 112], 0.25), 1.12) : c);
+      const frame = lift(mixRgb(hexRgb(HEX.crateFrame), [240, 186, 108], 0.55));
+      const inset = lift(mixRgb(hexRgb(HEX.crateInset), [214, 150, 74], 0.4));
+      const brace = lift(mixRgb(hexRgb(HEX.crateBrace), [238, 182, 104], 0.55));
       const light = [255, 226, 180];
       const tone = valueGrid(rng, 10);
       const b = Math.round(w * 0.13);

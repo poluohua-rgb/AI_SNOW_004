@@ -39,7 +39,7 @@ const FEET = '#8A7A6A';
 /** t72.00 实测亮面：颈胸 #F88513，下腹奶黄 #ECB26B，翅膀金黄 #EDA51D，尾羽 #E2622E。 */
 const CHEST = '#F7841A';
 const BELLY = '#EEB86C';
-const WING = '#EEAA2A';
+const WING = '#EBA21E';
 const TAIL = '#E2622E';
 
 function toHex(c) {
