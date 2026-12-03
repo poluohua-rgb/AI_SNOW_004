@@ -314,8 +314,8 @@ function paintHead(ctx, rng, noise) {
 
 /** 眼睛中心的高度（头高的比例，相对头中心）和眼睛尺寸（世界单位）。 */
 const EYE_V = 0.1;
-const EYE_RX = 0.047;
-const EYE_RY = 0.054;
+const EYE_RX = 0.035;
+const EYE_RY = 0.04;
 
 /**
  * 贴图是按面平面投影的，圆角处真实表面比投影平面缩进去：把正面/侧面上的点按 XZ 圆角弧
@@ -339,7 +339,7 @@ function onRound(p, key) {
 }
 
 /**
- * 大白眼 + 黑瞳 + 半垂上眼皮，画在头正面与侧面交界的圆角上（t06.50 里眼睛在脸的前侧角）。
+ * 小眼白 + 占大半的黑瞳 + 半垂上眼皮（review-b B11：眼白收 40%），画在头正面与侧面交界的圆角上（t06.50 里眼睛在脸的前侧角）。
  * 逐像素：把贴图点还原成头上的三维点，投到眼睛所在圆角的切平面上，得到眼睛局部 (a, b)，
  * 于是同一只眼跨正面、侧面两块贴图也是连续的。a 指向脸中线，b 向上。
  */
@@ -381,8 +381,8 @@ function paintEyes(ctx, faces, darkEyes) {
             c = dark;
           } else {
             const lidB = EYE_RY * 0.22;
-            const pa = a - 0.014;
-            const pb = b + 0.01;
+            const pa = a - 0.008;
+            const pb = b + 0.006;
             const pq = (pa / 0.024) ** 2 + (pb / 0.03) ** 2;
             const hq = ((pa + 0.007) / 0.007) ** 2 + ((pb - 0.013) / 0.007) ** 2;
             if (b > lidB + 0.004) c = eye.dark ? [38, 38, 46] : [217, 218, 230];

@@ -50,12 +50,12 @@ export const BODY = Object.freeze({
 /**
  * 堆叠层距和占地。dy 是层距，size 是模型外形 [宽, 高, 深]。
  * 麦束 dy 0.193、外形 0.41×0.22×0.21；奶瓶 dy 0.254、dx 0.16、直径 0.14、高 0.32；
- * 钞票 dy 0.083、外形 0.32×0.083×0.184：t44.00 主角背 20 捆（state-tracks），原片塔高 232 px、顶面 22 px，层距 10.5 px；塔宽 66 px。高比层距大的部分向上伸出。
+ * 钞票 dy 0.077、外形 0.31×0.077×0.178：t44.00 主角背 20 捆（state-tracks），原片塔高 232 px、塔宽 66 px（复刻机位下 0.083 量出 250 px，按像素对齐收到 0.077）。高比层距大的部分向上伸出。
  */
 export const STACK = Object.freeze({
   bale: Object.freeze({ dy: 0.193, size: Object.freeze([0.41, 0.22, 0.21]) }),
   milk: Object.freeze({ dy: 0.254, dx: 0.16, diameter: 0.14, size: Object.freeze([0.14, 0.32, 0.14]) }),
-  cash: Object.freeze({ dy: 0.083, size: Object.freeze([0.32, 0.083, 0.184]) }),
+  cash: Object.freeze({ dy: 0.077, size: Object.freeze([0.31, 0.077, 0.178]) }),
 });
 
 /**
@@ -74,7 +74,7 @@ export const PROP = Object.freeze({
   coop: Object.freeze({ width: 2.3, depth: 1.42, height: 0.62 }),
   pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
   counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
-  cow: Object.freeze({ length: 0.9, height: 0.73 }),
+  cow: Object.freeze({ length: 0.84, height: 0.68 }),
   chicken: Object.freeze({ height: 0.76 }),
   footRing: Object.freeze({ diameter: 0.42 }),
   arrow: Object.freeze({

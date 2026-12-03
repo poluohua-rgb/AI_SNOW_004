@@ -2,7 +2,7 @@
  * OWNER: WP04
  * createCow(seedIndex = 0) -> { root, update({ eating, phase }, t), seed }
  *
- * 尺寸：几何按宽 0.48 × 高 0.85 × 长 1.05 搭，整体缩到 PROP.cow（长 0.9、高 0.73，背高 0.67），
+ * 尺寸：几何按宽 0.48 × 高 0.85 × 长 1.05 搭，整体缩到 PROP.cow（长 0.84、高 0.68，背高 0.62；review-b B11 要原尺寸的 0.8 倍），
  * 按 t56.00 牛舍栏位和牛的并排比例定。
  * 方块感：圆角方盒身子、方头、宽大的粉鼻吻、短粗腿。原点在脚底中心，面向 +Z（槽的方向）。
  *
@@ -85,7 +85,7 @@ function legsGeometry(socks) {
   let i = 0;
   for (const z of zs) {
     for (const s of [1, -1]) {
-      const g = roundedBox(0.11, LEG_H, 0.12, 0.04, 2);
+      const g = roundedBox(0.11, LEG_H, 0.12, 0.053, 3);
       const rect = socks[i] ? RG.LEG_B : RG.LEG_A;
       parts.push(place(boxUV(g, { rest: rect }, COW_ATLAS), { pos: [s * xs, LEG_H / 2, z] }));
       i += 1;

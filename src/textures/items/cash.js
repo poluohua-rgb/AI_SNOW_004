@@ -14,7 +14,7 @@ export const CASH_COLORS = Object.freeze({
   dollar: '#2A9B16',
   dot: '#B8EE9C',
   side: '#17C817',
-  sideLine: '#6FE35A',
+  sideLine: '#45DE36',
   sideDark: '#119A14',
 });
 

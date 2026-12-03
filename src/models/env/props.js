@@ -61,6 +61,8 @@ export function createPallet(size = DIMS.pallet.size) {
 const TREE_LIGHT = '#D08A62';
 let barkMat = null;
 let snowMat = null;
+const _Y = new THREE.Vector3(0, 1, 0);
+const _Z = new THREE.Vector3(0, 0, 1);
 
 function taperedTwig(len, r0) {
   const geo = new THREE.ConeGeometry(r0, len, 4, 1, false);
@@ -99,18 +101,23 @@ export function createTree(i = 0) {
     const y = height * t;
     const r = trunk * 0.36 * (1 - t) + 0.01 * t;
     const ang = n * 2.399 + random() * 0.6;
-    const len = (0.12 + random() * 0.14) * (1.25 - t * 0.85);
-    const g = taperedTwig(len, 0.009 * (1.1 - t * 0.5));
+    const len = (0.16 + random() * 0.16) * (1.25 - t * 0.85);
+    const twigR = 0.016 * (1.1 - t * 0.5);
+    const g = taperedTwig(len, twigR);
     const tilt = 0.9 + random() * 0.4;
     g.rotateZ(-tilt);
     g.rotateY(-ang);
     const off = Math.sin(t * Math.PI * 1.2) * 0.03 + t * t * lean;
-    g.translate(Math.cos(ang) * r + Math.cos(bendDir) * off, y, Math.sin(ang) * r + Math.sin(bendDir) * off);
+    const base = new THREE.Vector3(Math.cos(ang) * r + Math.cos(bendDir) * off, y, Math.sin(ang) * r + Math.sin(bendDir) * off);
+    g.translate(base.x, base.y, base.z);
     twigs.push(g.toNonIndexed());
+    // 积雪是枝根上表面的一小撮白（t70.50 枯树），半埋进枝里，不做成悬空的圆球。
     if (random() < 0.4) {
-      const s = new THREE.SphereGeometry(0.012 + random() * 0.008, 5, 3);
-      s.scale(1.3, 0.6, 1.3);
-      s.translate(Math.cos(ang) * (r + 0.02) + Math.cos(bendDir) * off, y + 0.012, Math.sin(ang) * (r + 0.02) + Math.sin(bendDir) * off);
+      const along = new THREE.Vector3(0, len * (0.12 + random() * 0.12), 0)
+        .applyAxisAngle(_Z, -tilt).applyAxisAngle(_Y, -ang).add(base);
+      const s = new THREE.SphereGeometry(twigR * 1.05, 6, 4);
+      s.scale(1.5, 0.55, 1.1);
+      s.translate(along.x, along.y + twigR * 0.55, along.z);
       snow.push(s.toNonIndexed());
     }
   }

@@ -54,8 +54,8 @@ function torsoGeometry(form) {
     const back = mapUV(sphere(0.088, 10, 6, { phiStart: Math.PI / 2 + 0.85, phiLength: Math.PI * 2 - 1.7, thetaStart: 1.1, thetaLength: 1.3 }), () => [0.5, 0.15]);
     parts.push(toRegion(place(back, { pos: [0, 0.752, 0.0] }), REGION.FACE));
   } else {
-    // 披肩式白毛大领：后高前低，前襟垂下一点。
-    parts.push(toRegion(place(torus(0.09, 0.062, 6, 16), { pos: [0, 0.656, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.06, 1, 1.12] }), REGION.FUR));
+    // 窄白毛领：后高前低。外径 0.11（review-b B14：顶视角下帽子和肩要占大头，毛领只是一圈窄边）。
+    parts.push(toRegion(place(torus(0.078, 0.034, 6, 16), { pos: [0, 0.66, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.03, 1, 1.06] }), REGION.FUR));
     // 灰色针织帽（t13.00 / t34.50 排队）：略方的圆顶，下沿一圈翻边；后脑同色球补到毛领。
     parts.push(toRegion(place(sphere(0.082, 10, 7), { pos: [0, 0.758, -0.012], scale: [1, 1, 1.04] }), REGION.HEAD));
     const crown = lathe([[0.091, 0.776], [0.095, 0.8], [0.094, 0.83], [0.084, 0.852], [0.058, 0.866], [0.02, 0.871], [0.001, 0.872]], 10, { zScale: 1.04, phiStart: Math.PI / 10 });
@@ -64,7 +64,7 @@ function torsoGeometry(form) {
     parts.push(toRegion(vFromHeight(cuff, 0.752, 0.884), REGION.HEAD));
     const face = sphere(0.064, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
     parts.push(toRegion(place(face, { pos: [0, 0.748, 0.03] }), REGION.FACE));
-    parts.push(toRegion(place(torus(0.058, 0.022, 5, 14), { pos: [0, 0.75, 0.066], rot: [-0.12, 0, 0], scale: [1.05, 1.15, 0.8] }), REGION.FUR));
+    parts.push(toRegion(place(torus(0.058, 0.016, 5, 14), { pos: [0, 0.75, 0.066], rot: [-0.12, 0, 0], scale: [1.05, 1.15, 0.8] }), REGION.FUR));
   }
   return merge(parts);
 }
