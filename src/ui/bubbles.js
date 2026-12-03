@@ -1,6 +1,7 @@
 /**
  * OWNER: WP10。顾客气泡。圆心钉在头顶投影上。
- * want 用整张 88×100；done 缩到 0.62，0.5 秒后消失。
+ * want 用整张 88×100。done 按原片 f372 / f402 / f1063：成交那一拍放到 1.09，
+ * 之后每帧缩小并往右下飞，第 4 帧消失。
  */
 
 import * as THREE from 'three';
@@ -9,9 +10,14 @@ import { BUBBLE_SIZE, paintBubble } from '../textures/ui/paint.js';
 import { createDynamicTexture } from '../textures/texCache.js';
 import { makeQuad, placeQuad } from './overlay.js';
 
-export const BUBBLE_DONE_SCALE = 0.62;
+/** done 气泡逐帧（30 fps）的缩放和相对头顶的屏幕偏移。 */
+export const BUBBLE_DONE_FRAMES = Object.freeze([
+  Object.freeze({ scale: 1.09, dx: 0, dy: 0 }),
+  Object.freeze({ scale: 0.82, dx: 34, dy: 4 }),
+  Object.freeze({ scale: 0.64, dx: 52, dy: 22 }),
+  Object.freeze({ scale: 0.37, dx: 68, dy: 43 }),
+]);
 const POOL = 8;
-const DONE_HOLD = 0.5;
 
 function headPoint(actor) {
   const height = actor.variant === 'hero' ? BODY.stout.height : BODY.slim.height;
@@ -62,12 +68,18 @@ export function createBubbles(overlay) {
             born = t;
             doneAt.set(record.actorId, born);
           }
-          if (t - born > DONE_HOLD) continue;
+          if ((t - born) * 30 >= BUBBLE_DONE_FRAMES.length - 1e-6) continue;
         } else {
           doneAt.delete(record.actorId);
         }
-        const [px, py] = overlay.project(headPoint(actor));
-        const scale = record.bubble === 'done' ? BUBBLE_DONE_SCALE : 1;
+        let [px, py] = overlay.project(headPoint(actor));
+        let scale = 1;
+        if (record.bubble === 'done') {
+          const pose = BUBBLE_DONE_FRAMES[Math.min(BUBBLE_DONE_FRAMES.length - 1, Math.floor((t - born) * 30 + 1e-6))];
+          scale = pose.scale;
+          px += pose.dx;
+          py += pose.dy;
+        }
         const w = BUBBLE_SIZE.w * scale;
         const h = BUBBLE_SIZE.h * scale;
         const quad = quads[slot];

@@ -5,8 +5,8 @@
  * 原创程序绘制，配色对照 t13.00 / t58.50 / t62.00（排队顾客、2 号帮手）和 70.9 s（黄衣顾客）：
  *   helper2        青色针织帽 #1AD1E7 罗纹 + 白绒帽檐 #F2F2F2，白色针织面罩，
  *                  青色卫衣（袋鼠兜压线、下摆白边），灰裤 #6B6E75，棕手套与靴 #6A4630（白绒靴口）。
- *   customerCyan   灰色针织帽 #5F656D（竖罗纹、深一档的翻边），白绒大毛领 #EDEDED，青色短夹克（拉链、白袖口），
- *                  深色裤 #33363D，高筒毛靴（灰褐长毛 + 浅灰鞋底）。
+ *   customerCyan   灰色针织帽 #51565B（竖罗纹、深一档的翻边），白绒大毛领 #EDEDED，青色短夹克（拉链、白袖口），
+ *                  藏青裤 #3A4058，高筒毛靴（灰褐长毛 + 浅灰鞋底）。
  *   customerYellow 同上，夹克 #F4C51E（缝处 #C99A12）。
  */
 
@@ -32,8 +32,10 @@ import {
   wrapX,
 } from './paint.js';
 
-/** 顾客针织帽：t34.50 实测亮面 #61676F、高光 #727C86。 */
-const BEANIE = '#5F656D';
+/** 顾客针织帽：t35.50 原片帽面中位色 #5C6167（回放受光后约亮 13%，底色取 #51565B）。 */
+const BEANIE = '#51565B';
+/** 顾客裤子：原片 t35.50 偏藏青 #2A2E3F。 */
+const CUSTOMER_PANTS = '#3A4058';
 
 const LOOK = {
   helper2: {
@@ -51,7 +53,7 @@ const LOOK = {
     jacketShade: '#12A4B8',
     head: BEANIE,
     fur: HEX.collarFur,
-    pants: HEX.hoodPants,
+    pants: CUSTOMER_PANTS,
     boots: '#5C4C42',
     gloves: '#2E2A28',
     hoodie: false,
@@ -61,7 +63,7 @@ const LOOK = {
     jacketShade: HEX.yellowJacketShade,
     head: BEANIE,
     fur: HEX.collarFur,
-    pants: HEX.hoodPants,
+    pants: CUSTOMER_PANTS,
     boots: '#5C4C42',
     gloves: '#2E2A28',
     hoodie: false,

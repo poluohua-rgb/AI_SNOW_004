@@ -5,6 +5,7 @@
  *   want：2×2 蓝奶箱 + 白底黑边数字 count；progress 0..1 时绿色从下往上灌满气泡（成交过程，
  *         原片 12.4–12.6 s 数字随之 1→0）。
  *   done：亮绿对勾。
+ *   描边、数字、对勾和奶箱侧面颜色按原片 f150 / f372 / f1063 的 4 倍放大对过。
  *
  * 贴图盒 BUBBLE_SIZE（画面像素）：圆心在 (cx, cy)，尖角在 (cx, tipY)。WP10 把圆心钉在
  * 顾客头顶的投影点上。原片外径约 81 px（含 2 px 描边）。
@@ -16,14 +17,14 @@ export const BUBBLE_SIZE = Object.freeze({ w: 88, h: 100, cx: 44, cy: 42, r: 39.
 
 const C = Object.freeze({
   fill: '#F8F5FA',
-  outline: '#5A4030',
+  outline: '#2E2218',
   progress: '#03FD3B',
-  check: '#9EFA39',
-  checkEdge: '#3C9A1C',
+  check: '#9CF736',
+  checkEdge: '#4C9B27',
   rim: '#7DB6E4',
   rimLight: '#A9D3F2',
-  sideL: '#4175B9',
-  sideR: '#215995',
+  sideL: '#2562AB',
+  sideR: '#2C5FA5',
   slot: 'rgba(18, 52, 112, 0.55)',
   inner: '#2A5C9E',
   cap: '#04C1F3',
@@ -127,20 +128,20 @@ function drawCheck(ctx) {
   const { cx, cy } = BUBBLE_SIZE;
   const path = () => {
     ctx.beginPath();
-    ctx.moveTo(cx - 16.6, cy + 3.6);
-    ctx.lineTo(cx - 3, cy + 16.2);
-    ctx.lineTo(cx + 23.4, cy - 6.6);
+    ctx.moveTo(cx - 20, cy - 3.5);
+    ctx.lineTo(cx - 9, cy + 13.5);
+    ctx.lineTo(cx + 22, cy - 11);
   };
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   path();
   ctx.strokeStyle = C.checkEdge;
-  ctx.lineWidth = 14.8;
+  ctx.lineWidth = 15.6;
   ctx.stroke();
   path();
   ctx.strokeStyle = C.check;
-  ctx.lineWidth = 11.2;
+  ctx.lineWidth = 13;
   ctx.stroke();
   ctx.restore();
 }
@@ -163,21 +164,23 @@ export function drawBubble(ctx, { state = 'want', progress = 0, count = 1 } = {}
   ctx.restore();
   bubblePath(ctx);
   ctx.strokeStyle = C.outline;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   if (state === 'done') {
     drawCheck(ctx);
   } else {
     drawCrateIcon(ctx);
+    // 原片数字外沿高 20 px、白笔画 4 px、黑边 1 px，顶在圆心下 14.5 px。
     drawDigits(ctx, String(count), {
       x: cx - 1,
-      y: 59.6,
-      size: 17,
+      y: cy + 15.5,
+      size: 15.9,
       align: 'center',
       color: '#FFFFFF',
       weight: 0.26,
-      outline: { width: 1.8, color: '#1A1414' },
+      cap: 'square',
+      outline: { width: 1, color: '#1A1414' },
     });
   }
   ctx.restore();

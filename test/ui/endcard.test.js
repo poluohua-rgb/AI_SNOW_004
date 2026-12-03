@@ -14,7 +14,7 @@ import { UI_BOX } from '../../src/config/units.js';
 import { backgroundState } from '../../src/endcard/background.js';
 import { CTA_BOX, DISCLAIMER, LOGO_BOX, endcardPose } from '../../src/endcard/pose.js';
 import { BUBBLE_SIZE, HUD_DIGIT_BOX, HUD_LAYOUT, WATERMARK_SIZE, WATERMARK_SPOTS } from '../../src/textures/ui/paint.js';
-import { BUBBLE_DONE_SCALE } from '../../src/ui/bubbles.js';
+import { BUBBLE_DONE_FRAMES } from '../../src/ui/bubbles.js';
 import { FAMILIES } from '../../src/ui/fonts.js';
 import { watermarkAlphas } from '../../src/ui/watermark.js';
 
@@ -33,7 +33,8 @@ test('HUD, watermark, and bubbles use the measured boxes', () => {
   assert.deepEqual(WATERMARK_SIZE, { w: 174, h: 56 });
   assert.equal(BUBBLE_SIZE.w, 88);
   assert.equal(BUBBLE_SIZE.h, 100);
-  assert.equal(BUBBLE_DONE_SCALE, 0.62);
+  assert.equal(BUBBLE_DONE_FRAMES[0].scale, 1.09);
+  assert.equal(BUBBLE_DONE_FRAMES.length, 4);
   const early = watermarkAlphas(2, 'left');
   assert.ok(early.left > 0.99 && early.right < 0.01);
   const mid = watermarkAlphas(25, 'right');

@@ -107,6 +107,7 @@ export function digitsWidth(text, { advance = null, gap = DIGIT_GAP } = {}) {
  * 粗体几何数字。x 由 align 决定（'left' | 'center' | 'right'），y 是大写顶部，size 是大写高（px）。
  * shadow：{ dx, dy, color, blur } 或 null。outline：{ width, color } 或 null，画在字形外侧。
  * advance / gap 覆盖字宽和字距（em），垫面数字比 HUD 排得紧。
+ * cap 是笔画端头。带 outline 时用 'square'，描边才会包住笔画两头，宽度处处一样。
  */
 export function drawDigits(ctx, text, {
   x = 0,
@@ -119,6 +120,7 @@ export function drawDigits(ctx, text, {
   outline = null,
   advance = null,
   gap = DIGIT_GAP,
+  cap = 'butt',
 } = {}) {
   const str = String(text);
   const width = digitsWidth(str, { advance, gap }) * size;
@@ -137,7 +139,7 @@ export function drawDigits(ctx, text, {
       ctx.restore();
       ctx.save();
       ctx.lineWidth = (weight + extra) * size;
-      ctx.lineCap = 'butt';
+      ctx.lineCap = cap;
       ctx.lineJoin = 'miter';
       ctx.miterLimit = 3;
       ctx.strokeStyle = fill;
