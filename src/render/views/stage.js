@@ -421,17 +421,15 @@ export function createStage(scene, layout) {
       wheatToken = world.fields;
     }
     wheatAsset.setTime?.(world.t);
-    wheatAsset.setContrast?.(1.4);
     for (const link of wheatLinks ?? []) {
       const { mesh, field, map, positions } = link;
       for (let i = 0; i < positions.length; i += 1) {
         const p = positions[i];
-        // 回放和定格按原片逐丛时间表画。试玩仍走模拟的生长度，割麦半径和出捆规则不动。
-        let g = world.mode === 'play'
+        // 回放和定格按原片逐丛时间表画（下标就是 layout 的 tufts 下标）。
+        // 试玩仍走模拟的生长度，割麦半径和出捆规则不动，丛的位置两边一样。
+        const g = world.mode === 'play'
           ? wheatAsset.sproutScale(growthAt(field, map[i], world.t))
-          : filmedTuftScale(p.x, p.z, world.t);
-        // 原片再生是成片长出来的，不是裸地上零星黄点。半高以下不画。
-        if (world.mode !== 'play' && g < 0.55) g = 0;
+          : filmedTuftScale(i, world.t);
         const s = (p.scale ?? 1) * g;
         dummy.position.set(p.x, 0, p.z);
         dummy.rotation.set(0, p.rotY ?? 0, 0);

@@ -1,59 +1,56 @@
 /**
  * 回放麦田的逐丛状态。数据在 data/wheat-track.json，由 tools/wheat-track-build.mjs
- * 从原片反投影写出来。可玩模式不读这里。
+ * 从原片逐丛看出来。可玩模式不读这里。
  *
- * cycles 里每一行是 [ix, iz, cutFrame, sproutFrame, fullFrame]。
- * 帧号从 0 起，除以 fps 得到秒。sprout / full 为 -1 表示原片里没看到这一阶段。
- * 同一格可以有多行，按 cutFrame 先后：长成 → 割倒（裸地，茬）→ 冒芽 → 再次长成。
- * 没有记录的格子整段都是长成。cutFrame 为 0 表示开场已经是割过的，不喷碎屑。
+ * cycles 里每一行是 [tuftIndex, cutFrame, sproutFrame, fullFrame, filmed]，
+ * tuftIndex 是 data/layout.json wheatFields[0].tufts 的下标。帧号从 0 起，除以 fps 得到秒。
+ * sprout / full 为 -1 表示到片尾都没长回来。同一丛可以有多行，按 cutFrame 先后：
+ * 长成 → 割倒（裸地，没有茬）→ 冒芽 → 再次长成。没有记录的丛整段都是长成。
+ * cutFrame 为 0 表示开场已经是割过的，不喷碎屑。
  */
 
 import track from './data/wheat-track.json' with { type: 'json' };
+import layout from '../../data/layout.json' with { type: 'json' };
 
 const FPS = track.fps || 30;
 const STUBBLE = track.stubbleScale ?? 0;
-const REGROW = track.regrowSec > 0 ? track.regrowSec : 6.5;
+const GROW = track.growSec > 0 ? track.growSec : 0.17;
+const field = (layout.wheatFields ?? []).find((f) => f.id === (track.fieldId ?? 'field1')) ?? layout.wheatFields?.[0];
+const TUFTS = field?.tufts ?? [];
 
 /** @type {Map<number, { cut: number, sprout: number|null, full: number|null }[]>} */
-const byCell = new Map();
+const byTuft = new Map();
 /** @type {{ t: number, x: number, z: number, index: number, fieldId: string }[]} */
 const cuts = [];
 
 for (const row of track.cycles ?? []) {
-  const ix = row[0];
-  const iz = row[1];
-  const key = iz * track.nx + ix;
+  const [index, cut, sprout, full] = row;
   const cycle = {
-    cut: row[2] / FPS,
-    sprout: row[3] < 0 ? null : row[3] / FPS,
-    full: row[4] < 0 ? null : row[4] / FPS,
+    cut: cut / FPS,
+    sprout: sprout < 0 ? null : sprout / FPS,
+    full: full < 0 ? null : full / FPS,
   };
-  let list = byCell.get(key);
+  let list = byTuft.get(index);
   if (!list) {
     list = [];
-    byCell.set(key, list);
+    byTuft.set(index, list);
   }
   list.push(cycle);
-  if (row[2] > 0) {
-    cuts.push({
-      t: cycle.cut,
-      x: track.x0 + ix * track.step,
-      z: track.z0 + iz * track.step,
-      index: key,
-      fieldId: track.fieldId ?? 'field1',
-    });
+  const tuft = TUFTS[index];
+  if (cut > 0 && tuft) {
+    cuts.push({ t: cycle.cut, x: tuft[0], z: tuft[1], index, fieldId: track.fieldId ?? 'field1' });
   }
 }
-for (const list of byCell.values()) list.sort((a, b) => a.cut - b.cut);
+for (const list of byTuft.values()) list.sort((a, b) => a.cut - b.cut);
 cuts.sort((a, b) => a.t - b.t);
 
 /**
  * @param {{ cut: number, sprout: number|null, full: number|null }[]} cycles 按 cut 升序
  * @param {number} t
  * @param {number} [stubble]
- * @param {number} [regrowSec]
+ * @param {number} [growSec] 没拍到长成时，冒芽到长成的时长
  */
-export function scaleAt(cycles, t, stubble = STUBBLE, regrowSec = REGROW) {
+export function scaleAt(cycles, t, stubble = STUBBLE, growSec = GROW) {
   let scale = 1;
   for (const cycle of cycles) {
     if (t < cycle.cut) break;
@@ -62,31 +59,23 @@ export function scaleAt(cycles, t, stubble = STUBBLE, regrowSec = REGROW) {
       scale = stubble;
       continue;
     }
-    const full = cycle.full == null ? sprout + regrowSec : cycle.full;
+    const full = cycle.full == null ? sprout + growSec : cycle.full;
     if (t >= full) {
       scale = 1;
       continue;
     }
+    // 原片冒芽是几帧里从地里弹出来，先快后慢
     const u = (t - sprout) / Math.max(1 / FPS, full - sprout);
-    const k = u * u * (3 - 2 * u);
+    const k = 1 - (1 - u) * (1 - u);
     scale = stubble + (1 - stubble) * k;
   }
   return scale;
 }
 
-function cellScale(ix, iz, t) {
-  if (ix < 0 || iz < 0 || ix >= track.nx || iz >= track.nz) return null;
-  const list = byCell.get(iz * track.nx + ix);
-  if (!list) return null;
-  return scaleAt(list, t);
-}
-
-/** 回放里这一丛的整体缩放。1 是长成，0 是割后的裸地。没扫到的远处按长成外推。 */
-export function filmedTuftScale(x, z, t) {
-  const ix = Math.round((x - track.x0) / track.step);
-  const iz = Math.round((z - track.z0) / track.step);
-  const center = cellScale(ix, iz, t);
-  return center == null ? 1 : center;
+/** 回放里第 index 丛（layout.wheatFields[0].tufts 的下标）的整体缩放。1 是长成，0 是割后的裸地。 */
+export function filmedTuftScale(index, t) {
+  const list = byTuft.get(index);
+  return list ? scaleAt(list, t) : 1;
 }
 
 /**
@@ -113,9 +102,10 @@ export function filmedCutsSince(t, life) {
 export const wheatTrackMeta = Object.freeze({
   schema: track.schema,
   fps: FPS,
-  regrowSec: REGROW,
+  growSec: GROW,
+  regrowSec: track.regrowSec ?? null,
   stubbleScale: STUBBLE,
   note: track.note ?? '',
-  cells: byCell.size,
+  tufts: byTuft.size,
   cuts: cuts.length,
 });

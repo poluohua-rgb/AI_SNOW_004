@@ -22,7 +22,7 @@ const arg = (name, def) => {
   return i > 0 ? Number(process.argv[i + 1]) : def;
 };
 
-export const TIP_H = arg('--h', 0.8);
+export const TIP_H = arg('--h', 0.6);
 const GATE = process.argv.includes('--gate');
 export const GRID = { x0: 1.5, z0: -6, res: 0.02, w: 560, h: 680 };
 
@@ -136,7 +136,7 @@ function project(x, z, target, h, off) {
   return [c[0] + (F * v) / zc + off[0], c[1] - (F * (sp * u + cp * h)) / zc + off[1]];
 }
 
-function accumulate(peaks, offsets) {
+export function accumulate(peaks, offsets) {
   const dens = new Float32Array(GRID.w * GRID.h);
   const seen = new Float32Array(GRID.w * GRID.h);
   for (let f = 0; f < peaks.length; f += 1) {
