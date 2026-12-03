@@ -1,19 +1,19 @@
 /**
- * 原片逐丛检测丛心。
- *   node tools/wheat-tufts.mjs [--h 0.82] [--write]
+ * 原片逐丛检测丛心，顺带复测相机残差。
+ *   node tools/wheat-tufts.mjs [--collect] [--iters 8] [--export residuals.json]
  *
- * 每帧找奶白麦尖，σ=14 px 模糊后取局部极大（半径 38 px），每个极大按相机轨迹
- * 加 wheat-register 的逐帧残差反投到 y=h 的平面上，得到这一丛的 (x, z)。
- * 只收该点所在小格未割的帧（上一版 wheat-track 的长成区间）。全片累加成
- * 0.02 单位的密度图，再取局部极大作丛心。
- * 输出 /tmp/wheat-tufts.json；--write 时把丛心写进 data/layout.json 的
- * wheatFields[0].tufts（[x, z]，保留两位小数）。
+ * 每帧找奶白麦尖（isTip），降到半分辨率后横向 σ=18 px、纵向 σ=10 px 模糊，取半径
+ * 30 px 的局部极大作丛顶峰（--collect 时重新解码全片，存 /tmp/wheat-tip-peaks.json）。
+ * 每个峰按相机轨迹反投到 y=TIP_H 的平面，全片累加成 0.02 单位的密度图，除以
+ * 每格入镜帧数后取局部极大作丛心，写 /tmp/wheat-tufts.json。
+ * 残差复测：以丛心为地标，逐帧把投影和峰配对取中位平移，迭代 --iters 轮，
+ * 起点是 wheat-register 的逐帧链式配准；--export 写 camera-residuals/1 表。
+ * 丛心只用相机轨迹本身累加，不加这份残差。
  */
 import fs from 'node:fs';
 import { CAMERA, deg } from '../src/config/camera.js';
 import { sampleCameraTarget } from '../src/timeline/loaders.js';
 import cameraTrack from '../src/timeline/data/camera-track.json' with { type: 'json' };
-import track from '../src/timeline/data/wheat-track.json' with { type: 'json' };
 import { streamFrames, gaussian, gaussianXY, localMaxima, writePng, W, H, N, LAST_FRAME } from './wheat-lib.mjs';
 import { loadOffsets } from './wheat-register.mjs';
 
@@ -23,7 +23,6 @@ const arg = (name, def) => {
 };
 
 export const TIP_H = arg('--h', 0.6);
-const GATE = process.argv.includes('--gate');
 export const GRID = { x0: 1.5, z0: -6, res: 0.02, w: 560, h: 680 };
 
 /** 麦尖的奶白：比柠檬黄淡，比雪暖。 */
@@ -75,38 +74,6 @@ export function screenToPlane(sx, sy, target, h) {
   const dx = syw * u + cyw * v;
   const dz = -cyw * u + syw * v;
   return [target[0] + dx, target[1] + dz];
-}
-
-export function fullSpans() {
-  const byCell = new Map();
-  for (const [ix, iz, cut, sprout, full] of track.cycles) {
-    const key = iz * track.nx + ix;
-    if (!byCell.has(key)) byCell.set(key, []);
-    byCell.get(key).push([cut, sprout, full]);
-  }
-  const out = new Map();
-  for (const [key, cycles] of byCell) {
-    cycles.sort((a, b) => a[0] - b[0]);
-    const spans = [];
-    let from = 0;
-    for (const [cut, sprout, full] of cycles) {
-      if (cut > from) spans.push([from + 10 * (from > 0), cut - 10]);
-      from = full >= 0 ? full : sprout >= 0 ? sprout + 30 : Infinity;
-    }
-    if (from < Infinity) spans.push([from + 10 * (from > 0), Infinity]);
-    out.set(key, spans.filter(([a, b]) => b > a));
-  }
-  return out;
-}
-
-export function uncutAt(spans, x, z, f) {
-  const ix = Math.round((x - track.x0) / track.step);
-  const iz = Math.round((z - track.z0) / track.step);
-  if (ix < 0 || iz < 0 || ix >= track.nx || iz >= track.nz) return false;
-  const s = spans.get(iz * track.nx + ix);
-  if (!s) return true;
-  for (const [a, b] of s) if (f >= a && f < b) return true;
-  return false;
 }
 
 const PEAKS = '/tmp/wheat-tip-peaks.json';
@@ -228,10 +195,65 @@ function refine(peaks, offsets, tufts) {
   return { offsets: out, matched, direct: corr.map(Boolean), med: moved[moved.length >> 1] ?? 0, p90: moved[Math.floor(moved.length * 0.9)] ?? 0, n: moved.length };
 }
 
+/**
+ * 直接复测：丛心固定（/tmp/wheat-tufts.json），相机轨迹不加任何补偿，逐帧把丛顶峰
+ * 配到 40 px 内最近的丛顶投影，取中位平移（≥6 对记 tufts，3–5 对记 sparse）。
+ * 不到 3 对的帧（院子镜头）给 wheat-register 的链式配准残差，记 chain。
+ * schema camera-residuals/2。
+ *   node tools/wheat-tufts.mjs --recheck out.json
+ */
+function recheck(file, peaks) {
+  const { tufts } = JSON.parse(fs.readFileSync('/tmp/wheat-tufts.json', 'utf8'));
+  const marks = tufts.filter((t) => t.v >= 0.008 && t.x >= 2.45);
+  const chain = loadOffsets() ?? peaks.map(() => [0, 0]);
+  const med = (a) => a.slice().sort((p, q) => p - q)[a.length >> 1];
+  const frames = peaks.map((P, f) => {
+    const target = sampleCameraTarget(cameraTrack, f / 30);
+    const proj = marks.map((t) => project(t.x, t.z, target, TIP_H, [0, 0]))
+      .filter((p) => p[0] > -30 && p[0] < W + 30 && p[1] > 140 && p[1] < 1120);
+    const ex = [];
+    const ey = [];
+    for (const [sx, sy] of P) {
+      let best = 40 * 40;
+      let bp = null;
+      for (const p of proj) {
+        const d = (p[0] - sx) ** 2 + (p[1] - sy) ** 2;
+        if (d < best) { best = d; bp = p; }
+      }
+      if (bp) { ex.push(sx - bp[0]); ey.push(sy - bp[1]); }
+    }
+    const row = { frame: f, t: +(f / 30).toFixed(4), chainDx: +chain[f][0].toFixed(2), chainDy: +chain[f][1].toFixed(2), matchedTufts: ex.length };
+    if (ex.length >= 3) {
+      const mx = med(ex);
+      const my = med(ey);
+      const spread = med(ex.map((v, i) => Math.hypot(v - mx, ey[i] - my)));
+      const source = ex.length >= 6 ? 'tufts' : 'sparse';
+      return { ...row, source, dx: +mx.toFixed(2), dy: +my.toFixed(2), spreadPx: +spread.toFixed(2), reliable: ex.length >= 10 && spread <= 4 };
+    }
+    return { ...row, source: 'chain', dx: row.chainDx, dy: row.chainDy, spreadPx: null, reliable: false };
+  });
+  fs.writeFileSync(file, JSON.stringify({
+    schema: 'camera-residuals/2',
+    video: 'AI_SNOW_004_c2c3.mp4',
+    fps: 30,
+    convention: 'original pixel = projectWorld(p, sampleCameraTarget(cameraTrack, frame/30)) + [dx, dy]; screen pixels, +x right, +y down; no compensation applied',
+    tipPlaneH: TIP_H,
+    landmarks: marks.length,
+    frames,
+  }));
+  const ok = frames.filter((r) => r.source === 'tufts').map((r) => Math.hypot(r.dx, r.dy)).sort((a, b) => a - b);
+  const q = (p) => ok[Math.min(ok.length - 1, Math.floor(ok.length * p))].toFixed(2);
+  console.log('recheck', file, 'landmark frames', ok.length, 'median', q(0.5), 'p90', q(0.9), 'max', q(1));
+}
+
 async function main() {
   const peaks = process.argv.includes('--collect') || !fs.existsSync(PEAKS)
     ? await collect()
     : JSON.parse(fs.readFileSync(PEAKS, 'utf8'));
+  if (process.argv.includes('--recheck')) {
+    recheck(process.argv[process.argv.indexOf('--recheck') + 1], peaks);
+    return;
+  }
   let offsets = loadOffsets() ?? peaks.map(() => [0, 0]);
   const chain = offsets.map((o) => o.slice());
   let acc = accumulate(peaks, offsets);
@@ -245,6 +267,8 @@ async function main() {
   fs.writeFileSync(OFFSETS_TUFTS, JSON.stringify({ fps: 30, offsets: offsets.map((o) => [+o[0].toFixed(2), +o[1].toFixed(2)]) }));
   const exportPath = process.argv.includes('--export') ? process.argv[process.argv.indexOf('--export') + 1] : null;
   if (exportPath) exportResiduals(exportPath, peaks, offsets, chain, r, acc.tufts);
+  // 丛心只用相机轨迹本身（不加补偿）累加；上面的迭代只用来复测残差
+  acc = accumulate(peaks, peaks.map(() => [0, 0]));
   fs.writeFileSync('/tmp/wheat-tuft-density.bin', Buffer.from(acc.norm.buffer));
   fs.writeFileSync('/tmp/wheat-tuft-seen.bin', Buffer.from(acc.seen.buffer));
   const tufts = acc.tufts.map((t) => ({ x: +t.x.toFixed(3), z: +t.z.toFixed(3), v: +t.v.toFixed(4), seen: t.seen }));
@@ -336,12 +360,19 @@ function exportResiduals(file, peaks, offsets, chain, last, tufts) {
   console.log('residuals', file, 'reliable', ok.length, '/', frames.length);
 }
 
+/**
+ * 麦田测量用的逐帧屏幕补偿。相机轨迹在 76bc16b 按残差改过之后默认全是 0；
+ * WHEAT_OFFSETS=1 时才读上一轮 refine 的结果（只用来复测残差）。
+ */
 export function loadTuftOffsets() {
-  try {
-    return JSON.parse(fs.readFileSync(OFFSETS_TUFTS, 'utf8')).offsets;
-  } catch {
-    return loadOffsets();
+  if (process.env.WHEAT_OFFSETS === '1') {
+    try {
+      return JSON.parse(fs.readFileSync(OFFSETS_TUFTS, 'utf8')).offsets;
+    } catch {
+      return loadOffsets();
+    }
   }
+  return Array.from({ length: LAST_FRAME + 1 }, () => [0, 0]);
 }
 
 if (process.argv[1]?.endsWith('wheat-tufts.mjs')) main();

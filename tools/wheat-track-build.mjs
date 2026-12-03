@@ -3,8 +3,8 @@
  *   node tools/wheat-track-build.mjs [--obs]   # --obs 重新逐帧解码原片（约 2 分钟）
  *
  * 丛的位置取 data/layout.json 的 wheatFields[0].tufts（wheat-layout-tufts.mjs 写的，
- * 第三列 1 是原片里检测到的丛）。每帧每丛看两样东西，坐标都用相机轨迹加
- * wheat-tufts.mjs 的逐帧残差投到原片上：
+ * 第三列 1 是原片里检测到的丛）。每帧每丛看两样东西，坐标用相机轨迹投到原片上
+ *（相机已按原片修正，不再叠逐帧残差；WHEAT_OFFSETS=1 才叠）：
  *   丛顶：wheat-tufts.mjs 存的丛顶峰（/tmp/wheat-tip-peaks.json）里，离这丛的丛顶
  *     投影横向 16 px 内、竖向从上 16 px 到往下接近丛根的最近一个；有就是立着，
  *     竖向偏下多少换成长高比例（冒芽时丛顶还低）。
@@ -14,8 +14,10 @@
  * 时间表：S 之后第一次连续 3 帧 C 算割了；割的那一帧取最后一个 S 和第一个 C 之间
  * 主角或帮手第一次走到 0.75 以内的那帧，没有就取最后一个 S 的下一帧。
  * 之后第一次 G 或 S 是冒芽，第一次 S 是长成；中间被挡住时按实测的冒芽时长往前推。
- * 开场第一次看到就是 C 的，cut 记 0。原片没拍到长成的，按实测时长补。
+ * 开场头两秒内就看到 C 的，cut 记 0；更晚才第一次看到、且已经是 C 的，按再生时长往前找割的那帧。原片没拍到长成的，按实测时长补。
  * 补出来的丛（第三列 0）和从没割过的丛不进表，整段都是长成。
+ * 写完逐帧核对：表给出的立着/裸地和原片 S/C（去掉零星帧后）一致的比例，
+ * 以及原片割边（第一次 C）比表里 cut 晚多少帧。
  */
 import fs from 'node:fs';
 import { projectWorld } from '../src/config/camera.js';
@@ -31,6 +33,7 @@ const OBS = '/tmp/wheat-track-obs.bin';
 const PEAKS = '/tmp/wheat-tip-peaks.json';
 const OUT = 'src/timeline/data/wheat-track.json';
 const OFF = 255;
+const REGROW_TOL = 6;
 
 export function isDirt(r, g, b) {
   return r > 80 && r < 215 && g > 0.48 * r && g < 0.72 * r && b > 0.3 * r && b < 0.58 * r;
@@ -197,23 +200,43 @@ export function cyclesFromStates(rawStates, x, z, growFrames, regrowFrames = 0, 
       f += 1;
       continue;
     }
-    let cut = 0;
-    if (!first) {
-      cut = lastS + 1;
-      for (let k = lastS + 1; k <= f; k += 1) {
-        if (near(k).some(([ax, az]) => Math.hypot(ax - x, az - z) < 0.75)) {
-          cut = k;
-          break;
-        }
-      }
-    }
-    first = false;
-    let lastC = f;
     let k = f;
+    const cs = [];
     while (k < N && states[k] !== 'S' && states[k] !== 'G') {
-      if (states[k] === 'C') lastC = k;
+      if (states[k] === 'C') cs.push(k);
       k += 1;
     }
+    // 割后固定时长就冒芽：裸地看到的时间跨度超过再生时长，中间一定又长出来、又被割了一次
+    //（没拍到）。按跨度把 C 分成几段，每段一次割。
+    const clusters = [];
+    for (const c of cs) {
+      const cur = clusters[clusters.length - 1];
+      if (cur && (!regrowFrames || c - cur[0] < regrowFrames)) cur[1] = c;
+      else clusters.push([c, c]);
+    }
+    const actorNear = (from, to) => {
+      for (let j = from; j <= to; j += 1) if (near(j).some(([ax, az]) => Math.hypot(ax - x, az - z) < 0.75)) return j;
+      return -1;
+    };
+    let bound = Math.max(0, lastS + 1);
+    let cut = 0;
+    let lastC = f;
+    clusters.forEach(([start, end], ci) => {
+      if (first && ci === 0 && (!regrowFrames || end < regrowFrames + REGROW_TOL)) cut = 0;
+      else {
+        const lower = Math.min(start, Math.max(bound, regrowFrames ? end - regrowFrames - REGROW_TOL : bound));
+        const hit = actorNear(lower, start);
+        cut = hit >= 0 ? hit : lower;
+      }
+      lastC = end;
+      if (ci < clusters.length - 1) {
+        const sprout = Math.min(clusters[ci + 1][0] - 1, Math.max(end + 1, cut + regrowFrames));
+        const full = Math.min(clusters[ci + 1][0] - 1, sprout + growFrames);
+        cycles.push([cut, sprout, full, 0]);
+        bound = full + 1;
+      }
+    });
+    first = false;
     if (k >= N) {
       // 原片没拍到再长出来：按实测的固定再生时长补，但不早于最后一次看到裸地。
       const sprout = regrowFrames > 0 ? Math.max(cut + regrowFrames, lastC + 1) : -1;
@@ -318,6 +341,26 @@ async function main() {
     ? `  "cycles": [\n${v.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]`
     : `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)).join(',\n')}\n}\n`;
   fs.writeFileSync(OUT, text);
+  let agree = 0;
+  let total = 0;
+  const lag = [];
+  detected.forEach(([, index], i) => {
+    const st = cleanStates(all[i].states);
+    const mine = rows.filter((r) => r[0] === index);
+    const upAt = (f) => !mine.some(([, cut, , full]) => f >= cut && (full < 0 || f < full));
+    for (let f = 0; f < N; f += 1) {
+      if (st[f] !== 'S' && st[f] !== 'C') continue;
+      total += 1;
+      if ((st[f] === 'S') === upAt(f)) agree += 1;
+    }
+    for (const [, cut, sprout] of mine) {
+      if (cut <= 0) continue;
+      const c = st.indexOf('C', cut);
+      if (c >= 0 && (sprout < 0 || c < sprout)) lag.push(c - cut);
+    }
+  });
+  lag.sort((a, b) => a - b);
+  console.log('frame agreement S/C', (agree / total).toFixed(4), `(${agree}/${total})`, 'first-C lag after cut: median', q(lag, 0.5), 'p90', q(lag, 0.9), 'max', lag[lag.length - 1]);
   console.log({ ...stats, rows: rows.length, growFrames, growSamples: spans.length, regrowFrames, visibleGaps: visibleGaps.join(' ') });
 }
 

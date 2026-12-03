@@ -1,10 +1,11 @@
 /**
  * OWNER: wheat-look
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
- *   一丛 13 片扁平柳叶，扇形直立，外圈向外斜，丛顶偏左（原片的奶白尖往左堆）。
- *   叶最宽约 0.075，在中下部；整丛宽约 0.53、高约 0.95，丛根铺开约 0.32。
- *   颜色按原片 7 帧 k-means 的五档（sRGB）：根影 #A06A18、橙金 #CC9725、柠檬 #F1C626、
- *   淡黄 #F5D564、奶白尖 #FBE6AC。每片叶左半亮、右半暗一档。
+ *   一丛 16 片扁平带状叶，扇形直立，外圈向外斜，最高的几片在中线（原片的奶白尖成一簇）。
+ *   叶宽约 0.08–0.09，到六成高才收尖；整丛顶宽约 0.6、高约 0.86，丛根横向铺开约 0.32。
+ *   颜色是原片麦田区 k-means 的五档加一个过渡档（WHEAT_TIERS），按高度分段平涂、
+ *   段间只留很窄的过渡：根影 → 橙金 → 柠檬 → 淡黄 → 奶白尖。前排叶左半亮、右半暗一档，
+ *   后排叶整片走暗的一档（橙金更长，中间夹一段过渡色）。
  *   模型在“屏幕坐标”里搭：+X 屏幕向右，+Z 朝镜头；实例统一转 TUFT_YAW，原片每丛同一朝向。
  *   法线统一指向光源，明暗全在顶点色里，toon 只管投影（主角影子落在麦上照样变暗）。
  *   setTime(t) 驱动微风摆动（t 是回放时间，秒）。
@@ -27,38 +28,46 @@ const { step: STEP, jitter: JITTER } = DIMS.wheatTuft;
 
 /** 屏幕向右是世界 (1, 0, 1)/√2：绕 y 转 -45° 让模型的 +X 对上它。 */
 export const TUFT_YAW = -Math.PI / 4;
-export const TUFT_HEIGHT = 0.95;
+export const TUFT_HEIGHT = 0.86;
 
+/**
+ * 原片 14 个麦田时刻、收紧麦田区 k-means 六档中心的平均（sRGB）。奶白尖调高一点：
+ * 渲染出来和淡黄段之间的过渡会把这一档的中心拉低约 (1, 3, 7)。
+ */
 export const WHEAT_TIERS = Object.freeze({
-  root: '#A06A18',
-  gold: '#CC9725',
-  lemon: '#F1C626',
-  pale: '#F5D564',
-  cream: '#FBE6AC',
-  blend: '#DAB14B',
+  root: '#AD7518',
+  gold: '#D19C21',
+  lemon: '#F2C81E',
+  pale: '#F4D46A',
+  cream: '#FDE8B4',
+  blend: '#E7BD3F',
 });
 
 /**
- * 叶表：[根 x, 根 z, 长, 倾角（度，正为向左倒）, 最宽]。
- * 后排高、前排矮；左边三片最高，丛顶的奶白尖堆在左边。
+ * 叶表：[根 x, 根 z, 长, 倾角（度，正为向左倒）, 最宽]，rng 'wheat.tuft' 一次生成。
+ * 16 片叶的根沿屏幕横向铺开约 0.32，往上扇开到约 0.6（原片 t=25.7 孤立丛 4.17,0.61
+ * 顶宽约 105 px）。前后两排交错：后排高、整片偏橙金（被前排挡光），前排矮、亮面柠檬黄；
+ * 最高的几片在中线（奶白尖成一簇）。
  */
-const BLADES = [
-  [-0.03, -0.08, 0.95, 4, 0.078],
-  [-0.1, -0.06, 0.86, 13, 0.074],
-  [0.04, -0.07, 0.82, -6, 0.074],
-  [-0.15, -0.03, 0.72, 24, 0.07],
-  [0.1, -0.05, 0.74, -15, 0.07],
-  [-0.06, -0.02, 0.8, 8, 0.076],
-  [0.15, -0.02, 0.62, -26, 0.066],
-  [-0.12, 0.04, 0.6, 30, 0.066],
-  [0.0, 0.03, 0.66, -2, 0.078],
-  [0.08, 0.05, 0.58, -18, 0.07],
-  [-0.05, 0.08, 0.5, 14, 0.07],
-  [0.12, 0.08, 0.46, -30, 0.062],
-  [-0.16, 0.07, 0.44, 38, 0.06],
-];
+const BLADES = (() => {
+  const random = rng('wheat.tuft');
+  const out = [];
+  const n = 16;
+  for (let k = 0; k < n; k += 1) {
+    const back = k % 2 === 0;
+    const bx = -0.16 + (0.32 * (k + 0.5)) / n + (random() - 0.5) * 0.03;
+    const bz = (back ? -0.07 : 0.12) + (random() - 0.5) * 0.04;
+    // 最高的几片集中在中线偏左 0.03：原片一丛的奶白尖是一簇，峰略偏左
+    const bell = Math.exp(-(((bx + 0.03) / 0.1) ** 2));
+    const len = (back ? 0.52 + 0.28 * bell : 0.4 + 0.2 * bell) * (0.95 + random() * 0.1);
+    const tilt = -bx * 95 + (random() - 0.5) * 8;
+    const wide = 0.078 + random() * 0.014;
+    out.push([bx, bz, len, tilt, wide, back]);
+  }
+  return out;
+})();
 
-const RINGS = [0, 0.08, 0.18, 0.3, 0.42, 0.54, 0.64, 0.72, 0.8, 0.88, 0.95, 1];
+const RINGS = [0, 0.18, 0.22, 0.24, 0.28, 0.36, 0.4, 0.5, 0.54, 0.62, 0.66, 0.7, 0.74, 0.76, 0.79, 0.8, 0.84, 0.86, 0.9, 0.95, 1];
 
 function srgb(hex) {
   return new THREE.Color(hex);
@@ -75,8 +84,8 @@ function tierColor(u, shade) {
     blend: srgb(WHEAT_TIERS.blend),
   };
   const stops = shade
-    ? [[0, T.root], [0.2, T.gold], [0.62, T.gold], [0.8, T.blend], [1, T.pale]]
-    : [[0, T.root], [0.16, T.gold], [0.38, T.lemon], [0.64, T.lemon], [0.78, T.pale], [0.9, T.cream], [1, T.cream]];
+    ? [[0, T.root], [0.27, T.root], [0.3, T.gold], [0.46, T.gold], [0.5, T.blend], [0.56, T.blend], [0.6, T.lemon], [0.67, T.lemon], [0.7, T.pale], [0.76, T.pale], [0.79, T.cream], [1, T.cream]]
+    : [[0, T.root], [0.21, T.root], [0.24, T.gold], [0.34, T.gold], [0.37, T.lemon], [0.6, T.lemon], [0.63, T.pale], [0.69, T.pale], [0.72, T.cream], [1, T.cream]];
   for (let i = 1; i < stops.length; i += 1) {
     if (u <= stops[i][0]) {
       const [u0, c0] = stops[i - 1];
@@ -97,23 +106,25 @@ function tuftGeometry() {
     col.push(c.r, c.g, c.b);
     nor.push(light.x, light.y, light.z);
   };
-  BLADES.forEach(([bx, bz, len, tiltDeg, wide], b) => {
+  BLADES.forEach(([bx, bz, len, tiltDeg, wide, back], b) => {
     const tilt = (tiltDeg * Math.PI) / 180;
     // 叶面朝镜头，往后仰一点；z 稍错开，免得同一平面上打架
     const ring = RINGS.map((u) => {
-      const bend = tilt * (0.75 + 0.5 * u);
+      const bend = tilt * (0.8 + 0.3 * u);
       const x = bx - Math.sin(bend) * len * u * 0.9;
       const y = Math.cos(tilt * 0.6) * len * u;
       const z = bz - 0.04 * u * u + b * 0.0005;
-      const w = wide * (u < 0.38 ? 0.6 + 0.4 * (u / 0.38) : ((1 - u) / 0.62) ** 0.75) / 2;
+      const w = wide * (u < 0.62 ? 0.82 + 0.18 * (u / 0.62) : ((1 - u) / 0.38) ** 0.75) / 2;
       const across = new THREE.Vector3(Math.cos(bend), Math.sin(bend), 0);
       const c = new THREE.Vector3(x, y, z);
+      // 色档一半按叶长、一半按离地高度：两侧短叶到不了奶白，丛尖亮点只落在中间，和原片一丛一个尖峰一致
+      const k = 0.5 * u + 0.5 * Math.min(1, y / 0.8);
       return {
         l: c.clone().addScaledVector(across, -w),
         c,
         r: c.clone().addScaledVector(across, w),
-        lit: tierColor(u, false),
-        shade: tierColor(u, true),
+        lit: tierColor(k, back),
+        shade: tierColor(k, true),
       };
     });
     for (let s = 0; s < RINGS.length - 1; s += 1) {
@@ -156,6 +167,12 @@ export function wheatTuftAsset() {
     toonCompile(shader, renderer);
     shader.uniforms.uWheatTime = time;
     shader.vertexShader = `uniform float uWheatTime;\n${shader.vertexShader.replace('#include <begin_vertex>', SWAY)}`;
+  };
+  const toonCompileLit = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    toonCompileLit(shader, renderer);
+    // 明暗已经烘在顶点色里：不看 N·L，只留投影
+    shader.fragmentShader = shader.fragmentShader.replace('float toonRamp = smoothstep(-0.05, 0.62, toonNdL);', 'float toonRamp = 1.0;');
   };
   const toonKey = material.customProgramCacheKey;
   material.customProgramCacheKey = () => `${toonKey()}|wheat2`;

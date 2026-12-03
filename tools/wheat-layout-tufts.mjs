@@ -4,9 +4,10 @@
  *
  * 输入 /tmp/wheat-tufts.json（wheat-tufts.mjs 的丛顶位置，y=TIP_H 平面）和
  * /tmp/wheat-tuft-seen.bin（每个 0.02 格子被看到的帧数）。
- * 丛根 = 丛顶位置 + ROOT_SHIFT：原片孤立丛的轮廓中心在丛顶峰右边约 22 px，
- * 沿屏幕向右 0.127 单位，即世界 (+0.09, +0.09)；丛顶高度 0.6 和根到峰的竖直
- * 距离（约 70 px）一致，不再沿视线挪。
+ * 丛根 = 丛顶位置 + ROOT_SHIFT。丛顶峰是奶白尖的重心，反投到 y=0.6 的平面上会落在
+ * 丛根后面、偏左。按回放和原片麦色掩膜的整块对齐（8 个麦田时刻的 NCC 最优平移，
+ * 两轮，中位合计 +20 px 右、+2 px 下）定：屏幕上丛根在丛顶峰右边约 9 px、
+ * 下边约 17 px，即世界 (-0.059, 0.129)。
  * 近边 x < 2.45 的峰是栅栏桩顶（核对图见 wheat 报告），丢掉。
  * 整片都没入过镜的格子（多边形内、看到不足 20 帧）用泊松盘补：最小间距取检测
  * 丛最近邻距离的 10% 分位，密度取看得见的内部实测值。补的丛第三列记 0。
@@ -17,7 +18,7 @@ import { rng } from '../src/core/rng.js';
 import { pointInPoly } from '../src/sim/geom.js';
 
 const LAYOUT = 'data/layout.json';
-export const ROOT_SHIFT = [0.09, 0.09];
+export const ROOT_SHIFT = [-0.059, 0.129];
 const MIN_V = 0.006;
 const NEAR_X = 2.45;
 
