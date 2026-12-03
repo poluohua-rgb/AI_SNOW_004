@@ -19,8 +19,8 @@ import { box, lathe, limb, mapUV, merge, place, rigMaterial, sphere, toRegion, t
 import { buildRig } from './_rig.js';
 
 const COAT = [
-  [0.196, 0.17], [0.208, 0.22], [0.216, 0.3], [0.219, 0.4], [0.215, 0.5],
-  [0.205, 0.57], [0.185, 0.63], [0.15, 0.68], [0.1, 0.71], [0.04, 0.725],
+  [0.198, 0.17], [0.204, 0.22], [0.208, 0.3], [0.212, 0.4], [0.218, 0.5],
+  [0.218, 0.57], [0.205, 0.63], [0.17, 0.68], [0.11, 0.71], [0.04, 0.725],
 ];
 const Z_SCALE = 0.86;
 
@@ -31,25 +31,27 @@ function torsoGeometry(variant) {
 
   parts.push(toRegion(place(torus(0.2, 0.036, 5, 18), { pos: [0, 0.182, 0], rot: [Math.PI / 2, 0, 0], scale: [1, Z_SCALE + 0.02, 1] }), REGION.FUR));
 
-  // 兜帽：前高后长的帽子，后脑多一个小鼓包当帽尾（t00.00 背面、t66.50 侧面）。
-  parts.push(toRegion(place(sphere(0.165, 14, 10), { pos: [0, 0.835, -0.03], scale: [1, 1, 1.1] }), REGION.HEAD));
-  parts.push(toRegion(place(sphere(0.085, 10, 7), { pos: [0, 0.875, -0.15], rot: [0.5, 0, 0], scale: [1, 1, 1.2] }), REGION.HEAD));
+  // 兜帽：比肩窄（约 0.4 身宽），后拖一个帽尾，下摆披到肩上（t00.00 背面、t66.50 侧面）。
+  const drape = lathe([[0.19, 0.64], [0.165, 0.7], [0.128, 0.77], [0.085, 0.83]], 12, { zScale: 0.95 });
+  parts.push(toRegion(vFromHeight(drape, 0.64, 0.83), REGION.HEAD));
+  parts.push(toRegion(place(sphere(0.132, 12, 10), { pos: [0, 0.868, -0.022], scale: [1, 1, 1.14] }), REGION.HEAD));
+  parts.push(toRegion(place(sphere(0.07, 10, 7), { pos: [0, 0.9, -0.15], rot: [0.5, 0, 0], scale: [1, 1, 1.25] }), REGION.HEAD));
 
-  const face = sphere(0.13, 10, 8, { phiStart: Math.PI / 2 - 0.8, phiLength: 1.6, thetaStart: 0.85, thetaLength: 1.35 });
-  parts.push(toRegion(place(face, { pos: [0, 0.81, 0.06] }), REGION.FACE));
+  const face = sphere(0.115, 10, 8, { phiStart: Math.PI / 2 - 0.8, phiLength: 1.6, thetaStart: 0.85, thetaLength: 1.35 });
+  parts.push(toRegion(place(face, { pos: [0, 0.835, 0.06] }), REGION.FACE));
 
-  const nose = mapUV(sphere(0.028, 7, 5), () => [0.5, 0.52]);
-  parts.push(toRegion(place(nose, { pos: [0, 0.818, 0.186], scale: [1, 0.85, 0.8] }), REGION.FACE));
+  const nose = mapUV(sphere(0.026, 7, 5), () => [0.5, 0.52]);
+  parts.push(toRegion(place(nose, { pos: [0, 0.842, 0.172], scale: [1, 0.85, 0.8] }), REGION.FACE));
 
   // 白毛脸圈：上沿压到帽檐，下沿接胡子。
-  parts.push(toRegion(place(torus(0.112, 0.05, 6, 18), { pos: [0, 0.8, 0.15], rot: [-0.14, 0, 0], scale: [1.04, 1.14, 0.8] }), REGION.FUR));
+  parts.push(toRegion(place(torus(0.1, 0.046, 6, 16), { pos: [0, 0.826, 0.14], rot: [-0.14, 0, 0], scale: [1.06, 1.16, 0.8] }), REGION.FUR));
 
   // 霜白大胡子盖住上胸：贴图用脸下半部的络腮胡（v 0..0.4）。
   const beard = mapUV(sphere(0.115, 12, 8, { thetaStart: 0.35, thetaLength: Math.PI - 0.35 }), (x, y) => [
     0.5 + x / 0.26,
     Math.max(0, Math.min(0.4, ((y + 0.115) / 0.23) * 0.4)),
   ]);
-  parts.push(toRegion(place(beard, { pos: [0, 0.69, 0.135], scale: [1.08, 1.05, 0.62] }), REGION.FACE));
+  parts.push(toRegion(place(beard, { pos: [0, 0.71, 0.13], scale: [1.02, 1.05, 0.62] }), REGION.FACE));
 
   // 腰带前一大一小两只皮包：大的在右胯（−X），小的在左前。
   parts.push(toRegion(place(box(0.13, 0.11, 0.055, 0.022, 2), { pos: [-0.07, 0.385, 0.19], rot: [0.08, -0.3, 0.04] }), REGION.LEATHER));

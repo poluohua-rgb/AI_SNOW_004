@@ -15,7 +15,7 @@ import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { rng } from '../../core/rng.js';
 import { TOOL_POSE, toolHeadOffset } from '../../models/characters/tools.js';
-import { toolView } from '../views/toolView.js';
+import { toolView } from '../views/actorView.js';
 
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;

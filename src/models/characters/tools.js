@@ -22,8 +22,8 @@ import { bladeOutline, bladeTexture, hubTexture, poleTexture } from '../../textu
 import { CAN_PAINT, merge } from './_parts.js';
 
 export const TOOL_POSE = Object.freeze({
-  scythe3: Object.freeze({ pitch: 22 * Math.PI / 180, length: 0.32, tail: 0.12, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.17, hubR: 0.045, headTilt: 0.45 }),
-  mower4: Object.freeze({ pitch: 38 * Math.PI / 180, length: 0.48, tail: 0.1, poleR: 0.021, disk: 0.78, blades: 4, rootR: 0.05, width: 0.24, hubR: 0.07, headTilt: 0 }),
+  scythe3: Object.freeze({ pitch: 22 * Math.PI / 180, length: 0.32, tail: 0.2, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.2, hubR: 0.045, headTilt: 0.45 }),
+  mower4: Object.freeze({ pitch: 38 * Math.PI / 180, length: 0.48, tail: 0.22, poleR: 0.021, disk: 0.78, blades: 4, rootR: 0.05, width: 0.3, hubR: 0.07, headTilt: 0 }),
 });
 
 /**
@@ -126,7 +126,7 @@ export function createTool(kind) {
   addOutline(blades, { px: 1.3, color: HEX.outlineActor, opacity: 1 });
 
   const along = (z, x) => new THREE.Vector3(x, -Math.sin(p.pitch) * z, Math.cos(p.pitch) * z);
-  const grips = [along(mower ? 0.1 : 0.09, 0.012), along(-0.035, -0.012)];
+  const grips = [along(0.0, 0.014), along(-0.14, -0.014)];
 
   return { root, spinPivot, radius: p.disk / 2, grips, materials: [poleMat, hubMat, bladeMat] };
 }

@@ -17,8 +17,8 @@ import { HEX } from '../../config/palette.js';
 import { line, tint, tone } from './paint.js';
 
 const SPEC = {
-  scythe3: { blade: HEX.scytheBlade, edge: HEX.scytheEdge, pole: HEX.scythePole, hub: HEX.scytheHub, root: 0.34, sweep: 0.3 },
-  mower4: { blade: HEX.mowerBlade, edge: HEX.mowerEdge, pole: HEX.mowerPole, hub: HEX.mowerHub, root: 0.3, sweep: 0.24 },
+  scythe3: { blade: HEX.scytheBlade, edge: HEX.scytheEdge, pole: HEX.scythePole, hub: HEX.scytheHub, root: 0.4, sweep: 0.5 },
+  mower4: { blade: HEX.mowerBlade, edge: HEX.mowerEdge, pole: HEX.mowerPole, hub: HEX.mowerHub, root: 0.55, sweep: 0.45 },
 };
 
 function spec(kind) {
@@ -49,7 +49,7 @@ function bladePainter(kind) {
   return (ctx, w, h, rng) => {
     const X = (s) => s * w;
     const Y = (t) => (0.5 - t) * h;
-    ctx.fillStyle = sp.blade;
+    ctx.fillStyle = kind === 'mower4' ? tone(sp.blade, 0.68) : sp.blade;
     ctx.fillRect(0, 0, w, h);
     // 拉丝：沿半径方向的细长亮暗线。
     for (let i = 0; i < 260; i += 1) {

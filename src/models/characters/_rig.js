@@ -67,9 +67,12 @@ export function buildRig(def) {
   let grips = null;
   let glow = 0;
   const dir = new THREE.Vector3();
+  const grip = new THREE.Vector3();
 
-  function aim(arm, target) {
-    dir.copy(target).sub(arm.position);
+  /** 握点从工具局部换到 body 局部（工具 root 反转了前倾侧倾）。 */
+  function aim(arm, local) {
+    grip.copy(local).applyEuler(tool.root.rotation).add(handAnchor.position);
+    dir.copy(grip).sub(arm.position);
     const d = dir.length();
     arm.quaternion.setFromUnitVectors(DOWN, dir.multiplyScalar(1 / d));
     const stretch = Math.min(1.18, Math.max(0.85, d / def.armLength));
@@ -93,7 +96,7 @@ export function buildRig(def) {
       if (!kind || kind === 'none') return;
       tool = createTool(kind);
       handAnchor.add(tool.root);
-      grips = tool.grips.map((g) => g.clone().add(handAnchor.position));
+      grips = tool.grips;
       setGlowOn(tool.materials, glow);
     },
     setGlow(v) {
@@ -109,17 +112,17 @@ export function buildRig(def) {
       legL.rotation.set(pose.legL, 0, 0);
       legR.rotation.set(pose.legR, 0, 0);
       const holding = Boolean(tool && grips && pose.grip);
+      if (tool) {
+        tool.root.visible = holding;
+        tool.root.rotation.set(-pose.lean, 0, -pose.roll);
+        tool.spinPivot.rotation.y = pose.toolSpin;
+      }
       if (holding) {
         aim(armL, grips[0]);
         aim(armR, grips[1]);
       } else {
         swing(armL, pose.armL);
         swing(armR, pose.armR);
-      }
-      if (tool) {
-        tool.root.visible = holding;
-        tool.root.rotation.set(-pose.lean, 0, -pose.roll);
-        tool.spinPivot.rotation.y = pose.toolSpin;
       }
     },
   };

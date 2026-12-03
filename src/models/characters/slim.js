@@ -20,8 +20,8 @@ const BASE_H = 0.95;
 
 const FORM = {
   helper2: { meshHeight: 0.9, baseTop: 0.903, torsoR: 0.112, shoulderX: 0.13, hipX: 0.054, hoodie: true },
-  customerCyan: { meshHeight: 0.95, baseTop: 0.911, torsoR: 0.098, shoulderX: 0.117, hipX: 0.05, hoodie: false },
-  customerYellow: { meshHeight: 0.95, baseTop: 0.911, torsoR: 0.1, shoulderX: 0.119, hipX: 0.05, hoodie: false },
+  customerCyan: { meshHeight: 0.95, baseTop: 0.88, torsoR: 0.098, shoulderX: 0.117, hipX: 0.05, hoodie: false },
+  customerYellow: { meshHeight: 0.95, baseTop: 0.88, torsoR: 0.1, shoulderX: 0.119, hipX: 0.05, hoodie: false },
 };
 
 const HIP_Y = 0.38;
@@ -53,11 +53,10 @@ function torsoGeometry(form) {
     parts.push(toRegion(place(torus(0.086, 0.054, 6, 16), { pos: [0, 0.658, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.04, 1, 1.12] }), REGION.FUR));
     // 棱角分明的深灰兜帽，帽尖往后上方翘（t13.00 排队、70.9 s 黄衣）。
     parts.push(toRegion(place(sphere(0.103, 8, 6), { pos: [0, 0.77, -0.014], rot: [0, Math.PI / 8, 0], scale: [1, 1.02, 1.06] }), REGION.HEAD));
-    const tip = new THREE.ConeGeometry(0.072, 0.15, 6, 1, true);
-    parts.push(toRegion(place(tip, { pos: [0, 0.862, -0.08], rot: [-0.85, 0, 0] }), REGION.HEAD));
-    const face = sphere(0.08, 8, 6, { phiStart: Math.PI / 2 - 0.78, phiLength: 1.56, thetaStart: 0.95, thetaLength: 1.3 });
-    parts.push(toRegion(place(face, { pos: [0, 0.756, 0.036] }), REGION.FACE));
-    parts.push(toRegion(place(torus(0.07, 0.02, 4, 12), { pos: [0, 0.758, 0.094], rot: [-0.12, 0, 0], scale: [1, 1.12, 1] }), REGION.HEAD));
+    const tip = new THREE.ConeGeometry(0.066, 0.1, 6, 1, true);
+    parts.push(toRegion(place(tip, { pos: [0, 0.842, -0.085], rot: [-1.1, 0, 0] }), REGION.HEAD));
+    const face = sphere(0.07, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
+    parts.push(toRegion(place(face, { pos: [0, 0.752, 0.036] }), REGION.FACE));
   }
   return merge(parts);
 }

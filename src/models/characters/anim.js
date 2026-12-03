@@ -11,7 +11,7 @@
  *   headNod                                头部（兜帽）点头，跟着弹跳
  *
  * 对照原视频逐帧（30 fps，一步 9 帧、一周期 18 帧 = 0.60 s）：
- *   跑：腿前后 ±34°、手臂反向 ±40°，左右侧倾 ±11°，一周期弹两下（|sin|×0.05），身体前倾 4°。
+ *   跑：腿前后 ±34°、手臂反向 ±40° 并外张 14°（t00.00 背面），左右侧倾 ±11°，一周期弹两下（|sin|×0.05），前倾 4°。
  *   背着高塔（carrying）：前倾加到 ~9°，手臂摆幅收到 0.6。
  *   收割：双手前伸握杆，前倾 7°，侧倾减到 0.7，腿照跑。
  *   待机：手臂自然下垂略外张，1% 呼吸起伏。
@@ -28,7 +28,7 @@ const DEG = Math.PI / 180;
 export const HARVEST_LEAN = 7 * DEG;
 
 const GAIT = {
-  run: { leg: 34 * DEG, arm: 40 * DEG, roll: PROP.runRollDeg * DEG, bounce: PROP.runBounce, lean: 4 * DEG },
+  run: { leg: 40 * DEG, arm: 50 * DEG, roll: PROP.runRollDeg * DEG, bounce: PROP.runBounce, lean: 4 * DEG },
   walk: { leg: 22 * DEG, arm: 18 * DEG, roll: 6 * DEG, bounce: 0.02, lean: 2 * DEG },
 };
 
@@ -63,8 +63,9 @@ export function poseFromAnim(anim, t, body = 'stout') {
     const armK = carrying ? 0.6 : 1;
     out.legL = w * g.leg * k;
     out.legR = -w * g.leg * k;
-    out.armL = { x: -w * g.arm * k * armK, z: splay };
-    out.armR = { x: w * g.arm * k * armK, z: -splay };
+    const runSplay = body === 'slim' ? splay : 14 * DEG;
+    out.armL = { x: -w * g.arm * k * armK, z: runSplay };
+    out.armR = { x: w * g.arm * k * armK, z: -runSplay };
     out.roll = w * g.roll * k;
     out.bounce = Math.abs(w) * g.bounce * k;
     out.lean = g.lean;

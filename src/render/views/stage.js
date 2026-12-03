@@ -27,7 +27,7 @@ import { addOutline } from '../materials/outline.js';
 import { createDynamicTexture } from '../../textures/texCache.js';
 import { paintPadFace, paintZoneDecal } from '../../textures/ui/paint.js';
 import { createWorldFx } from '../vfx/worldFx.js';
-import { toolView } from './toolView.js';
+import { facingView, toolView } from './actorView.js';
 
 const ITEM_CAP = 1536;
 
@@ -338,7 +338,7 @@ export function createStage(scene, layout) {
       const rig = ensureRig(actor);
       rig.root.visible = true;
       rig.root.position.set(actor.pos[0], 0, actor.pos[1]);
-      rig.root.rotation.set(0, actor.facing, 0);
+      rig.root.rotation.set(0, facingView(world, actor), 0);
       const shown = toolView(world, actor);
       if (rig._tool !== shown.tool) {
         rig.setTool(shown.tool);
