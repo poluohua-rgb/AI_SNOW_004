@@ -1,11 +1,12 @@
 /**
  * OWNER: WP05
- * createCrate() -> Object3D        0.42 × 0.46 × 0.42，原点在箱底中心；叠放时上层 pos.y = 0.46。
- * createPallet(size?) -> Object3D  贴地橙色木栈板，3 块厚板沿局部 X，板间暗缝。size 默认 [1.1, 0.06, 0.9]，
- *                                  可传 layout 里的 prop.size（pallet2 是 [1.2, 0.06, 0.92]）。
+ * createCrate() -> Object3D        0.357 × 0.391 × 0.357，原点在箱底中心；叠放时上层 pos.y = 0.391。
+ * createPallet(size?) -> Object3D  贴地橙色木栈板，3 块厚板沿局部 X，板间暗缝。
+ *                                  默认 pallet1 [0.935, 0.051, 0.765]；pallet2 用 DIMS.pallet.alt。
+ *                                  传入 layout 的 prop.size 时以它为准。
  *                                  userData.stackOrigin / stackGrid 给 WP09 码放麦束（4 × 2 × 2）。
  * createTree(i) -> Object3D        红棕枯树，高 1.95，干径 0.18，刺状短枝 + 少量积雪。i = 0/1/2 三种变体。
- * createRock(i) -> Object3D        浅灰多面体岩石 0.68 × 0.42 × 0.56。切面用 rng('rock', seed, i)。
+ * createRock(i) -> Object3D        浅灰多面体岩石 0.578 × 0.357 × 0.476。切面用 rng('rock', seed, i)。
  */
 
 import * as THREE from 'three';

@@ -25,7 +25,7 @@ import {
 
 const DEFAULT = [[-0.78, -1.035], [0.78, -1.035], [0.78, 1.035], [-0.78, 1.035]];
 const ICE_Y = 0.03;
-/** 关键帧 t06.50/t13.00/t72.00 池沿亮面的中位色（spec 的 poolFrame #D6A170 偏红，和画面对不上）。 */
+/** 池沿亮面。比例表已改为帧内取样 #D1A87C（架构表的 poolFrame #D6A170 偏红）。 */
 const RIM_LIT = '#D1A87C';
 const LINE = '#5C3F2A';
 

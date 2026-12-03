@@ -4,14 +4,18 @@
  * toonMaterial({ map?, color?, shadeTint?, vertexColors?, transparent?, opacity?, side? })
  *   -> THREE.Material
  *
- * 公式（架构 §3.4）：
+ * 公式（架构 §3.4，色彩空间在 WP09 理顺）：
  *   color = albedo * mix(shadeTint, 1, ramp(N·L) * shadow)
- *   ramp = smoothstep(0.0, 0.35, N·L)
- * shadeTint 缺省是偏冷的 (0.78, 0.80, 0.86)。按表面改用 palette.SHADE_TINT。
+ * shadeTint 是 sRGB 字节比（palette.SHADE_TINT、亮面/暗面两个 hex 的比值）。
+ * 混合在 sRGB 里做，再转回线性交给 colorspace_fragment，
+ * 这样暗面输出的字节比就是传入的比值，不会在线性空间里被乘暗一档。
+ *
+ * 色阶比架构里的 smoothstep(0, 0.35) 更宽（-0.05..0.62），
+ * 盒子和岩石的相邻面是柔和的明暗过渡，而不是一条硬切。
+ * 两端仍饱和：顶面（N·L ≈ 0.75）全亮，背光面全暗。
  *
  * 实现说明：基于 MeshLambertMaterial，这样能接到方向光和阴影贴图。
- * onBeforeCompile 把出射光换成上面的公式。WP09 可以换成自己的 ShaderMaterial，
- * 只要导出名字和参数不变。
+ * onBeforeCompile 把出射光换成上面的公式。导出名字和参数不变。
  */
 
 import * as THREE from 'three';
@@ -66,13 +70,9 @@ export function toonMaterial({
     opacity,
     side,
   });
-  const tint = new THREE.Color().setRGB(
-    shadeTint[0],
-    shadeTint[1],
-    shadeTint[2],
-    THREE.LinearSRGBColorSpace,
-  );
+  const tint = new THREE.Vector3(shadeTint[0], shadeTint[1], shadeTint[2]);
   mat.userData.shadeTint = shadeTint;
+  mat.userData.shadeSpace = 'srgb';
   mat.userData.isToon = true;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uShadeTint = { value: tint };
@@ -86,13 +86,15 @@ export function toonMaterial({
       #if NUM_DIR_LIGHTS > 0
         toonNdL = dot(normalize(geometryNormal), directionalLights[0].direction);
       #endif
-      float toonRamp = smoothstep(0.0, 0.35, toonNdL);
+      float toonRamp = smoothstep(-0.05, 0.62, toonNdL);
       float toonLit = clamp(toonRamp * getShadowMask(), 0.0, 1.0);
-      vec3 outgoingLight = diffuseColor.rgb * mix(uShadeTint, vec3(1.0), toonLit) + totalEmissiveRadiance;
+      vec3 toonSrgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(0.45454545));
+      toonSrgb *= mix(uShadeTint, vec3(1.0), toonLit);
+      vec3 outgoingLight = pow(max(toonSrgb, vec3(0.0)), vec3(2.2)) + totalEmissiveRadiance;
       `,
     )}`;
   };
   const key = `${shadeTint[0]},${shadeTint[1]},${shadeTint[2]}|${vertexColors ? 1 : 0}|${opacity}`;
-  mat.customProgramCacheKey = () => `wp00-toon-${key}`;
+  mat.customProgramCacheKey = () => `wp09-toon-srgb-${key}`;
   return mat;
 }

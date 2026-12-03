@@ -17,6 +17,7 @@ import { addInstancedOutline } from './_geo.js';
 import { createCoop } from './coop.js';
 import { createCounter } from './counter.js';
 import { createCowshed } from './cowshed.js';
+import { DIMS } from './dims.js';
 import { fencePoints, fencePostAsset } from './fence.js';
 import { createPool } from './pool.js';
 import { createCrate, createPallet, createRock, createTree } from './props.js';
@@ -114,7 +115,7 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
   for (const prop of layout?.props ?? []) {
     let object = null;
     if (prop.type === 'crate') object = createCrate();
-    else if (prop.type === 'pallet') object = createPallet(prop.size);
+    else if (prop.type === 'pallet') object = createPallet(prop.size ?? palletSize(prop.id));
     else if (prop.type === 'tree') object = createTree(prop.variant ?? 0);
     else if (prop.type === 'rock') object = createRock(prop.variant ?? 0);
     if (!object) continue;
@@ -124,6 +125,7 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
     root.add(object);
     if (prop.id) byId[prop.id] = object;
   }
+  restackCrates(root);
 
   for (const station of layout?.stations ?? []) {
     let object = null;
@@ -140,6 +142,26 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
   }
   root.userData.byId = byId;
   return { root, terrain, fences, wheat, byId };
+}
+
+/** 上下对齐的木箱落在下一只的顶上。layout 里上层 y 还是旧高度 0.46 时也不会悬空。 */
+function restackCrates(root) {
+  const crates = root.children.filter((obj) => obj.name?.startsWith('crate'));
+  const h = DIMS.crate.height;
+  const ordered = [...crates].sort((a, b) => a.position.y - b.position.y);
+  for (const upper of ordered) {
+    const below = ordered.find((other) => (
+      other !== upper
+      && other.position.y < upper.position.y - 0.01
+      && Math.hypot(other.position.x - upper.position.x, other.position.z - upper.position.z) < 0.08
+    ));
+    if (below) upper.position.y = below.position.y + h;
+  }
+}
+
+function palletSize(id) {
+  if (id === 'pallet2') return DIMS.pallet.alt;
+  return DIMS.pallet.size;
 }
 
 /** 柜台多边形的长边是 length、短边是 depth（与 rotY 无关）。 */

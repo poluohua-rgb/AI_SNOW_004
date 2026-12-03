@@ -1,46 +1,266 @@
 /**
- * OWNER: WP09 — 整文件替换成正式的视图绑定（实例化物品、角色、垫面、箭头）。
- * 骨架把占位模型摆进场景，并按 world 同步主角。锁定的建筑仍然画出来，方便看位置。
+ * OWNER: WP09
+ * 把模拟状态绑到画面上。环境用 assembleEnvironment（完整麦田、实例化栅栏）。
+ * 角色、动物、物品只通过 models/index.js 的 builder，占位模型被换掉时这里不用改。
+ * 显隐跟 world.locked / flags，不写死坐标或秒数。
  */
 
 import * as THREE from 'three';
+import { CALIBRATION } from '../../config/calibration.js';
 import { PROP, PX_PER_UNIT_Y } from '../../config/units.js';
-import { HEX } from '../../config/palette.js';
-import { addOutline } from '../materials/outline.js';
+import { Events } from '../../contracts.js';
+import { clamp } from '../../core/math.js';
 import {
-  createHero,
-  createFootRing,
-  createCow,
-  createChicken,
-  buildTerrain,
-  fencePostAsset,
-  fencePoints,
-  wheatTuftAsset,
-  createCrate,
-  createPallet,
-  createTree,
-  createRock,
-  createCowshed,
-  createCoop,
-  createPool,
-  createCounter,
-  itemAsset,
   createArrow,
+  createChicken,
+  createCow,
+  createFootRing,
+  createHero,
+  createSlimCharacter,
+  itemAsset,
+  wheatTuftAsset,
 } from '../../models/index.js';
+import { assembleEnvironment } from '../../models/env/assemble.js';
+import { stackSlotPos } from '../../sim/stacks.js';
+import { syncOutline } from '../materials/outline.js';
+import { addOutline } from '../materials/outline.js';
+import { createDynamicTexture } from '../../textures/texCache.js';
+import { paintPadFace, paintZoneDecal } from '../../textures/ui/paint.js';
+import { createWorldFx } from '../vfx/worldFx.js';
 
-function place(object, pos, rotY = 0) {
-  object.position.set(pos[0], pos[1] ?? 0, pos[2]);
-  object.rotation.y = rotY;
-  return object;
+const ITEM_CAP = 1536;
+
+function eventTime(world, name) {
+  const log = world.bus?.log;
+  if (!log) return null;
+  for (let i = log.length - 1; i >= 0; i -= 1) {
+    if (log[i].name === name && Number.isFinite(log[i].payload?.t)) return log[i].payload.t;
+  }
+  return null;
 }
 
-function meshFromAsset(asset, y = 0) {
-  const mesh = new THREE.Mesh(asset.geometry, asset.material);
-  mesh.position.y = y + (asset.size ? asset.size[1] / 2 : 0);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  if (asset.outline) addOutline(mesh, asset.outline);
-  return mesh;
+function growthAt(field, index, t) {
+  if (!field || index < 0) return 1;
+  if (!field.polygonMask[index]) return 0;
+  const cut = field.cutT[index];
+  if (!(cut >= 0)) return 1;
+  const g = field.regrow > 0 ? (t - cut) / field.regrow : 1;
+  return clamp(g, 0, 1);
+}
+
+function linkWheat(meshes, fields) {
+  const links = [];
+  for (const mesh of meshes ?? []) {
+    const id = String(mesh.name).startsWith('wheat:') ? mesh.name.slice(6) : mesh.name;
+    const field = (fields ?? []).find((item) => item.id === id) ?? null;
+    const positions = mesh.userData.positions ?? [];
+    const map = new Int32Array(positions.length);
+    map.fill(-1);
+    if (field) {
+      const reach = Math.max(field.step, 0.45);
+      const reach2 = reach * reach;
+      for (let i = 0; i < positions.length; i += 1) {
+        let best = -1;
+        let bestD = reach2;
+        const x = positions[i].x;
+        const z = positions[i].z;
+        const ix0 = Math.max(0, Math.floor((x - reach - field.origin[0]) / field.step));
+        const ix1 = Math.min(field.nx - 1, Math.ceil((x + reach - field.origin[0]) / field.step));
+        const iz0 = Math.max(0, Math.floor((z - reach - field.origin[1]) / field.step));
+        const iz1 = Math.min(field.nz - 1, Math.ceil((z + reach - field.origin[1]) / field.step));
+        for (let iz = iz0; iz <= iz1; iz += 1) {
+          for (let ix = ix0; ix <= ix1; ix += 1) {
+            const c = iz * field.nx + ix;
+            if (!field.polygonMask[c]) continue;
+            const cx = field.origin[0] + ix * field.step + field.jitter[c * 2];
+            const cz = field.origin[1] + iz * field.step + field.jitter[c * 2 + 1];
+            const d = (cx - x) ** 2 + (cz - z) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              best = c;
+            }
+          }
+        }
+        map[i] = best;
+      }
+    }
+    links.push({ mesh, field, map, positions });
+  }
+  return links;
+}
+
+function rememberBase(obj) {
+  if (obj.userData.baseY == null) obj.userData.baseY = obj.position.y;
+}
+
+function applyLocks(world, byId) {
+  const sunk = new Set(world.flags?.sunkFences ?? []);
+  const t0 = eventTime(world, Events.EXPANSION_UNLOCK);
+  const sinkU = t0 == null ? 0 : clamp((world.t - t0) / 0.12, 0, 1);
+  const drop = PROP.fencePost.height * 1.6 * sinkU * sinkU;
+  for (const obj of Object.values(byId)) {
+    rememberBase(obj);
+    const fenceId = obj.userData?.fenceId
+      || (String(obj.name).startsWith('drift:') ? obj.name.slice(6) : null);
+    if (fenceId && sunk.has(fenceId)) {
+      obj.visible = sinkU < 0.98;
+      obj.position.y = obj.userData.baseY - drop;
+      continue;
+    }
+    const id = obj.userData?.regionId || obj.userData?.fenceId || obj.name;
+    const locked = Boolean(world.locked?.has(id));
+    obj.visible = !locked;
+    if (!locked) obj.position.y = obj.userData.baseY;
+  }
+}
+
+function makeRig(actor) {
+  const variant = actor.variant;
+  if (variant === 'hero' || variant === 'helper1' || actor.kind === 'hero') {
+    return createHero({ variant: variant === 'helper1' ? 'helper1' : 'hero' });
+  }
+  const slim = variant === 'helper2' || variant === 'customerYellow' || variant === 'customerCyan'
+    ? variant
+    : 'customerCyan';
+  return createSlimCharacter({ variant: slim });
+}
+
+function mountAnimals(layout, byId) {
+  const list = [];
+  for (const station of layout?.stations ?? []) {
+    const host = byId[station.id];
+    const spots = host?.userData?.animals;
+    if (!host || !spots?.length) continue;
+    spots.forEach((spot, index) => {
+      const animal = station.type === 'coop' ? createChicken(index) : createCow();
+      const pivot = new THREE.Group();
+      pivot.position.copy(spot.pos);
+      pivot.rotation.y = spot.rotY ?? 0;
+      pivot.add(animal.root);
+      host.add(pivot);
+      list.push({ stationId: station.id, animal, index, kind: station.type });
+    });
+  }
+  return list;
+}
+
+function stationFed(world, stationId) {
+  for (const stack of world.stacks ?? []) {
+    if (stack.stationId === stationId && stack.type === 'bale' && stack.items.length > 0) return true;
+  }
+  return false;
+}
+
+function makeItems() {
+  const group = new THREE.Group();
+  group.name = 'items';
+  const dummy = new THREE.Object3D();
+  const views = {};
+  for (const type of ['bale', 'milk', 'cash']) {
+    const asset = itemAsset(type);
+    const mesh = new THREE.InstancedMesh(asset.geometry, asset.material, ITEM_CAP);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = `items:${type}`;
+    group.add(mesh);
+    addOutline(mesh, asset.outline ?? { px: 1.6 });
+    views[type] = { mesh, height: asset.size[1] };
+  }
+  return { group, views, dummy };
+}
+
+function itemPose(world, item, byId) {
+  if (item.state === 'stacked' && item.stackId && world.stack) {
+    const stack = world.stack(item.stackId);
+    if (stack) {
+      const p = stackSlotPos(world, stack, item.slot ?? 0);
+      let rot = stack.anchor?.rotY ?? 0;
+      if (stack.anchor?.kind === 'actor') {
+        const actor = world.actor(stack.anchor.actorId);
+        rot = actor?.facing ?? rot;
+        const lag = stack.sway?.lag?.[item.slot ?? 0] ?? 0;
+        const vx = actor?.vel?.[0] ?? 0;
+        const vz = actor?.vel?.[1] ?? 0;
+        const speed = Math.hypot(vx, vz);
+        if (speed > 1e-3 && lag) {
+          p[0] -= (vx / speed) * lag;
+          p[2] -= (vz / speed) * lag;
+        }
+      }
+      if (stack.propId) {
+        const lift = byId[stack.propId]?.userData?.stackOrigin?.y;
+        if (lift) p[1] += lift;
+      }
+      if (stack.stationId && String(stack.id).startsWith('pool:')) {
+        const y = byId[stack.stationId]?.userData?.surfaceY;
+        if (Number.isFinite(y)) p[1] = y;
+      }
+      return { p, rot };
+    }
+  }
+  const p = item.pos ?? [0, 0, 0];
+  return { p: [p[0], p[1], p[2]], rot: item.rotY ?? 0 };
+}
+
+function makePad(pad) {
+  const tex = createDynamicTexture(`pad-${pad.id}`, 256, 256);
+  const material = new THREE.MeshBasicMaterial({
+    map: tex.texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const w = pad.size?.[0] ?? 0.92;
+  const d = pad.size?.[1] ?? 0.92;
+  const geo = new THREE.PlaneGeometry(w, d);
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(pad.pos[0], 0.03, pad.pos[1]);
+  mesh.renderOrder = 2;
+  mesh.receiveShadow = false;
+  return { pad, mesh, tex, key: '', w, d };
+}
+
+function padOccupied(world, pad) {
+  const hx = (pad.size?.[0] ?? 0.92) / 2;
+  const hz = (pad.size?.[1] ?? 0.92) / 2;
+  for (const actor of world.actors) {
+    if (Math.abs(actor.pos[0] - pad.pos[0]) <= hx && Math.abs(actor.pos[1] - pad.pos[1]) <= hz) return true;
+  }
+  return false;
+}
+
+function makeZone(zone) {
+  const shape = zone.shape ?? {};
+  const center = shape.center ?? [0, 0];
+  const size = shape.kind === 'circle'
+    ? [shape.r * 2, shape.r * 2]
+    : (shape.size ?? [1, 1]);
+  const tex = createDynamicTexture(`zone-${zone.id}`, 256, 256);
+  const material = new THREE.MeshBasicMaterial({
+    map: tex.texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const geo = new THREE.PlaneGeometry(size[0], size[1]);
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(center[0], 0.02, center[1]);
+  mesh.rotation.y = shape.rotY ?? 0;
+  mesh.renderOrder = 2;
+  return { zone, mesh, tex, active: null };
+}
+
+function targetOf(layout, id) {
+  if (!id) return null;
+  const raw = layout?.guideTargets?.[id];
+  if (!raw) return null;
+  if (raw.length >= 3) return [raw[0], raw[2]];
+  if (raw.length >= 2) return [raw[0], raw[1]];
+  return null;
 }
 
 /**
@@ -48,97 +268,75 @@ function meshFromAsset(asset, y = 0) {
  * @param {object} layout
  */
 export function createStage(scene, layout) {
-  scene.add(buildTerrain(layout));
-
-  for (const fence of layout.fences ?? []) {
-    const pts = fencePoints(fence.polyline, fence.step ?? PROP.fencePost.spacing);
-    if (!pts.length) continue;
-    const asset = fencePostAsset();
-    const mesh = new THREE.InstancedMesh(asset.geometry, asset.materials[0], pts.length);
-    const dummy = new THREE.Object3D();
-    pts.forEach(([x, z], index) => {
-      dummy.position.set(x, 0, z);
-      dummy.rotation.y = ((index * 17) % 10) * 0.004;
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    addOutline(mesh, asset.outline);
-  }
-
-  const wheat = wheatTuftAsset();
-  const tuftCount = 24;
-  const tufts = new THREE.InstancedMesh(wheat.geometry, wheat.material, tuftCount);
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < tuftCount; i += 1) {
-    const col = i % 6;
-    const row = Math.floor(i / 6);
-    dummy.position.set(3.2 + col * 0.55, 0, -0.2 + row * 0.55);
-    dummy.rotation.y = i * 0.4;
-    dummy.scale.setScalar(0.85 + (i % 3) * 0.08);
-    dummy.updateMatrix();
-    tufts.setMatrixAt(i, dummy.matrix);
-  }
-  tufts.instanceMatrix.needsUpdate = true;
-  tufts.receiveShadow = true;
-  scene.add(tufts);
-
-  for (const prop of layout.props ?? []) {
-    let object = null;
-    if (prop.type === 'crate') object = createCrate();
-    else if (prop.type === 'pallet') object = createPallet();
-    else if (prop.type === 'tree') object = createTree(prop.variant ?? 0);
-    else if (prop.type === 'rock') object = createRock(prop.variant ?? 0);
-    if (object) scene.add(place(object, prop.pos, prop.rotY ?? 0));
-  }
-
-  for (const station of layout.stations ?? []) {
-    let object = null;
-    if (station.type === 'cowshed') object = createCowshed();
-    else if (station.type === 'coop') object = createCoop();
-    else if (station.type === 'counter') object = createCounter();
-    else if (station.type === 'pool') object = createPool(station.polygon);
-    if (!object) continue;
-    if (station.type === 'pool') scene.add(object);
-    else scene.add(place(object, station.pos, station.rotY ?? 0));
-  }
-
-  const bale = meshFromAsset(itemAsset('bale'));
-  bale.position.set(-0.2, 0.12, -1.5);
-  scene.add(bale);
-  const milk = meshFromAsset(itemAsset('milk'));
-  milk.position.set(0.2, 0.2, -2.6);
-  scene.add(milk);
-
-  const hero = createHero({ variant: 'hero' });
+  const env = assembleEnvironment(layout);
+  scene.add(env.root);
+  const fx = createWorldFx(scene, layout);
+  const animals = mountAnimals(layout, env.byId);
+  const items = makeItems();
+  scene.add(items.group);
+  const rigs = new Map();
   const ring = createFootRing();
-  scene.add(hero.root, ring);
-  const cow = createCow();
-  place(cow.root, [-1.0, 0, -3.2], 0.8);
-  scene.add(cow.root);
-  const chicken = createChicken(1);
-  place(chicken.root, [4.2, 0, 4.2], 0);
-  scene.add(chicken.root);
+  scene.add(ring);
   const arrow = createArrow();
   scene.add(arrow);
+  const pads = (layout?.pads ?? []).map(makePad);
+  const zones = (layout?.zones ?? []).map(makeZone);
+  for (const pad of pads) scene.add(pad.mesh);
+  for (const zone of zones) scene.add(zone.mesh);
+  const wheatAsset = wheatTuftAsset();
+  const dummy = new THREE.Object3D();
+  let wheatLinks = null;
+  let wheatToken = null;
 
-  let shownTool = 'none';
+  function ensureRig(actor) {
+    let rig = rigs.get(actor.id);
+    if (!rig) {
+      rig = makeRig(actor);
+      rig.root.name = `actor:${actor.id}`;
+      rig._tool = 'none';
+      scene.add(rig.root);
+      rigs.set(actor.id, rig);
+    }
+    return rig;
+  }
 
-  return {
-    hero,
-    sync(world) {
-      const actor = world.actor('hero');
-      if (!actor) return;
-      hero.root.position.set(actor.pos[0], 0, actor.pos[1]);
-      hero.root.rotation.set(0, actor.facing, 0);
-      if (actor.tool !== shownTool) {
-        hero.setTool(actor.tool === 'none' ? 'none' : actor.tool);
-        shownTool = actor.tool;
+  function syncWheat(world) {
+    if (wheatToken !== world.fields) {
+      wheatLinks = linkWheat(env.wheat, world.fields);
+      wheatToken = world.fields;
+    }
+    wheatAsset.setTime?.(world.t);
+    for (const link of wheatLinks ?? []) {
+      const { mesh, field, map, positions } = link;
+      for (let i = 0; i < positions.length; i += 1) {
+        const p = positions[i];
+        const g = growthAt(field, map[i], world.t);
+        const s = (p.scale ?? 1) * wheatAsset.sproutScale(g);
+        dummy.position.set(p.x, 0, p.z);
+        dummy.rotation.set(0, p.rotY ?? 0, 0);
+        dummy.scale.setScalar(s > 0.02 ? s : 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
       }
-      hero.update({
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  function syncActors(world) {
+    const live = new Set();
+    for (const actor of world.actors ?? []) {
+      live.add(actor.id);
+      const rig = ensureRig(actor);
+      rig.root.visible = true;
+      rig.root.position.set(actor.pos[0], 0, actor.pos[1]);
+      rig.root.rotation.set(0, actor.facing, 0);
+      const tool = actor.toolDeployed ? actor.tool : 'none';
+      if (rig._tool !== tool) {
+        rig.setTool(tool === 'none' ? 'none' : tool);
+        rig._tool = tool;
+      }
+      rig.setGlow?.(actor.glow ?? 0);
+      rig.update({
         mode: actor.anim.mode,
         phase: actor.anim.phase,
         speed: actor.anim.speed,
@@ -146,19 +344,128 @@ export function createStage(scene, layout) {
         tool: actor.tool,
         toolSpin: actor.toolSpin,
       }, world.t);
-      ring.position.set(actor.pos[0], 0.02, actor.pos[1]);
-      cow.update({ eating: false, phase: (world.t / 0.5) % 1 }, world.t);
-      chicken.update({ flap: world.t > 70.3, phase: (world.t / 0.8 + 0.2) % 1 }, world.t);
-      const guideId = world.flags.guide;
-      const target = guideId ? world.layout.guideTargets?.[guideId] : null;
-      arrow.visible = Boolean(target);
-      if (target) {
-        const bob = Math.sin((world.t / PROP.arrow.bobPeriod) * Math.PI * 2) * (PROP.arrow.bobPx / PX_PER_UNIT_Y);
-        arrow.position.set(target[0], 1.15 + bob, target[2]);
-        arrow.rotation.y = (world.t / PROP.arrow.spinPeriod) * Math.PI * 2;
+      if (actor.id === 'hero') {
+        ring.visible = true;
+        ring.position.set(actor.pos[0], 0.02, actor.pos[1]);
       }
+    }
+    for (const [id, rig] of rigs) {
+      if (!live.has(id)) rig.root.visible = false;
+    }
+    if (!live.has('hero')) ring.visible = false;
+  }
+
+  function syncAnimals(world) {
+    for (const entry of animals) {
+      const eating = stationFed(world, entry.stationId);
+      const phase = (world.t / 0.5 + entry.index * 0.17) % 1;
+      if (entry.kind === 'coop') {
+        entry.animal.update({ flap: phase < 0.35, phase }, world.t);
+      } else {
+        entry.animal.update({ eating, phase }, world.t);
+      }
+    }
+  }
+
+  function syncItems(world) {
+    const counts = { bale: 0, milk: 0, cash: 0 };
+    for (const item of world.items ?? []) {
+      if (!item || item.state === 'consumed') continue;
+      const view = items.views[item.type] ?? items.views.bale;
+      const n = counts[item.type] ?? 0;
+      if (n >= ITEM_CAP) continue;
+      const { p, rot } = itemPose(world, item, env.byId);
+      items.dummy.position.set(p[0], p[1] + view.height / 2, p[2]);
+      items.dummy.rotation.set(0, rot, 0);
+      items.dummy.scale.set(1, 1, 1);
+      items.dummy.updateMatrix();
+      view.mesh.setMatrixAt(n, items.dummy.matrix);
+      counts[item.type] = n + 1;
+    }
+    for (const type of Object.keys(items.views)) {
+      const mesh = items.views[type].mesh;
+      const n = counts[type] ?? 0;
+      mesh.count = n;
+      mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      syncOutline(mesh);
+    }
+  }
+
+  function syncMarkers(world) {
+    for (const view of pads) {
+      const pad = (world.pads ?? []).find((item) => item.id === view.pad.id) ?? view.pad;
+      const hidden = pad.state === 'hidden';
+      view.mesh.visible = !hidden;
+      if (hidden) continue;
+      let scale = 1;
+      if (pad.state === 'spawning') {
+        const u = clamp((world.t - (pad.spawnT ?? world.t)) / 0.25, 0, 1);
+        scale = 1 - (1 - u) ** 2;
+      }
+      view.mesh.scale.setScalar(Math.max(scale, 0.001));
+      const occupied = padOccupied(world, pad);
+      const progress = pad.cost > 0 ? clamp(pad.paid / pad.cost, 0, 1) : 0;
+      const key = `${pad.state}|${pad.display}|${progress.toFixed(2)}|${occupied ? 1 : 0}`;
+      if (key !== view.key) {
+        view.key = key;
+        view.tex.redraw((ctx) => {
+          paintPadFace(ctx, {
+            icon: pad.icon,
+            value: pad.display,
+            progress,
+            occupied,
+          });
+        }, null);
+      }
+    }
+    const runtime = new Map((world.zones ?? []).map((zone) => [zone.id, zone]));
+    for (const view of zones) {
+      const zone = runtime.get(view.zone.id);
+      const active = Boolean(zone?.active);
+      const locked = Boolean(world.locked?.has(view.zone.id) || (view.zone.station && world.locked?.has(view.zone.station)));
+      view.mesh.visible = !locked;
+      if (view.active === active) continue;
+      view.active = active;
+      view.tex.redraw((ctx) => paintZoneDecal(ctx, { kind: view.zone.kind, active }), null);
+    }
+    const target = targetOf(layout, world.flags?.guide);
+    arrow.visible = Boolean(target);
+    if (target) {
+      const bob = Math.sin((world.t / PROP.arrow.bobPeriod) * Math.PI * 2) * (PROP.arrow.bobPx / PX_PER_UNIT_Y);
+      arrow.position.set(target[0], (PROP.arrow.hover ?? 0.9) + bob, target[1]);
+      arrow.rotation.y = (world.t / PROP.arrow.spinPeriod) * Math.PI * 2;
+    }
+  }
+
+  function syncEndcard(world) {
+    if (!world.flags?.endcard) {
+      scene.userData.fx = null;
+      return;
+    }
+    const t0 = eventTime(world, Events.ENDCARD_START) ?? world.t;
+    const u = clamp((world.t - t0) / 0.4, 0, 1);
+    scene.userData.fx = {
+      freeze: true,
+      t0,
+      now: world.t,
+      blurPx: (CALIBRATION.endcardBlurPx ?? 20) * u,
+      zoom: 1 + ((CALIBRATION.endcardZoom ?? 1.25) - 1) * u,
+    };
+  }
+
+  return {
+    root: env.root,
+    byId: env.byId,
+    sync(world) {
+      applyLocks(world, env.byId);
+      syncWheat(world);
+      syncActors(world);
+      syncAnimals(world);
+      syncItems(world);
+      syncMarkers(world);
+      fx.sync(world);
+      syncEndcard(world);
     },
   };
 }
-
-export { HEX };

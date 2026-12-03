@@ -1,12 +1,16 @@
 /**
- * OWNER: WP09 — 整文件替换。
- * 方向光 + 4096 阴影。阴影在地面上的朝向是 calibration.shadowGround，仰角 lightElevationDeg。
- * update(target) 把阴影相机绑在相机目标点上，并按纹素取整，减轻平移闪烁。
- * normalBias 默认 0.02。
+ * OWNER: WP09
+ * 方向光 + 4096 软阴影。地面阴影朝向是 calibration.shadowGround
+ * （屏幕竖直向上偏右，向量比由测试锁在 1.86），仰角 lightElevationDeg。
+ * 阴影相机盖住当前视锥，并在上方多留 shadowHeadroom 给破屏高塔。
+ * 目标点按阴影纹素对齐，平移时阴影不在纹素之间闪。
  */
 
 import * as THREE from 'three';
 import { CAMERA, lightDirection } from '../config/camera.js';
+
+const _center = new THREE.Vector3();
+const _snapped = new THREE.Vector3();
 
 /**
  * @param {THREE.Scene} scene
@@ -18,19 +22,22 @@ export function createLighting(scene, cal) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(CAMERA.shadowMapSize, CAMERA.shadowMapSize);
   sun.shadow.normalBias = cal.shadowNormalBias ?? CAMERA.shadowNormalBias;
-  sun.shadow.bias = -0.00012;
-  const extent = 7;
+  sun.shadow.bias = -0.00018;
+  sun.shadow.radius = 2;
+  const extent = 9;
   const cam = sun.shadow.camera;
   cam.left = -extent;
   cam.right = extent;
-  cam.top = extent + CAMERA.shadowHeadroom;
   cam.bottom = -extent;
+  cam.top = extent + CAMERA.shadowHeadroom;
   cam.near = 0.5;
   cam.far = 90;
+  cam.updateProjectionMatrix();
   scene.add(ambient, sun, sun.target);
 
   const towardLight = lightDirection(cal.lightElevationDeg, cal.shadowGround);
-  const texel = (extent * 2) / CAMERA.shadowMapSize;
+  const dist = 40;
+  const mapSize = CAMERA.shadowMapSize;
 
   return {
     sun,
@@ -39,12 +46,36 @@ export function createLighting(scene, cal) {
      * @param {{ x: number, z: number }} target 相机正在看的地面点
      */
     update(target) {
-      const x = Math.round(target.x / texel) * texel;
-      const z = Math.round(target.z / texel) * texel;
-      sun.target.position.set(x, 0, z);
-      sun.position.set(x + towardLight[0] * 36, towardLight[1] * 36, z + towardLight[2] * 36);
-      sun.target.updateMatrixWorld();
-      cam.updateProjectionMatrix();
+      const y = 2;
+      sun.target.position.set(target.x, y, target.z);
+      sun.position.set(
+        target.x + towardLight[0] * dist,
+        y + towardLight[1] * dist,
+        target.z + towardLight[2] * dist,
+      );
+      sun.updateMatrixWorld(true);
+      sun.target.updateMatrixWorld(true);
+      cam.updateMatrixWorld(true);
+
+      _center.set(target.x, y, target.z).applyMatrix4(cam.matrixWorldInverse);
+      const texelX = (cam.right - cam.left) / mapSize;
+      const texelY = (cam.top - cam.bottom) / mapSize;
+      _snapped.set(
+        Math.round(_center.x / texelX) * texelX,
+        Math.round(_center.y / texelY) * texelY,
+        _center.z,
+      ).applyMatrix4(cam.matrixWorld);
+      const dx = _snapped.x - target.x;
+      const dy = _snapped.y - y;
+      const dz = _snapped.z - target.z;
+      sun.position.x += dx;
+      sun.position.y += dy;
+      sun.position.z += dz;
+      sun.target.position.x += dx;
+      sun.target.position.y += dy;
+      sun.target.position.z += dz;
+      sun.updateMatrixWorld(true);
+      sun.target.updateMatrixWorld(true);
     },
   };
 }

@@ -11,9 +11,9 @@
 
 import * as THREE from 'three';
 import { VIEW } from '../config/units.js';
-import { CAMERA, FRUSTUM_H, FRUSTUM_W, lookDirection } from '../config/camera.js';
-import { cameraTargetForHero, projectWorld } from '../config/camera.js';
-import { damp } from '../core/math.js';
+import { CAMERA, FRUSTUM_H, FRUSTUM_W, cameraTargetForHero, lookDirection, projectWorld } from '../config/camera.js';
+import { Events } from '../contracts.js';
+import { damp, smoothstep } from '../core/math.js';
 import { sampleCameraTarget } from '../timeline/loaders.js';
 
 /**
@@ -36,6 +36,36 @@ export function createCameraRig(cal) {
   const target = new THREE.Vector3();
   const current = { x: 0, z: 0 };
   const dir = lookDirection(pitch, yaw);
+  let pushDelta = null;
+
+  function eventTime(world, name) {
+    const log = world.bus?.log;
+    if (!log) return null;
+    for (let i = log.length - 1; i >= 0; i -= 1) {
+      if (log[i].name === name && Number.isFinite(log[i].payload?.t)) return log[i].payload.t;
+    }
+    return null;
+  }
+
+  /** 结尾推镜的位移取自轨迹在 pushIn 窗口里的差值，不写死世界坐标。 */
+  function trackPush(world) {
+    if (pushDelta) return pushDelta;
+    const track = world.tracks?.camera;
+    if (!track?.target?.length) {
+      pushDelta = [0, 0];
+      return pushDelta;
+    }
+    const a = sampleCameraTarget(track, CAMERA.pushInStart);
+    const b = sampleCameraTarget(track, CAMERA.pushInEnd);
+    pushDelta = [b[0] - a[0], b[1] - a[1]];
+    return pushDelta;
+  }
+
+  function viewTime(world) {
+    if (!world.flags?.endcard) return world.t;
+    const t0 = eventTime(world, Events.ENDCARD_START);
+    return t0 == null ? world.t : Math.min(world.t, t0);
+  }
 
   function place(x, z) {
     target.set(x, 0, z);
@@ -64,7 +94,7 @@ export function createCameraRig(cal) {
     },
     snap(world) {
       const sample = world.tracks?.camera
-        ? sampleCameraTarget(world.tracks.camera, world.t)
+        ? sampleCameraTarget(world.tracks.camera, viewTime(world))
         : [0, 0];
       current.x = sample[0];
       current.z = sample[1];
@@ -75,9 +105,21 @@ export function createCameraRig(cal) {
       const desired = hero
         ? cameraTargetForHero(hero.pos[0], hero.pos[1], pitch, yaw)
         : [current.x, current.z];
+      let x = desired[0];
+      let z = desired[1];
+      if (world.flags?.expanded) {
+        const t0 = eventTime(world, Events.EXPANSION_UNLOCK);
+        if (t0 != null) {
+          const span = Math.max(0.2, CAMERA.pushInEnd - CAMERA.pushInStart);
+          const u = smoothstep(0, 1, (world.t - t0) / span);
+          const delta = trackPush(world);
+          x += delta[0] * u;
+          z += delta[1] * u;
+        }
+      }
       const dt = 1 / world.hz;
-      current.x = damp(current.x, desired[0], CAMERA.followHalfLife, dt);
-      current.z = damp(current.z, desired[1], CAMERA.followHalfLife, dt);
+      current.x = damp(current.x, x, CAMERA.followHalfLife, dt);
+      current.z = damp(current.z, z, CAMERA.followHalfLife, dt);
       place(current.x, current.z);
     },
     project(worldPos) {

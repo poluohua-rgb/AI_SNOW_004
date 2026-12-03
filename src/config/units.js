@@ -54,22 +54,33 @@ export const STACK = Object.freeze({
   cash: Object.freeze({ dy: 0.064, size: Object.freeze([0.42, 0.064, 0.24]) }),
 });
 
-/** 第 6 节的占位尺寸。WP03–WP06 建模时贴这些数，不要另起一套。 */
+/**
+ * 尺寸。键名保持 WP00 的形状；数值按 model-proportions.md 的实测更新（WP09 授权）。
+ * 工具的 diameter / rps 仍是收割半径和转速（模拟在用），不是网格包围盒。
+ * 新增的键（depth、hover、trunk）是可选的，旧代码不读也不会坏。
+ */
 export const PROP = Object.freeze({
-  fencePost: Object.freeze({ width: 0.14, height: 0.48, spacing: 0.15 }),
-  wheatTuft: Object.freeze({ diameter: 0.42, height: 0.65, step: 0.38, jitter: 0.06 }),
-  crate: Object.freeze({ size: 0.55 }),
-  pallet: Object.freeze({ size: Object.freeze([1.3, 0.05, 1.0]) }),
-  tree: Object.freeze({ height: 1.3 }),
-  rock: Object.freeze({ diameter: 0.65 }),
-  cowshed: Object.freeze({ width: 2.5 }),
-  coop: Object.freeze({ width: 2.4 }),
-  pool: Object.freeze({ width: 2.5, length: 4.5 }),
-  counter: Object.freeze({ size: Object.freeze([1.4, 0.38, 0.55]) }),
-  cow: Object.freeze({ length: 0.95 }),
-  chicken: Object.freeze({ height: 0.52 }),
-  footRing: Object.freeze({ diameter: 0.72 }),
-  arrow: Object.freeze({ width: 0.35, height: 0.64, spinPeriod: 0.95, bobPeriod: 0.8, bobPx: 8 }),
+  fencePost: Object.freeze({ width: 0.155, height: 0.47, depth: 0.14, spacing: 0.105 }),
+  wheatTuft: Object.freeze({ diameter: 0.38, height: 0.93, step: 0.42, jitter: 0.05 }),
+  crate: Object.freeze({ size: 0.391, width: 0.357 }),
+  pallet: Object.freeze({ size: Object.freeze([0.935, 0.051, 0.765]) }),
+  tree: Object.freeze({ height: 1.95, trunk: 0.18 }),
+  rock: Object.freeze({ diameter: 0.578, size: Object.freeze([0.578, 0.357, 0.476]) }),
+  cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52 }),
+  coop: Object.freeze({ width: 2.35, depth: 2.07, height: 0.68 }),
+  pool: Object.freeze({ width: 1.56, length: 2.27, rim: 0.12 }),
+  counter: Object.freeze({ size: Object.freeze([1.4, 0.36, 0.64]) }),
+  cow: Object.freeze({ length: 1.05, height: 0.85 }),
+  chicken: Object.freeze({ height: 0.81 }),
+  footRing: Object.freeze({ diameter: 0.42 }),
+  arrow: Object.freeze({
+    width: 0.27,
+    height: 0.75,
+    spinPeriod: 0.95,
+    bobPeriod: 0.8,
+    bobPx: 14,
+    hover: 0.9,
+  }),
   scythe: Object.freeze({ pole: 0.85, diameter: 0.65, rps: 1.9 }),
   mower: Object.freeze({ pole: 1.05, diameter: 1.25, rps: 2.4 }),
   runPeriod: 0.6,

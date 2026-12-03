@@ -10,28 +10,25 @@ import { HEX, SHADE_TINT } from '../../config/palette.js';
 import { FRUSTUM_H } from '../../config/camera.js';
 import { VIEW } from '../../config/units.js';
 
-function srgbToLinear(c) {
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function hexChannels(hex) {
+function byteChannels(hex) {
   const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => srgbToLinear(v / 255));
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /**
- * toon 的 shadeTint 在线性空间里乘。给出亮面/暗面两个 hex，返回能让暗面正好输出 shadeHex 的 tint。
+ * shadeTint 是 sRGB 字节比，toon 在 sRGB 里混合。
+ * 亮面颜色恰好是 litHex 时，暗面输出就是 shadeHex。
  * @returns {number[]}
  */
 export function tintFromPair(litHex, shadeHex) {
-  const lit = hexChannels(litHex);
-  const shade = hexChannels(shadeHex);
-  return lit.map((l, i) => Math.min(1, shade[i] / Math.max(1e-4, l)));
+  const lit = byteChannels(litHex);
+  const shade = byteChannels(shadeHex);
+  return lit.map((l, i) => Math.min(1, shade[i] / Math.max(1, l)));
 }
 
-/** 把 palette.SHADE_TINT 那种 sRGB 字节比换成线性空间的 tint（近似对任意亮度成立）。 */
+/** palette.SHADE_TINT 已经是 sRGB 字节比。保留这个名字，避免各模型再做一次 gamma。 */
 export function linearTint(ratio) {
-  return ratio.map((r) => r ** 2.2);
+  return [ratio[0], ratio[1], ratio[2]];
 }
 
 export const WOOD_TINT = linearTint(SHADE_TINT.fenceWood);
@@ -144,10 +141,10 @@ export function addInstancedOutline(mesh, { px = 1.6, color = HEX.outlineProp, o
     });
     instancedOutlineMats.set(key, material);
   }
-  const shell = new THREE.InstancedMesh(mesh.geometry, material, mesh.count);
-  shell.instanceMatrix.array.set(mesh.instanceMatrix.array);
-  shell.instanceMatrix.needsUpdate = true;
+  const shell = new THREE.InstancedMesh(mesh.geometry, material, mesh.instanceMatrix.count);
+  shell.instanceMatrix = mesh.instanceMatrix;
   shell.count = mesh.count;
+  shell.frustumCulled = false;
   shell.userData.isOutline = true;
   shell.renderOrder = (mesh.renderOrder ?? 0) + 1;
   shell.castShadow = false;

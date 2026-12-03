@@ -1,7 +1,7 @@
 /**
  * OWNER: WP05
  * createCowshed() -> Object3D
- *   敞开式双层木台，占地 1.98（局部 X）× 2.35（局部 Z），围栏高 0.52，原点在占地中心、地面。
+ *   敞开式双层木台，占地 1.98（局部 X）× 2.80（局部 Z），围栏高 0.52，原点在占地中心、地面。
  *   后层（-Z）高、前层（+Z）低，每层前沿架一条淡蓝饲料槽（1.85 × 0.25 × 0.36，沿 X），
  *   圆角厚木板做两端侧墙、后墙和前挡板。牛面朝 +Z。
  *
@@ -74,29 +74,31 @@ export function tieredStall(o) {
   root.name = o.name;
   const W = o.width;
   const D = o.depth;
+  const zBack = o.zBack ?? -D / 2;
+  const zFront = zBack + D;
   const wood = envMat({ map: plankTexture(o.name, o.woodHex, { contrast: 0.7 }), tint: WOOD_TINT });
   const t = 0.1;
   const r = 0.03;
   const [backY, frontY] = o.deckY;
-  const backD = o.split + D / 2;
-  const frontD = D / 2 - o.split;
+  const backD = o.split - zBack;
+  const frontD = zFront - o.split;
   const deckT = 0.06;
   const inner = W - 2 * t;
   // 台面是一层木板，下方用木箱体托住（前层前沿由挡板遮住）。
-  addMesh(root, roundedBox(inner, deckT, backD - t, 0.01), wood, { y: backY - deckT / 2, z: -D / 2 + t + (backD - t) / 2, name: 'deck-back' });
+  addMesh(root, roundedBox(inner, deckT, backD - t, 0.01), wood, { y: backY - deckT / 2, z: zBack + t + (backD - t) / 2, name: 'deck-back' });
   addMesh(root, roundedBox(inner, deckT, frontD - t, 0.01), wood, { y: frontY - deckT / 2, z: o.split + (frontD - t) / 2, name: 'deck-front' });
   addMesh(root, new THREE.BoxGeometry(inner, backY - frontY, t * 0.6), wood, { y: frontY + (backY - frontY) / 2, z: o.split - t * 0.3, name: 'riser' });
   if (o.shelfY != null) {
     addMesh(root, roundedBox(inner, 0.05, D - 2 * t, 0.01), wood, { y: o.shelfY, name: 'shelf' });
   } else {
-    addMesh(root, new THREE.BoxGeometry(inner, frontY - deckT, D - 2 * t), wood, { y: (frontY - deckT) / 2, outline: false, name: 'base' });
-    addMesh(root, new THREE.BoxGeometry(inner, backY - deckT, backD - t), wood, { y: (backY - deckT) / 2, z: -D / 2 + t + (backD - t) / 2, outline: false, name: 'base-back' });
+    addMesh(root, new THREE.BoxGeometry(inner, frontY - deckT, D - 2 * t), wood, { y: (frontY - deckT) / 2, z: (zBack + zFront) / 2, outline: false, name: 'base' });
+    addMesh(root, new THREE.BoxGeometry(inner, backY - deckT, backD - t), wood, { y: (backY - deckT) / 2, z: zBack + t + (backD - t) / 2, outline: false, name: 'base-back' });
   }
   if (o.shelfY == null) {
-    addMesh(root, roundedBox(W, o.height, t, r), wood, { y: o.height / 2, z: -D / 2 + t / 2, name: 'wall-back' });
+    addMesh(root, roundedBox(W, o.height, t, r), wood, { y: o.height / 2, z: zBack + t / 2, name: 'wall-back' });
   } else {
-    addMesh(root, roundedBox(W, deckT * 1.6, t, r), wood, { y: backY - deckT * 0.8, z: -D / 2 + t / 2, name: 'deck-edge' });
-    addMesh(root, roundedBox(W, 0.05, t, r), wood, { y: o.shelfY, z: -D / 2 + t / 2, name: 'shelf-edge' });
+    addMesh(root, roundedBox(W, deckT * 1.6, t, r), wood, { y: backY - deckT * 0.8, z: zBack + t / 2, name: 'deck-edge' });
+    addMesh(root, roundedBox(W, 0.05, t, r), wood, { y: o.shelfY, z: zBack + t / 2, name: 'shelf-edge' });
   }
   for (const side of [-1, 1]) {
     const x = side * (W / 2 - t / 2);
@@ -105,10 +107,10 @@ export function tieredStall(o) {
       addMesh(root, roundedBox(t, tall, D, r), wood, { x, y: tall / 2, name: `wall-end-${side}` });
       continue;
     }
-    addMesh(root, roundedBox(t, tall, backD, r), wood, { x, y: tall / 2, z: -D / 2 + backD / 2, name: `wall-end-back-${side}` });
+    addMesh(root, roundedBox(t, tall, backD, r), wood, { x, y: tall / 2, z: zBack + backD / 2, name: `wall-end-back-${side}` });
     addMesh(root, roundedBox(t, o.frontWall, frontD, r), wood, { x, y: o.frontWall / 2, z: o.split + frontD / 2, name: `wall-end-front-${side}` });
   }
-  addMesh(root, roundedBox(W, o.fascia, t, r), wood, { y: o.fascia / 2, z: D / 2 - t / 2, name: 'fascia' });
+  addMesh(root, roundedBox(W, o.fascia, t, r), wood, { y: o.fascia / 2, z: zFront - t / 2, name: 'fascia' });
 
   const troughs = [];
   const animals = [];
@@ -147,6 +149,7 @@ export function createCowshed() {
     woodHex: HEX.cowshedWood,
     troughHex: HEX.trough,
     trough: { length: tr.length, height: tr.height, depth: tr.depth },
+    zBack: DIMS.cowshed.zBack,
     troughX: 0,
     // layout.json：槽中心在 shed1.pos 的 z -0.07 和 +0.93。
     troughZ: [-0.07, 0.93],
