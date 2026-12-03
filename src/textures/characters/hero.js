@@ -200,7 +200,7 @@ function paintBadge(ctx, x, y) {
   ctx.restore();
 }
 
-function paintSleeve(ctx, rng) {
+function paintSleeve(ctx, rng, variant) {
   const R = REGION.SLEEVE;
   fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
   const rows = [];
@@ -210,8 +210,8 @@ function paintSleeve(ctx, rng) {
   wrapX(ctx, R, () => {
     line(ctx, [[R.x + R.w * 0.5, R.y], [R.x + R.w * 0.5, R.y + R.h]], tone(C.coatShade, 0.9, 0.6), 3);
   });
-  // 肩外侧米白交叉编织：两条边线夹一串 X，左右两只袖子各用一侧。
-  for (const u of [0.25, 0.75]) {
+  // 肩外侧米白交叉编织：两条边线夹一串 X，左右两只袖子各用一侧。helper2 的袖子是素的。
+  for (const u of variant === 'helper2' ? [] : [0.25, 0.75]) {
     const cx = R.x + R.w * u;
     const y0 = R.y + R.h * 0.04;
     const y1 = R.y + R.h * 0.4;
@@ -515,6 +515,56 @@ function paintFace(ctx, rng) {
   });
 }
 
+/** helper2 的脸：白色针织面罩盖住口鼻，额前一道白头带，中间只露一条皮肤和两只小眼睛。 */
+function paintMaskedFace(ctx, rng) {
+  const R = REGION.FACE;
+  const X = (u) => R.x + u * R.w;
+  const Y = (v) => R.y + (1 - v) * R.h;
+  clipRect(ctx, R, () => {
+    ctx.fillStyle = HEX.skin;
+    ctx.fillRect(R.x, R.y, R.w, R.h);
+    softBlob(ctx, X(0.31), Y(0.62), 40, 22, 'rgba(232,140,130,0.35)');
+    softBlob(ctx, X(0.69), Y(0.62), 40, 22, 'rgba(232,140,130,0.35)');
+    const knit = '#ECEFF3';
+    ctx.fillStyle = knit;
+    ctx.beginPath();
+    ctx.moveTo(X(-0.05), Y(0.6));
+    ctx.bezierCurveTo(X(0.2), Y(0.55), X(0.38), Y(0.53), X(0.5), Y(0.535));
+    ctx.bezierCurveTo(X(0.62), Y(0.53), X(0.8), Y(0.55), X(1.05), Y(0.6));
+    ctx.lineTo(X(1.05), Y(-0.05));
+    ctx.lineTo(X(-0.05), Y(-0.05));
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(R.x, Y(1.05), R.w, Y(0.76) - Y(1.05));
+    ctx.strokeStyle = 'rgba(150,160,175,0.35)';
+    ctx.lineWidth = 2;
+    for (let u = 0.03; u < 1; u += 0.045) {
+      ctx.beginPath();
+      ctx.moveTo(X(u), Y(0.53));
+      ctx.lineTo(X(u + (rng() - 0.5) * 0.01), Y(0));
+      ctx.moveTo(X(u), Y(1));
+      ctx.lineTo(X(u), Y(0.76));
+      ctx.stroke();
+    }
+    line(ctx, [[X(0.06), Y(0.57)], [X(0.3), Y(0.53)], [X(0.5), Y(0.525)], [X(0.7), Y(0.53)], [X(0.94), Y(0.57)]], 'rgba(120,130,150,0.45)', 5);
+    line(ctx, [[X(0), Y(0.76)], [X(1), Y(0.76)]], 'rgba(120,130,150,0.4)', 5);
+    softBlob(ctx, X(0.5), Y(0.4), 46, 30, 'rgba(255,255,255,0.7)');
+    line(ctx, [[X(0.36), Y(0.3)], [X(0.5), Y(0.27)], [X(0.64), Y(0.3)]], 'rgba(140,150,170,0.45)', 4);
+    for (const s of [-1, 1]) {
+      const ex = X(0.5 + s * 0.14);
+      const ey = Y(0.645);
+      ctx.fillStyle = '#2A1C16';
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 11, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(ex - s * 3, ey - 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
 function paintScarf(ctx, rng) {
   const R = REGION.EXTRA;
   knitRibs(ctx, rng, R, { hex: HEX.scarf, ribW: 16, vStep: 10, depth: 0.16 });
@@ -532,14 +582,15 @@ function painter(variant) {
     ctx.fillStyle = C.coat;
     ctx.fillRect(0, 0, w, h);
     paintCoat(ctx, rng, variant);
-    paintSleeve(ctx, rng);
+    paintSleeve(ctx, rng, variant);
     paintHood(ctx, rng);
     paintFur(ctx, rng);
     paintLeather(ctx, rng);
     paintBoot(ctx, rng);
     paintMitten(ctx, rng, REGION.MITTEN, variant === 'helper2' ? HELPER2.mitten : HEX.heroGloves);
     paintLeg(ctx, rng, variant);
-    paintFace(ctx, rng);
+    if (variant === 'helper2') paintMaskedFace(ctx, rng);
+    else paintFace(ctx, rng);
     if (variant === 'helper1') paintScarf(ctx, rng);
   };
 }
