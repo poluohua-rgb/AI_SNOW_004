@@ -3,7 +3,7 @@
  * createChicken(seedIndex) -> { root, update({ flap, phase, cycle, reveal, sit }, t), seed }
  *
  * 尺寸：高 0.76（爪到喙尖），宽 0.37 × 长 0.56（胸到尾羽）；按 t72.00 鸡和鸡舍、冰池的并排比例定。
- * 压扁的椭球胖身子，橙色葫芦颈一路长到小圆头；头仰着，喙朝前上、大白眼长在头顶，
+ * 压扁的椭球胖身子，橙色葫芦颈一路长到小圆头；头仰着，喙朝前上、深色小眼珠长在头侧，
  * 冠和肉垂红，奶黄翅膀贴身往后，橙红方头尾羽成扇。
  * 原点在脚底中心，面向 +Z。
  *
@@ -167,14 +167,15 @@ function headGeometry() {
   return merge(parts);
 }
 
-/** 眼睛单独一网格（不描边，球太小描边会糊成黑点）：大眼白长在头顶两侧，黑瞳朝上看。 */
+/** 眼睛单独一网格（不描边，球太小描边会糊成黑点）。 */
 function eyesGeometry() {
+  // t72.00 放大：头侧一粒深色小眼珠，只在前上沿露一弯白。
   const parts = [];
   for (const s of [1, -1]) {
-    const c = onHead([s * 0.62, 0.62, 0.42], HEAD_R * 0.72);
-    parts.push(place(toRect(new THREE.SphereGeometry(0.047, 10, 8), RG.EYE, A), { pos: c }));
-    const dir = new THREE.Vector3(s * 0.3, 0.85, 0.45).normalize().multiplyScalar(0.036);
-    parts.push(place(toRect(new THREE.SphereGeometry(0.019, 6, 5), RG.PUPIL, A), { pos: [c[0] + dir.x, c[1] + dir.y, c[2] + dir.z] }));
+    const c = onHead([s * 0.74, 0.56, 0.38], HEAD_R * 0.74);
+    parts.push(place(toRect(new THREE.SphereGeometry(0.029, 10, 8), RG.EYE, A), { pos: c }));
+    const dir = new THREE.Vector3(s * 0.75, 0.2, 0.25).normalize().multiplyScalar(0.012);
+    parts.push(place(toRect(new THREE.SphereGeometry(0.024, 8, 6), RG.PUPIL, A), { pos: [c[0] + dir.x, c[1] + dir.y - 0.004, c[2] + dir.z - 0.004] }));
   }
   return merge(parts);
 }

@@ -1,7 +1,7 @@
 /**
  * OWNER: WP06。钞票砖贴图 256×192。上 3/4 是顶面（u 沿砖长轴 X，v 沿 Z），下 1/4 是一圈侧面。
- * 顶面：亮黄绿底、浅色圆环章、深绿 $、两角小圆点；侧面：深一档的绿加纸叠纹。
- * 颜色按 t13.00 收钱区地上的四块砖聚类出来。
+ * 顶面：亮黄绿底、浅色圆环章、深绿 $、两角小圆点；侧面：纯翠绿，上沿一道浅纸边、下沿一线暗。
+ * 顶面颜色按 t13.00 收钱区地上的四块砖聚类；侧面按 t44.00 背负塔实测（原片 #13CB14，旧值渲出 #4AC528 偏黄）。
  */
 
 export const CASH_TEX = Object.freeze({ w: 256, h: 192, topFraction: 0.75 });
@@ -13,8 +13,9 @@ export const CASH_COLORS = Object.freeze({
   ringInner: '#7ED83A',
   dollar: '#2A9B16',
   dot: '#B8EE9C',
-  side: '#4ECB2A',
-  sideLine: '#3AA61F',
+  side: '#17C817',
+  sideLine: '#6FE35A',
+  sideDark: '#119A14',
 });
 
 function dollar(ctx, cx, cy, s) {
@@ -65,13 +66,18 @@ export function paintCashTexture(ctx, w = CASH_TEX.w, h = CASH_TEX.h) {
   }
   ctx.fillStyle = C.side;
   ctx.fillRect(0, th, w, h - th);
-  ctx.strokeStyle = C.sideLine;
-  ctx.lineWidth = 1.4;
+  // t44.00 背负塔：每捆侧面一道浅色纸边亮线，下沿一线压暗，叠起来就是原片那种一层一道白纹。
   const sh = h - th;
-  for (const f of [0.3, 0.55, 0.8]) {
-    ctx.beginPath();
-    ctx.moveTo(0, th + sh * f);
-    ctx.lineTo(w, th + sh * f);
-    ctx.stroke();
-  }
+  ctx.strokeStyle = C.sideLine;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, th + sh * 0.28);
+  ctx.lineTo(w, th + sh * 0.28);
+  ctx.stroke();
+  ctx.strokeStyle = C.sideDark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, th + sh * 0.9);
+  ctx.lineTo(w, th + sh * 0.9);
+  ctx.stroke();
 }

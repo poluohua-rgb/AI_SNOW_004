@@ -2,7 +2,7 @@
  * OWNER: WP03
  * createHero({ variant: 'hero' | 'helper1' | 'helper2' }) -> CharacterRig
  *   root 原点在双脚中心，面向局部 +Z；root.children[0] 是摇摆的 body。
- *   height = 1.00，handAnchor / backAnchor 对齐 units.BODY.stout。
+ *   几何按 height = 1.00 搭，root 再缩到高 0.92、宽深 0.9（t00.00 实测原片轮廓）；handAnchor / backAnchor 对齐 units.BODY.stout。
  *   setTool('none' | 'scythe3' | 'mower4')，setGlow(0..1)，update(anim, t) 纯函数式写姿态。
  *
  * 比例表：约 0.78 × 0.95 × 0.46（含外张的袖子）。矮壮宽肩蓝袄：贴肩圆顶兜帽顶约 0.95，白毛脸圈连着垂到腰包的霜白大胡子，
@@ -19,6 +19,7 @@ import { heroAtlas } from '../../textures/characters/hero.js';
 import { HERO_BODY_Y, REGION } from '../../textures/characters/regions.js';
 import { box, lathe, limb, mapUV, merge, place, rigMaterial, sphere, toRegion, torus, vFromHeight } from './_parts.js';
 import { buildRig } from './_rig.js';
+import { STOUT_FIT } from './tools.js';
 
 const COAT = [
   [0.19, 0.26], [0.204, 0.3], [0.222, 0.36], [0.238, 0.43], [0.25, 0.5],
@@ -131,5 +132,7 @@ export function createHero({ variant = 'hero' } = {}) {
   });
   // helper2 在模拟里是 slim 体型（高 0.85）：同一套骨架整体缩到这个身高。
   if (slim) rig.root.scale.setScalar(BODY.slim.height / BODY.stout.height);
+  // t00.00 实测：原片主角高 138 px、连臂宽 115 px，同一处脚环等大时复刻是 150 × 130；整体压到原片轮廓。
+  else rig.root.scale.set(STOUT_FIT.xz, STOUT_FIT.y, STOUT_FIT.xz);
   return rig;
 }

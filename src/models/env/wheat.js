@@ -101,6 +101,7 @@ const SWAY = /* glsl */ `
 #endif
 `;
 
+
 let shared = null;
 
 export function wheatTuftAsset() {
