@@ -25,6 +25,10 @@ import { filmedCutsSince } from '../../timeline/wheatTrack.js';
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
 const PILLAR_LIFE = 0.85;
+/** 回放和截帧里升级光柱比 tool.upgrade 早亮 8 帧：原片 f1366 起亮，f1374 换刀那一拍最亮。 */
+const UPGRADE_LEAD = 8 / 30;
+/** 升级光柱按帧的高度比例，第 0 帧是 UPGRADE_LEAD 之前那一拍。量自原片 f1366–1383 的亮面积。 */
+const UPGRADE_HEIGHT = [0.09, 0.1, 0.21, 0.29, 0.6, 0.71, 0.83, 0.93, 1, 0.85, 0.75, 0.54, 0.44, 0.23, 0.13, 0.1, 0.01, 0];
 const CURTAIN_LIFE = 0.82;
 /** 朝镜头的地面偏移。0.20+0.20 的长度是 0.28，投影下去大约 37px，对齐原片闪丝到桩的中位距离。 */
 const CURTAIN_SHIFT = 0.20;
@@ -53,6 +57,20 @@ const COL_FRAG = /* glsl */ `
     float alpha = across * top * bot * uOpacity;
     if (alpha < 0.012) discard;
     gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/** 出生爆闪：平顶椭圆，中间整片接近白，只在最外 25% 收边。 */
+const FLASH_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    float alpha = smoothstep(1.0, 0.75, r) * uOpacity;
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(uColor, alpha);
   }
 `;
 
@@ -346,12 +364,35 @@ function syncTrails(world, trails) {
   });
 }
 
-/** heart 是中间几条光丝：原片三处光柱中心都是接近白色的高亮芯。 */
+/**
+ * heart 是中间几条光丝：原片三处光柱中心都是接近白色的高亮芯。
+ * streak、glow 乘在光丝和脚下光晕的不透明度上。原片出生光柱的光丝大多压在 235 以下，亮的是角色身上那一下爆闪。
+ * flash 是爆闪：w/h 为世界尺寸，area 是按帧（30 fps，第 0 帧为事件那一拍）的亮面积比例，
+ * 量自原片 f1228–1242（金）和 f606–620（青）。升级光柱没有爆闪。
+ */
 const PALETTE = {
-  cyan: { core: '#14C4FF', halo: '#7BE7FF', heart: '#E6FCFF' },
-  gold: { core: '#F0A814', halo: '#FFE28A', heart: '#FFF8DC' },
-  ice: { core: '#5FB8FF', halo: '#E7F6FF', heart: '#FFFFFF' },
+  cyan: {
+    core: '#14C4FF', halo: '#7BE7FF', heart: '#E6FCFF', streak: 0.12, glow: 0.45,
+    flash: { color: '#E6FCFF', w: 0.66, h: 0.71, area: [0, 1, 1, 0.82, 0.68, 0.51, 0.36, 0.25, 0.22, 0.18, 0.16, 0.14, 0.12, 0.06, 0.02, 0] },
+  },
+  gold: {
+    core: '#F0A814', halo: '#FFE28A', heart: '#FFF8DC', streak: 0.3, glow: 0.9,
+    flash: { color: '#FFF8DA', w: 0.6, h: 1.06, area: [0, 1, 0.99, 0.91, 0.82, 0.71, 0.56, 0.26, 0.07, 0.05, 0.04, 0.03, 0.02, 0] },
+  },
+  ice: { core: '#5FB8FF', halo: '#E7F6FF', heart: '#FFFFFF', streak: 0.7, glow: 0.9, flash: null },
 };
+
+function tableAt(table, frame) {
+  if (frame < 0 || frame >= table.length - 1) return 0;
+  const i = Math.floor(frame);
+  const k = frame - i;
+  return table[i] * (1 - k) + table[i + 1] * k;
+}
+
+function pillarStart(world, payload) {
+  const t = payload.t ?? world.t;
+  return payload.kind === 'upgrade' && world.mode !== 'play' ? t - UPGRADE_LEAD : t;
+}
 
 function pillarKind(payload) {
   if (payload.palette === 'cyan' || payload.palette === 'gold' || payload.palette === 'ice') return payload.palette;
@@ -398,19 +439,27 @@ function makePillarSlot() {
   glow.rotation.x = -Math.PI / 2;
   glow.position.y = 0.04;
   root.add(glow);
+  const flashMat = shaderMat(FLASH_FRAG, '#FFFFFF', 0);
+  flashMat.blending = THREE.NormalBlending;
+  flashMat.depthTest = false;
+  const flash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flashMat);
+  flash.rotation.y = FACE_YAW;
+  flash.renderOrder = 2;
+  root.add(flash);
   root.visible = false;
-  return { root, streaks, glow, glowMat };
+  return { root, streaks, glow, glowMat, flash, flashMat };
 }
 
 function placePillar(slot, world, payload) {
   const kind = pillarKind(payload);
   const origin = pillarOrigin(world, payload);
-  const age = world.t - (payload.t ?? world.t);
+  const age = world.t - pillarStart(world, payload);
   if (!kind || !origin || age < 0 || age > PILLAR_LIFE) {
     slot.root.visible = false;
     return;
   }
-  const life = payload.kind === 'upgrade' ? 0.28 : 0.7;
+  const upgrade = payload.kind === 'upgrade';
+  const life = upgrade ? (UPGRADE_HEIGHT.length - 1) / 30 : 0.7;
   if (age > life) {
     slot.root.visible = false;
     return;
@@ -418,33 +467,51 @@ function placePillar(slot, world, payload) {
   const height = 2.5;
   const rise = clamp(age / 0.08, 0, 1);
   const riseE = 1 - (1 - rise) * (1 - rise);
-  const fade = age < life * 0.4 ? 1 : clamp(1 - (age - life * 0.4) / (life * 0.6), 0, 1);
+  const fade = upgrade || age < life * 0.4 ? 1 : clamp(1 - (age - life * 0.4) / (life * 0.6), 0, 1);
+  const grow = upgrade ? tableAt(UPGRADE_HEIGHT, age * 30) : 0.72 + 0.28 * riseE;
   const colors = PALETTE[kind];
   slot.root.visible = true;
   slot.root.position.set(origin[0], 0, origin[1]);
   const spread = 0.22 + riseE * 0.06;
   slot.streaks.forEach((streak) => {
     const x = streak.side * spread;
-    const h = height * streak.tall * (0.72 + 0.28 * riseE);
+    const h = height * streak.tall * grow;
     streak.group.position.set(x, h * 0.5, x * 0.08);
     streak.group.scale.y = h;
     const edge = Math.abs(streak.side);
     streak.mat.blending = THREE.NormalBlending;
     streak.mat.uniforms.uColor.value.set(edge < 0.18 ? colors.heart : edge < 0.45 ? colors.halo : colors.core);
-    streak.mat.uniforms.uOpacity.value = (edge < 0.18 ? 0.96 : edge < 0.45 ? 0.8 : 0.6) * fade;
+    streak.mat.uniforms.uOpacity.value = (edge < 0.18 ? 0.96 : edge < 0.45 ? 0.8 : 0.6) * fade * colors.streak;
   });
-  slot.glow.scale.setScalar(0.7 + riseE * 0.2);
+  const flash = colors.flash;
+  const area = flash ? tableAt(flash.area, age * 30) : 0;
+  slot.flash.visible = area > 0;
+  if (area > 0) {
+    const k = Math.sqrt(area);
+    slot.flash.scale.set(flash.w * k, flash.h * k, 1);
+    slot.flash.position.set(0, flash.h * 0.5, 0);
+    slot.flashMat.uniforms.uColor.value.set(flash.color);
+    slot.flashMat.uniforms.uOpacity.value = 0.97;
+  }
+  slot.glow.scale.setScalar(upgrade ? 0.9 * Math.sqrt(grow) : 0.7 + riseE * 0.2);
   slot.glowMat.uniforms.uColor.value.set(colors.heart);
-  slot.glowMat.uniforms.uOpacity.value = 0.9 * fade;
+  slot.glowMat.uniforms.uOpacity.value = colors.glow * fade;
 }
 
 function activePillars(world) {
   const log = world.bus?.log ?? [];
   const found = [];
+  if (world.mode !== 'play') {
+    for (const ev of world.script?.events ?? []) {
+      if (ev.type !== 'tool.upgrade' || ev.kind !== 'mower4') continue;
+      if (!(ev.t > world.t + 1e-9 && ev.t - UPGRADE_LEAD <= world.t)) continue;
+      for (const actorId of ev.actorIds ?? []) found.push({ actorId, kind: 'upgrade', t: ev.t });
+    }
+  }
   for (let i = log.length - 1; i >= 0 && found.length < PILLAR_SLOTS; i -= 1) {
     const entry = log[i];
     if (entry.name !== Events.VFX_PILLAR) continue;
-    const age = world.t - (entry.payload?.t ?? world.t);
+    const age = world.t - pillarStart(world, entry.payload ?? {});
     if (age > PILLAR_LIFE + 0.05) break;
     if (age < 0) continue;
     if (!pillarKind(entry.payload ?? {})) continue;
