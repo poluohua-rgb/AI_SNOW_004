@@ -105,7 +105,7 @@ export const HEX = Object.freeze({
   strapShade: '#6E4128',
   patch: '#E8D7A8',
   heroGloves: '#3A3A40',
-  boots: '#5A3A26',
+  boots: '#493D37',
   footRingGlow: '#CFF6FA',
   scarf: '#F2C230',
   knitBrim: '#F2F2F2',

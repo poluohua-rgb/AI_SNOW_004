@@ -20,7 +20,7 @@ import { createWorld, SYSTEM_ORDER } from '../../src/sim/world.js';
 const SPEC_HEX = [
   '#00B8D4', '#01FDFE', '#05ED74', '#0645AC', '#0CCC0D', '#0DBEE6', '#0F86CC', '#111820',
   '#1A7EC8', '#1AD1E7', '#1D7BD8', '#1D95FE', '#202026', '#22D436', '#23C914', '#2482D2',
-  '#2990D9', '#2A2421', '#3EC8FF', '#3FD029', '#49F03A', '#4EB8F5', '#64B5F6', '#64C8FF',
+  '#2990D9', '#2A2421', '#3EC8FF', '#3FD029', '#493D37', '#49F03A', '#4EB8F5', '#64B5F6', '#64C8FF',
   '#666666', '#6BE6FF', '#6E5846', '#7A5310', '#7DA3C7', '#7F5F45', '#88DDFF', '#8A5435',
   '#8A857F', '#8BF782', '#8C5E42', '#8D4E1E', '#8F5100', '#9078A1', '#94DEE7', '#9BA2AA',
   '#9EE2FF', '#9F623F', '#A6764E', '#A8C9E8', '#AC6445', '#B06B2E', '#B28154', '#B3ADA6',
@@ -35,7 +35,7 @@ test('palette contains every spec hex', () => {
   const values = new Set(Object.values(HEX));
   const missing = SPEC_HEX.filter((hex) => !values.has(hex));
   assert.deepEqual(missing, []);
-  assert.equal(SPEC_HEX.length, 84);
+  assert.equal(SPEC_HEX.length, 85);
 });
 
 test('uniform frame names match the 0.5s grid', () => {
