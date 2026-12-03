@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { GAMEPLAY } from '../../src/config/gameplay.js';
 import { END_TICK } from '../../src/config/units.js';
@@ -17,9 +18,15 @@ function place(actor, x, z) {
   actor.vel[1] = 0;
 }
 
-/** CPU time, not wall time. A busy machine stretched one seek to 522 ms of wall clock. */
-function cpuMillis(usage) {
-  return (usage.user + usage.system) / 1000;
+const CLK_TCK = 100;
+
+/**
+ * 主线程已经跑过的毫秒。墙钟会把等 CPU 的时间算进去（负载高时一次 seek 量到 522 ms），
+ * 进程的 cpuUsage 又把 V8 后台线程算进去。/proc 里主线程自己的 utime+stime 两边都不含。
+ */
+function mainThreadCpuMs() {
+  const rest = readFileSync(`/proc/self/task/${process.pid}/stat`, 'utf8').split(')')[1].trim().split(/\s+/);
+  return (Number(rest[11]) + Number(rest[12])) * (1000 / CLK_TCK);
 }
 
 function stepUntil(world, pred, max, label) {
@@ -314,28 +321,28 @@ describe('simulation economy', { concurrency: false }, () => {
 
   test('seeking the full timeline stays under 0.5s and matches a second run', () => {
     const world = createWorld();
-    const started = process.cpuUsage();
+    const started = mainThreadCpuMs();
     world.seek(77.667);
-    const elapsed = cpuMillis(process.cpuUsage(started));
+    const elapsed = mainThreadCpuMs() - started;
     assert.equal(world.tick, END_TICK);
     assert.equal(world.flags.endcard, true);
     const hash = world.hash();
     world.seek(77.667);
     assert.equal(world.hash(), hash);
-    assert.ok(elapsed < 500, `seek took ${elapsed.toFixed(1)} ms of cpu`);
+    assert.ok(elapsed < 500, `seek took ${elapsed.toFixed(1)} ms on the main thread`);
   });
 
   test('seeking the measured hero track stays under 0.5s', () => {
     const world = createWorld({
       tracks: { hero: heroTrack, camera: cameraTrack, fallback: false },
     });
-    const started = process.cpuUsage();
+    const started = mainThreadCpuMs();
     world.seek(77.667);
-    const elapsed = cpuMillis(process.cpuUsage(started));
+    const elapsed = mainThreadCpuMs() - started;
     assert.equal(world.tick, END_TICK);
     const hash = world.hash();
     world.seek(77.667);
     assert.equal(world.hash(), hash);
-    assert.ok(elapsed < 500, `measured seek took ${elapsed.toFixed(1)} ms of cpu`);
+    assert.ok(elapsed < 500, `measured seek took ${elapsed.toFixed(1)} ms on the main thread`);
   });
 });
