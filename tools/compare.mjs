@@ -7,7 +7,9 @@
  * contact sheets, metrics.csv, summary.json (including per-frame landmark
  * and checkpoint pixel error), viewer.html, and side-by-side.mp4.
  * Reference pictures stay outside the repo. REF_DIR overrides the uniform
- * frame directory. --no-video skips the mp4.
+ * frame directory. --frames-only (same as --no-video) skips the mp4 so a
+ * fix round finishes in a few minutes. Render the side-by-side on its own
+ * with npm run render-video when you need the picture and the soundtrack.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -44,7 +46,7 @@ function parseArgs(argv) {
     else if (arg === '--port') out.port = Number(argv[++i]);
     else if (arg === '--ref-dir') out.refDir = argv[++i];
     else if (arg === '--sync-store') out.sync = true;
-    else if (arg === '--no-video') out.video = false;
+    else if (arg === '--no-video' || arg === '--frames-only') out.video = false;
     else if (arg === '--no-verify') out.verify = false;
     else throw new Error(`unknown arg ${arg}`);
   }

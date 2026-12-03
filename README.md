@@ -39,7 +39,16 @@ npm run capture -- --playback
 
 `--step 0.5` 写出 156 张 `out/capture/<run>/t00.00s.png` … `t77.50s.png`，720×1280，文件名和参考均匀帧一致。默认会先对 t=1.00 截两次并比对字节。画面在 `out/`，已 gitignore，不要把 png、jpg、mp4 提交进仓库。
 
-`npm test` 不启动浏览器。`npm run validate` 只检查两次 `seek(77.667)` 的哈希。`compare` 和 `render-video` 还是空壳，归 WP13。
+`npm test` 不启动浏览器。`npm run validate` 只检查两次 `seek(77.667)` 的哈希。
+
+比对：
+
+```bash
+npm run compare -- --run run-00 --frames-only --sync-store
+npm run render-video -- --run run-00
+```
+
+`--frames-only`（和 `--no-video` 是同一个开关）只出静帧三联图、联系表、metrics、summary 和 viewer，不渲染 2330 帧的并排视频，一轮修正的比对几分钟能完成。完整并排视频用 `render-video` 单独跑。默认的 `npm run compare` 会把视频也做进去。
 
 ### 哪些文件不要改
 
