@@ -66,6 +66,7 @@ export const HEX = Object.freeze({
   coopWood: '#BD8854',
   fenceLit: '#BF7030',
   poolFloor: '#C0DAE9',
+  chuteLip: '#D6E9F5',
   path: '#C1AFA8',
   crateFrame: '#C57C3D',
   counterWood: '#C88F5C',

@@ -5,7 +5,7 @@
  * 角色 WP03：createHero、createSlimCharacter、createTool、createFootRing
  * 动物 WP04：createCow、createChicken
  * 环境 WP05：buildTerrain、fencePostAsset、wheatTuftAsset、createCrate、createPallet、
- *           createTree、createRock、createCowshed、createCoop、createPool、createCounter
+ *           createTree、createRock、createCowshed、createCoop、createPool、createChute、createCounter
  * 物品 WP06：itemAsset、createArrow
  *
  * GALLERY 给 gallery.html 用。每项 build() 的返回值可能是 CharacterRig、
@@ -27,6 +27,7 @@ import { createCrate, createPallet, createTree, createRock } from './env/props.j
 import { createCowshed } from './env/cowshed.js';
 import { createCoop } from './env/coop.js';
 import { createPool } from './env/pool.js';
+import { createChute } from './env/chute.js';
 import { createCounter } from './env/counter.js';
 import { itemAsset } from './items/items.js';
 import { createArrow } from './items/arrow.js';
@@ -50,6 +51,7 @@ export {
   createCowshed,
   createCoop,
   createPool,
+  createChute,
   createCounter,
   itemAsset,
   createArrow,
@@ -77,6 +79,7 @@ export const GALLERY = [
   { id: 'cowshed', wp: 'WP05', group: 'env', label: '牛舍', build: () => createCowshed() },
   { id: 'coop', wp: 'WP05', group: 'env', label: '鸡舍', build: () => createCoop() },
   { id: 'pool', wp: 'WP05', group: 'env', label: '储奶池', build: () => createPool() },
+  { id: 'chute', wp: 'WP05', group: 'env', label: '冰滑道', build: () => createChute() },
   { id: 'counter', wp: 'WP05', group: 'env', label: '售奶台', build: () => createCounter() },
   { id: 'bale', wp: 'WP06', group: 'items', label: '麦束', build: () => itemAsset('bale') },
   { id: 'milk', wp: 'WP06', group: 'items', label: '奶瓶', build: () => itemAsset('milk') },

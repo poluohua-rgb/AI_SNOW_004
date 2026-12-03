@@ -21,6 +21,7 @@ export const DIMS = Object.freeze({
   trough: Object.freeze({ length: 1.85, depth: 0.36, height: 0.25 }),
   coop: Object.freeze({ width: 2.3, depth: 1.42, height: 0.62 }),
   coopTrough: Object.freeze({ length: 1.55, depth: 0.42, height: 0.2 }),
+  chute: Object.freeze({ length: 1.1, drop: 0.22, topY: 0.34, width: 0.3, rail: 0.06, railH: 0.07, bed: 0.04, lip: 0.035 }),
   pool: Object.freeze({ rim: 0.13, rimHeight: 0.11, corner: 0.18 }),
   counter: Object.freeze({ length: 1.4, depth: 0.64, height: 0.36 }),
   basket: Object.freeze({ size: Object.freeze([0.34, 0.22, 0.34]) }),
