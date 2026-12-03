@@ -235,8 +235,9 @@ function padOccupied(world, pad) {
 function makeZone(zone) {
   const shape = zone.shape ?? {};
   const center = shape.center ?? [0, 0];
+  const radius = shape.r ?? shape.radius ?? 0.5;
   const size = shape.kind === 'circle'
-    ? [shape.r * 2, shape.r * 2]
+    ? [radius * 2, radius * 2]
     : (shape.size ?? [1, 1]);
   const tex = createDynamicTexture(`zone-${zone.id}`, 256, 256);
   const material = new THREE.MeshBasicMaterial({

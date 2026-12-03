@@ -150,11 +150,13 @@ function restackCrates(root) {
   const h = DIMS.crate.height;
   const ordered = [...crates].sort((a, b) => a.position.y - b.position.y);
   for (const upper of ordered) {
-    const below = ordered.find((other) => (
-      other !== upper
-      && other.position.y < upper.position.y - 0.01
-      && Math.hypot(other.position.x - upper.position.x, other.position.z - upper.position.z) < 0.08
-    ));
+    const below = ordered.reduce((best, other) => {
+      if (other === upper) return best;
+      if (other.position.y >= upper.position.y - 0.01) return best;
+      if (Math.hypot(other.position.x - upper.position.x, other.position.z - upper.position.z) >= 0.08) return best;
+      if (!best || other.position.y > best.position.y) return other;
+      return best;
+    }, null);
     if (below) upper.position.y = below.position.y + h;
   }
 }

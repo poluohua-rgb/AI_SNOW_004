@@ -1,8 +1,8 @@
 /**
  * OWNER: WP05
  * 环境模型的尺寸。取自 internal/video-analysis/annotations/model-proportions.md
- * （俯仰 48.2°、177 px/单位、竖直 118 px = 1 H 实测）。config/units.js 的 PROP 是 WP00 按旧比例估的占位，
- * 环境模型以这里为准。W × H × D 对应局部 X × Y × Z。
+ * （俯仰 48.2°、177 px/单位、竖直 118 px = 1 H 实测）。config/units.js 的 PROP 与这里对齐。
+ * W × H × D 对应局部 X × Y × Z。
  */
 
 export const DIMS = Object.freeze({
@@ -16,7 +16,7 @@ export const DIMS = Object.freeze({
   }),
   tree: Object.freeze({ height: 1.95, trunk: 0.18, spread: 0.45 }),
   rock: Object.freeze({ size: Object.freeze([0.578, 0.357, 0.476]) }),
-  cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52, zBack: -1.175 }),
+  cowshed: Object.freeze({ width: 1.98, depth: 2.8, height: 0.52, zBack: -1.17 }),
   trough: Object.freeze({ length: 1.85, depth: 0.36, height: 0.25 }),
   coop: Object.freeze({ width: 2.35, depth: 2.07, height: 0.68 }),
   coopTrough: Object.freeze({ length: 1.2, depth: 0.34, height: 0.22 }),
