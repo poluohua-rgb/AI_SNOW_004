@@ -19,7 +19,7 @@ test('music tempo, fade, and the ending event match the film', () => {
   assert.equal(state.cues.length, 0);
 });
 
-test('sfx cues use state-track times and stop before the silent tail', () => {
+test('sfx cues use film onsets and stop before the silent tail', () => {
   const cues = trackCues();
   const at = (voice, t) => cues.some((cue) => cue.voice === voice && Math.abs(cue.t - t) < 0.02);
   assert.ok(at('chord:hire', 20.2), 'helper1 hire');
@@ -27,8 +27,11 @@ test('sfx cues use state-track times and stop before the silent tail', () => {
   assert.ok(at('chord:upgrade', 46.1), 'mower upgrade');
   assert.ok(at('chord:unlock', 70.3), 'zone unlock');
   assert.ok(at('swipe', 77.26), 'third swipe');
-  assert.ok(cues.some((cue) => cue.voice === 'bell' && Math.abs(cue.t - 17.133) < 0.02));
-  assert.ok(cues.some((cue) => cue.voice === 'click' && Math.abs(cue.t - 19.2) < 0.02));
+  // 第一声收钱、第一声花钱是原片频带的峰，不是 HUD 帧 17.133 / 19.200。
+  assert.ok(at('bell', 17.077), 'first cash bell');
+  assert.ok(at('click', 19.317), 'first pay click');
+  assert.equal(cues.filter((cue) => cue.voice === 'bell').length, 68);
+  assert.equal(cues.filter((cue) => cue.voice === 'click').length, 55);
   assert.ok(!cues.some((cue) => cue.voice === 'tail'));
   assert.ok(!cues.some((cue) => cue.t > 77.45), 'no sound after the film goes silent');
 });

@@ -107,6 +107,7 @@ function applyEvent(state, ev) {
   } else if (q === 'zone2.unlocked') state.zone2.unlocked = Boolean(next);
   else if (q === 'zone2.coopUnlocked') state.zone2.coopUnlocked = Boolean(next);
   else if (q === 'zone2.chickensCount') state.zone2.chickensCount = next;
+  else if (q === 'customers.queue1.activeBubble') state.customers.queue1.activeBubble = next;
   else if (q === 'customers.queue2.visibleCount') state.customers.queue2.visibleCount = next;
   else if (q === 'customers.queue2.waiting') state.customers.queue2.waiting = next;
   else if (q === 'endcard.blurStarted') state.endcard = { blurStarted: Boolean(next) };

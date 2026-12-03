@@ -16,7 +16,9 @@ import { createMix, dbToAmp, mulberry32, peakOf, rmsBetween, scaleMix } from './
 import { renderCues } from './sfx.js';
 
 const SAMPLE_RATE = 48000;
-const BED_TARGET_DB = -21;
+const BED_TARGET_DB = -17.2;
+/** 原片整段 RMS。音效叠完之后往这个响度靠，峰值不超过 0.98。 */
+const FILM_RMS_DB = -17.48;
 
 /** 吉他床身收掉高频，3.5 kHz 以上的起音留给音效。 */
 function lowpassMix(mix, cutoff) {
@@ -105,7 +107,10 @@ export async function renderAudioWav({ duration = AUDIO_DURATION, sampleRate = S
   if (steady > 1e-6) scaleMix(mix, dbToAmp(BED_TARGET_DB) / steady);
 
   renderCues(mix, cues, mulberry32(0x5f5));
-  const peak = peakOf(mix);
-  if (peak > 0.98) scaleMix(mix, 0.98 / peak);
+  const whole = rmsBetween(mix, 0, duration);
+  let gain = whole > 1e-6 ? dbToAmp(FILM_RMS_DB) / whole : 1;
+  const peak = peakOf(mix) * gain;
+  if (peak > 0.98) gain *= 0.98 / peak;
+  if (Math.abs(gain - 1) > 1e-4) scaleMix(mix, gain);
   return writeWav(mix);
 }

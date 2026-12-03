@@ -6,9 +6,9 @@
   "endFrame": 2166,
   "snapshotIntervalSec": 0.5,
   "counts": {
-    "totalEvents": 419,
+    "totalEvents": 490,
     "hudEvents": 256,
-    "stateEvents": 163,
+    "stateEvents": 234,
     "totalSnapshots": 146,
     "discrepanciesCount": 16,
     "uncertainCount": 5
@@ -422,6 +422,22 @@
       "id": "EV-0011"
     },
     {
+      "frame": 144,
+      "t": 4.8,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 144,
+      "evidenceFrame": 144,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 144",
+      "id": "EV-0420"
+    },
+    {
       "frame": 150,
       "t": 5.0,
       "quantity": "guideArrow",
@@ -806,6 +822,22 @@
       "id": "EV-0035"
     },
     {
+      "frame": 368,
+      "t": 12.2667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 368,
+      "evidenceFrame": 368,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 368",
+      "id": "EV-0421"
+    },
+    {
       "frame": 372,
       "t": 12.4,
       "quantity": "counters.counter1.milk",
@@ -820,6 +852,38 @@
       "confidence": "exact",
       "note": "Sale #1 (hero): 1 crate (4 milk), green checkmark f372, 4 cash fly f375..378",
       "id": "EV-0036"
+    },
+    {
+      "frame": 372,
+      "t": 12.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 372,
+      "evidenceFrame": 372,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 372",
+      "id": "EV-0422"
+    },
+    {
+      "frame": 376,
+      "t": 12.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 376,
+      "evidenceFrame": 376,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> milk4_crate_x1 at film frame 376",
+      "id": "EV-0423"
     },
     {
       "frame": 381,
@@ -854,6 +918,38 @@
       "id": "EV-0038"
     },
     {
+      "frame": 402,
+      "t": 13.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 402,
+      "evidenceFrame": 402,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> checkmark at film frame 402",
+      "id": "EV-0424"
+    },
+    {
+      "frame": 406,
+      "t": 13.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 406,
+      "evidenceFrame": 406,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 406",
+      "id": "EV-0425"
+    },
+    {
       "frame": 411,
       "t": 13.7,
       "quantity": "cashPads.cashPad1",
@@ -868,6 +964,38 @@
       "confidence": "exact",
       "note": "Sale #2 cash lands: 8 bills (2 layers [2,2,2,2])",
       "id": "EV-0039"
+    },
+    {
+      "frame": 415,
+      "t": 13.8333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 415,
+      "evidenceFrame": 415,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 415",
+      "id": "EV-0426"
+    },
+    {
+      "frame": 428,
+      "t": 14.2667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 428,
+      "evidenceFrame": 428,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 428",
+      "id": "EV-0427"
     },
     {
       "frame": 432,
@@ -886,6 +1014,38 @@
       "id": "EV-0040"
     },
     {
+      "frame": 432,
+      "t": 14.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 432,
+      "evidenceFrame": 432,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 432",
+      "id": "EV-0428"
+    },
+    {
+      "frame": 436,
+      "t": 14.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 436,
+      "evidenceFrame": 436,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 436",
+      "id": "EV-0429"
+    },
+    {
       "frame": 441,
       "t": 14.7,
       "quantity": "cashPads.cashPad1",
@@ -902,6 +1062,38 @@
       "id": "EV-0041"
     },
     {
+      "frame": 445,
+      "t": 14.8333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 445,
+      "evidenceFrame": 445,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 445",
+      "id": "EV-0430"
+    },
+    {
+      "frame": 458,
+      "t": 15.2667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 458,
+      "evidenceFrame": 458,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 458",
+      "id": "EV-0431"
+    },
+    {
       "frame": 462,
       "t": 15.4,
       "quantity": "counters.counter1.milk",
@@ -916,6 +1108,38 @@
       "confidence": "exact",
       "note": "Sale #4 (hero): 1 crate (4 milk), checkmark f462, 4 cash fly f465..468",
       "id": "EV-0042"
+    },
+    {
+      "frame": 462,
+      "t": 15.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 462,
+      "evidenceFrame": 462,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 462",
+      "id": "EV-0432"
+    },
+    {
+      "frame": 466,
+      "t": 15.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 466,
+      "evidenceFrame": 466,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 466",
+      "id": "EV-0433"
     },
     {
       "frame": 468,
@@ -950,6 +1174,38 @@
       "id": "EV-0044"
     },
     {
+      "frame": 475,
+      "t": 15.8333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 475,
+      "evidenceFrame": 475,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 475",
+      "id": "EV-0434"
+    },
+    {
+      "frame": 488,
+      "t": 16.2667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 488,
+      "evidenceFrame": 488,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 488",
+      "id": "EV-0435"
+    },
+    {
       "frame": 492,
       "t": 16.4,
       "quantity": "counters.counter1.milk",
@@ -966,6 +1222,38 @@
       "id": "EV-0045"
     },
     {
+      "frame": 492,
+      "t": 16.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 492,
+      "evidenceFrame": 492,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 492",
+      "id": "EV-0436"
+    },
+    {
+      "frame": 496,
+      "t": 16.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 496,
+      "evidenceFrame": 496,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 496",
+      "id": "EV-0437"
+    },
+    {
       "frame": 501,
       "t": 16.7,
       "quantity": "cashPads.cashPad1",
@@ -980,6 +1268,22 @@
       "confidence": "exact",
       "note": "Sale #5 cash lands: 20 bills (5 layers [5,5,5,5])",
       "id": "EV-0046"
+    },
+    {
+      "frame": 504,
+      "t": 16.8,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 504,
+      "evidenceFrame": 504,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 504",
+      "id": "EV-0438"
     },
     {
       "frame": 514,
@@ -1094,6 +1398,22 @@
       "id": "EV-0053"
     },
     {
+      "frame": 519,
+      "t": 17.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 519,
+      "evidenceFrame": 519,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 519",
+      "id": "EV-0439"
+    },
+    {
       "frame": 520,
       "t": 17.333,
       "quantity": "hud.cash",
@@ -1158,6 +1478,22 @@
       "id": "EV-0057"
     },
     {
+      "frame": 522,
+      "t": 17.4,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 522,
+      "evidenceFrame": 522,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 522",
+      "id": "EV-0440"
+    },
+    {
       "frame": 523,
       "t": 17.433,
       "quantity": "hud.cash",
@@ -1220,6 +1556,22 @@
       "confidence": "exact",
       "note": "pickup1 bill #13/20",
       "id": "EV-0061"
+    },
+    {
+      "frame": 526,
+      "t": 17.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 526,
+      "evidenceFrame": 526,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 526",
+      "id": "EV-0441"
     },
     {
       "frame": 527,
@@ -1942,6 +2294,22 @@
       "id": "EV-0106"
     },
     {
+      "frame": 819,
+      "t": 27.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 819,
+      "evidenceFrame": 819,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 819",
+      "id": "EV-0442"
+    },
+    {
       "frame": 828,
       "t": 27.6,
       "quantity": "hero.carry.wheat",
@@ -2118,6 +2486,38 @@
       "id": "EV-0117"
     },
     {
+      "frame": 1001,
+      "t": 33.3667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1001,
+      "evidenceFrame": 1001,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> checkmark at film frame 1001",
+      "id": "EV-0443"
+    },
+    {
+      "frame": 1004,
+      "t": 33.4667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1004,
+      "evidenceFrame": 1004,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> milk4_crate_x1 at film frame 1004",
+      "id": "EV-0444"
+    },
+    {
       "frame": 1005,
       "t": 33.5,
       "quantity": "hero.carry.milk",
@@ -2214,6 +2614,38 @@
       "id": "EV-0123"
     },
     {
+      "frame": 1060,
+      "t": 35.3333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1060,
+      "evidenceFrame": 1060,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1060",
+      "id": "EV-0445"
+    },
+    {
+      "frame": 1063,
+      "t": 35.4333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1063,
+      "evidenceFrame": 1063,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1063",
+      "id": "EV-0446"
+    },
+    {
       "frame": 1066,
       "t": 35.533,
       "quantity": "counters.counter1.milk",
@@ -2228,6 +2660,38 @@
       "confidence": "exact",
       "note": "Sale #7 (hero): 1 crate (4 milk), checkmark f1066, 4 cash fly f1068..1074",
       "id": "EV-0124"
+    },
+    {
+      "frame": 1066,
+      "t": 35.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1066,
+      "evidenceFrame": 1066,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1066",
+      "id": "EV-0447"
+    },
+    {
+      "frame": 1076,
+      "t": 35.8667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1076,
+      "evidenceFrame": 1076,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1076",
+      "id": "EV-0448"
     },
     {
       "frame": 1078,
@@ -2246,6 +2710,38 @@
       "id": "EV-0125"
     },
     {
+      "frame": 1089,
+      "t": 36.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1089,
+      "evidenceFrame": 1089,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1089",
+      "id": "EV-0449"
+    },
+    {
+      "frame": 1093,
+      "t": 36.4333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1093,
+      "evidenceFrame": 1093,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1093",
+      "id": "EV-0450"
+    },
+    {
       "frame": 1094,
       "t": 36.467,
       "quantity": "counters.counter1.milk",
@@ -2260,6 +2756,38 @@
       "confidence": "exact",
       "note": "Sale #8 (hero): 2 CRATES (8 milk! visible on f1090), checkmark f1094, 8 cash fly f1096..1106",
       "id": "EV-0126"
+    },
+    {
+      "frame": 1096,
+      "t": 36.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1096,
+      "evidenceFrame": 1096,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1096",
+      "id": "EV-0451"
+    },
+    {
+      "frame": 1106,
+      "t": 36.8667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1106,
+      "evidenceFrame": 1106,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1106",
+      "id": "EV-0452"
     },
     {
       "frame": 1106,
@@ -2278,6 +2806,38 @@
       "id": "EV-0127"
     },
     {
+      "frame": 1119,
+      "t": 37.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1119,
+      "evidenceFrame": 1119,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1119",
+      "id": "EV-0453"
+    },
+    {
+      "frame": 1123,
+      "t": 37.4333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1123,
+      "evidenceFrame": 1123,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1123",
+      "id": "EV-0454"
+    },
+    {
       "frame": 1126,
       "t": 37.533,
       "quantity": "counters.counter1.milk",
@@ -2292,6 +2852,38 @@
       "confidence": "exact",
       "note": "Sale #9 (hero): 1 crate (4 milk), checkmark f1126, 4 cash fly f1128..1138",
       "id": "EV-0128"
+    },
+    {
+      "frame": 1126,
+      "t": 37.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1126,
+      "evidenceFrame": 1126,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1126",
+      "id": "EV-0455"
+    },
+    {
+      "frame": 1136,
+      "t": 37.8667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1136,
+      "evidenceFrame": 1136,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1136",
+      "id": "EV-0456"
     },
     {
       "frame": 1138,
@@ -2310,6 +2902,38 @@
       "id": "EV-0129"
     },
     {
+      "frame": 1149,
+      "t": 38.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1149,
+      "evidenceFrame": 1149,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1149",
+      "id": "EV-0457"
+    },
+    {
+      "frame": 1153,
+      "t": 38.4333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1153,
+      "evidenceFrame": 1153,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1153",
+      "id": "EV-0458"
+    },
+    {
       "frame": 1154,
       "t": 38.467,
       "quantity": "counters.counter1.milk",
@@ -2324,6 +2948,38 @@
       "confidence": "exact",
       "note": "Sale #10 (hero): 2 CRATES (8 milk! visible on f1150), checkmark f1154, cash flies f1156..1168",
       "id": "EV-0130"
+    },
+    {
+      "frame": 1156,
+      "t": 38.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1156,
+      "evidenceFrame": 1156,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1156",
+      "id": "EV-0459"
+    },
+    {
+      "frame": 1166,
+      "t": 38.8667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1166,
+      "evidenceFrame": 1166,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1166",
+      "id": "EV-0460"
     },
     {
       "frame": 1168,
@@ -2454,6 +3110,22 @@
       "id": "EV-0138"
     },
     {
+      "frame": 1179,
+      "t": 39.3,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1179,
+      "evidenceFrame": 1179,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1179",
+      "id": "EV-0461"
+    },
+    {
       "frame": 1180,
       "t": 39.333,
       "quantity": "hud.cash",
@@ -2518,6 +3190,22 @@
       "id": "EV-0142"
     },
     {
+      "frame": 1183,
+      "t": 39.4333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1183,
+      "evidenceFrame": 1183,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1183",
+      "id": "EV-0462"
+    },
+    {
       "frame": 1184,
       "t": 39.467,
       "quantity": "hud.cash",
@@ -2580,6 +3268,22 @@
       "confidence": "exact",
       "note": "pickup2",
       "id": "EV-0146"
+    },
+    {
+      "frame": 1186,
+      "t": 39.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1186,
+      "evidenceFrame": 1186,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1186",
+      "id": "EV-0463"
     },
     {
       "frame": 1187,
@@ -2788,6 +3492,22 @@
       "confidence": "exact",
       "note": "pickup2 (in-flight landing)",
       "id": "EV-0159"
+    },
+    {
+      "frame": 1197,
+      "t": 39.9,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1197,
+      "evidenceFrame": 1197,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1197",
+      "id": "EV-0464"
     },
     {
       "frame": 1198,
@@ -3270,6 +3990,22 @@
       "id": "EV-0189"
     },
     {
+      "frame": 1234,
+      "t": 41.1333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1234,
+      "evidenceFrame": 1234,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> none at film frame 1234",
+      "id": "EV-0465"
+    },
+    {
       "frame": 1249,
       "t": 41.633,
       "quantity": "hud.cash",
@@ -3302,6 +4038,22 @@
       "id": "EV-0191"
     },
     {
+      "frame": 1250,
+      "t": 41.6667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1250,
+      "evidenceFrame": 1250,
+      "confidence": "exact",
+      "note": "Order bubble none -> checkmark at film frame 1250",
+      "id": "EV-0466"
+    },
+    {
       "frame": 1252,
       "t": 41.733,
       "quantity": "hud.cash",
@@ -3332,6 +4084,22 @@
       "confidence": "exact",
       "note": "Sale #12 (helper2): 2 crates (8 milk), checkmark f1252, 8 cash fly f1256..1262",
       "id": "EV-0193"
+    },
+    {
+      "frame": 1253,
+      "t": 41.7667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1253,
+      "evidenceFrame": 1253,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1253",
+      "id": "EV-0467"
     },
     {
       "frame": 1254,
@@ -3380,6 +4148,22 @@
       "confidence": "exact",
       "note": "Sale #12 cash (8 bills) lands and hero picks up f1265..1272 (HUD 8->16)",
       "id": "EV-0196"
+    },
+    {
+      "frame": 1264,
+      "t": 42.1333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1264,
+      "evidenceFrame": 1264,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1264",
+      "id": "EV-0468"
     },
     {
       "frame": 1265,
@@ -3524,6 +4308,54 @@
       "confidence": "exact",
       "note": "cashPad1 emptied (HUD=16)",
       "id": "EV-0205"
+    },
+    {
+      "frame": 1275,
+      "t": 42.5,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1275,
+      "evidenceFrame": 1275,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1275",
+      "id": "EV-0469"
+    },
+    {
+      "frame": 1281,
+      "t": 42.7,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1281,
+      "evidenceFrame": 1281,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1281",
+      "id": "EV-0470"
+    },
+    {
+      "frame": 1283,
+      "t": 42.7667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1283,
+      "evidenceFrame": 1283,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1283",
+      "id": "EV-0471"
     },
     {
       "frame": 1288,
@@ -4182,6 +5014,22 @@
       "id": "EV-0246"
     },
     {
+      "frame": 1630,
+      "t": 54.3333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1630,
+      "evidenceFrame": 1630,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1630",
+      "id": "EV-0472"
+    },
+    {
       "frame": 1635,
       "t": 54.5,
       "quantity": "hero.carry.wheat",
@@ -4422,6 +5270,54 @@
       "id": "EV-0261"
     },
     {
+      "frame": 1817,
+      "t": 60.5667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1817,
+      "evidenceFrame": 1817,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1817",
+      "id": "EV-0473"
+    },
+    {
+      "frame": 1818,
+      "t": 60.6,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1818,
+      "evidenceFrame": 1818,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1818",
+      "id": "EV-0474"
+    },
+    {
+      "frame": 1824,
+      "t": 60.8,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1824,
+      "evidenceFrame": 1824,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> milk4_crate_x1 at film frame 1824",
+      "id": "EV-0475"
+    },
+    {
       "frame": 1842,
       "t": 61.4,
       "quantity": "pools.pool1.chuteActive",
@@ -4470,6 +5366,22 @@
       "id": "EV-0264"
     },
     {
+      "frame": 1876,
+      "t": 62.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1876,
+      "evidenceFrame": 1876,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1876",
+      "id": "EV-0476"
+    },
+    {
       "frame": 1878,
       "t": 62.6,
       "quantity": "hero.carry.milk",
@@ -4484,6 +5396,134 @@
       "confidence": "medium",
       "note": "Hero begins unloading giant Wave 3 milk tower onto counter1",
       "id": "EV-0265"
+    },
+    {
+      "frame": 1880,
+      "t": 62.6667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1880,
+      "evidenceFrame": 1880,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1880",
+      "id": "EV-0477"
+    },
+    {
+      "frame": 1883,
+      "t": 62.7667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1883,
+      "evidenceFrame": 1883,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1883",
+      "id": "EV-0478"
+    },
+    {
+      "frame": 1893,
+      "t": 63.1,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1893,
+      "evidenceFrame": 1893,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1893",
+      "id": "EV-0479"
+    },
+    {
+      "frame": 1906,
+      "t": 63.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1906,
+      "evidenceFrame": 1906,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1906",
+      "id": "EV-0480"
+    },
+    {
+      "frame": 1910,
+      "t": 63.6667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1910,
+      "evidenceFrame": 1910,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1910",
+      "id": "EV-0481"
+    },
+    {
+      "frame": 1913,
+      "t": 63.7667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1913,
+      "evidenceFrame": 1913,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1913",
+      "id": "EV-0482"
+    },
+    {
+      "frame": 1923,
+      "t": 64.1,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1923,
+      "evidenceFrame": 1923,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1923",
+      "id": "EV-0483"
+    },
+    {
+      "frame": 1936,
+      "t": 64.5333,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1936,
+      "evidenceFrame": 1936,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1936",
+      "id": "EV-0484"
     },
     {
       "frame": 1938,
@@ -4503,6 +5543,22 @@
     },
     {
       "frame": 1940,
+      "t": 64.6667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1940,
+      "evidenceFrame": 1940,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1940",
+      "id": "EV-0485"
+    },
+    {
+      "frame": 1940,
       "t": 64.667,
       "quantity": "counters.counter1.milk",
       "prevValue": 10,
@@ -4516,6 +5572,22 @@
       "confidence": "high",
       "note": "counter1 holds ~70 bottles (2x2 x 17.5 layers counted on f1940) while helper2 sells continuously",
       "id": "EV-0267"
+    },
+    {
+      "frame": 1943,
+      "t": 64.7667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1943,
+      "evidenceFrame": 1943,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1943",
+      "id": "EV-0486"
     },
     {
       "frame": 1944,
@@ -4692,6 +5764,22 @@
       "confidence": "exact",
       "note": "mega pickup4 (0->75)",
       "id": "EV-0278"
+    },
+    {
+      "frame": 1955,
+      "t": 65.1667,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "none",
+      "newValue": "milk4_crate_x1",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1955,
+      "evidenceFrame": 1955,
+      "confidence": "exact",
+      "note": "Order bubble none -> milk4_crate_x1 at film frame 1955",
+      "id": "EV-0487"
     },
     {
       "frame": 1955,
@@ -4918,6 +6006,22 @@
       "id": "EV-0292"
     },
     {
+      "frame": 1968,
+      "t": 65.6,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_x1",
+      "newValue": "milk4_crate_filling",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1968,
+      "evidenceFrame": 1968,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_x1 -> milk4_crate_filling at film frame 1968",
+      "id": "EV-0488"
+    },
+    {
       "frame": 1969,
       "t": 65.633,
       "quantity": "hud.cash",
@@ -4966,6 +6070,22 @@
       "id": "EV-0295"
     },
     {
+      "frame": 1971,
+      "t": 65.7,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "milk4_crate_filling",
+      "newValue": "checkmark",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1971,
+      "evidenceFrame": 1971,
+      "confidence": "exact",
+      "note": "Order bubble milk4_crate_filling -> checkmark at film frame 1971",
+      "id": "EV-0489"
+    },
+    {
       "frame": 1972,
       "t": 65.733,
       "quantity": "hud.cash",
@@ -5012,6 +6132,22 @@
       "confidence": "exact",
       "note": "mega pickup4 (0->75)",
       "id": "EV-0298"
+    },
+    {
+      "frame": 1974,
+      "t": 65.8,
+      "quantity": "customers.queue1.activeBubble",
+      "prevValue": "checkmark",
+      "newValue": "none",
+      "delta": null,
+      "from": null,
+      "to": null,
+      "flyStartFrame": null,
+      "landFrame": 1974,
+      "evidenceFrame": 1974,
+      "confidence": "exact",
+      "note": "Order bubble checkmark -> none at film frame 1974",
+      "id": "EV-0490"
     },
     {
       "frame": 1975,
@@ -13066,7 +14202,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -18925,7 +20061,7 @@
           "waiting": 4,
           "buying": 1,
           "leaving": 0,
-          "activeBubble": "milk4_crate_filling"
+          "activeBubble": "checkmark"
         },
         "queue2": {
           "unlocked": false,
@@ -19593,7 +20729,7 @@
           "waiting": 4,
           "buying": 1,
           "leaving": 0,
-          "activeBubble": "milk4_crate_filling"
+          "activeBubble": "checkmark"
         },
         "queue2": {
           "unlocked": false,
@@ -20929,7 +22065,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -21096,7 +22232,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -21263,7 +22399,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "milk4_crate_filling"
         },
         "queue2": {
           "unlocked": false,
@@ -21430,7 +22566,7 @@
           "waiting": 4,
           "buying": 0,
           "leaving": 1,
-          "activeBubble": "checkmark"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -21597,7 +22733,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -21764,7 +22900,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -25303,7 +26439,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "none"
+          "activeBubble": "milk4_crate_x1"
         },
         "queue2": {
           "unlocked": false,
@@ -28142,7 +29278,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -28476,7 +29612,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -28810,7 +29946,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29144,7 +30280,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29311,7 +30447,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29478,7 +30614,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29645,7 +30781,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29812,7 +30948,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -29979,7 +31115,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -30146,7 +31282,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -30313,7 +31449,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -30480,7 +31616,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": false,
@@ -30647,7 +31783,7 @@
           "waiting": 5,
           "buying": 0,
           "leaving": 0,
-          "activeBubble": "milk4_crate_x1"
+          "activeBubble": "none"
         },
         "queue2": {
           "unlocked": true,

@@ -147,20 +147,21 @@ export function renderCues(mix, cues, rng) {
     if (voice === 'swish') mixMono(mix, t, swish, 0.1, 0);
     else if (voice === 'whir') mixMono(mix, t, whir, 0.035, 0.05);
     else if (voice === 'pop') {
-      const freq = 620 * 1.06 ** (item.step ?? 0);
-      addTone(mix, t, freq, 0.09, 0.16, 0, 22);
-      addTone(mix, t, freq * 2.02, 0.05, 0.05, 0, 36);
+      // 原片敲击主音约 700 Hz，第二分音约 1.67 倍（1170 Hz），40 ms 内收掉。
+      const freq = 700 * 1.04 ** (item.step ?? 0);
+      addTone(mix, t, freq, 0.045, 0.14, 0, 28);
+      addTone(mix, t, freq * 1.67, 0.028, 0.035, 0, 42);
     } else if (voice === 'cha') addTone(mix, t, 340, 0.06, 0.05, 0, 30);
     else if (voice === 'bell') {
-      addTone(mix, t, 1980, 0.06, 0.11, 0, 32);
-      addTone(mix, t, 3120, 0.045, 0.05, 0, 40);
-      addTone(mix, t, 4860, 0.03, 0.03, 0, 52);
+      // 原片硬币是 700 / 2220 / 3400 Hz，没有 4.8 kHz 那层亮音。
+      addTone(mix, t, 700, 0.08, 0.13, 0, 26);
+      addTone(mix, t, 2220, 0.05, 0.08, 0, 34);
+      addTone(mix, t, 3400, 0.035, 0.045, 0, 44);
     } else if (voice === 'thud') {
-      addTone(mix, t, 168, 0.07, 0.08, 0, 16);
-      mixMono(mix, t, click, 0.12, 0);
+      addTone(mix, t, 210, 0.08, 0.1, 0, 14);
+      mixMono(mix, t, click, 0.05, 0);
     } else if (voice === 'click') {
-      mixMono(mix, t, click, 0.09, 0);
-      addTone(mix, t, 2100, 0.03, 0.04, 0, 60);
+      mixMono(mix, t, click, 0.1, 0);
     } else if (voice === 'suck') {
       const len = Math.floor(0.18 * sr);
       const buf = new Float32Array(len);

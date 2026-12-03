@@ -30,7 +30,11 @@ export const CHORDS = Object.freeze({
   C: Object.freeze(['C3', 'E3', 'G3', 'C4']),
 });
 
-/** 每小节根音、五音，落在第 1、3 拍。 */
+/**
+ * 每小节根音、五音，落在第 1、3 拍。
+ * 音高留在和弦里。低音偏轻时加的是音量，不是再往上搬一个四度：
+ * 搬高之后 40–220 Hz 的重心会冲到 130 Hz，原片这段是 108 Hz。
+ */
 export const BASS = Object.freeze({
   G: Object.freeze(['G2', 'D3']),
   D: Object.freeze(['D2', 'A2']),

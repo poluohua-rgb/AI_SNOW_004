@@ -106,7 +106,7 @@ export function renderBgmBed(mix, rng) {
         t + string * 0.012,
         noteFreq(name),
         0.42,
-        0.055 * accent,
+        0.08 * accent,
         pan,
         rng,
         0.994,
@@ -124,14 +124,15 @@ export function renderBgmBed(mix, rng) {
     const place = i % 4;
     if (place === 0 || place === 2) {
       const bassName = BASS[chord][place === 0 ? 0 : 1];
-      addPluck(mix, t, noteFreq(bassName), 0.55, 0.1, 0, rng, 0.997);
-      addTone(mix, t, noteFreq(bassName), 0.28, 0.03, 0, 6);
+      addPluck(mix, t, noteFreq(bassName), 0.55, 0.18, 0, rng, 0.997);
+      addTone(mix, t, noteFreq(bassName), 0.28, 0.05, 0, 6);
     }
     if (place === 1 || place === 3) {
       mixMono(mix, t, snareNoise, 0.045, 0.08);
       addTone(mix, t, 196, 0.06, 0.025, 0, 28);
     }
-    if (place === 0) addTone(mix, t, 82, 0.12, 0.03, 0, 18);
+    // 正拍再垫一根 G2，把 80 Hz 以下的空洞补上，重心靠近原片的 108 Hz。
+    if (place === 0) addTone(mix, t, 98, 0.16, 0.06, 0, 10);
   }
 
   const eighth = BEAT / 2;
