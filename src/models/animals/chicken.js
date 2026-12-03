@@ -100,16 +100,16 @@ function torsoGeometry() {
   vByHeight(neck, 0.18, 0.7);
   shear(neck, SHEAR);
   parts.push(toRect(place(neck, { pos: [0, 0, NECK_Z] }), RG.HEAD, A));
-  // 尾羽：两层方头羽片成扇，从后腰向后、略向上散开（t72.00 里一簇橙红的方头裙边）。
+  // 尾羽：两层方头羽片成扇，从后腰向后上方翘起（t72.00 里每只鸡身后一簇高过背线的橙红羽扇）。
   for (let layer = 0; layer < 2; layer += 1) {
     const n = layer === 0 ? 6 : 5;
     for (let i = 0; i < n; i += 1) {
       const a = (i - (n - 1) / 2) * (layer === 0 ? 0.36 : 0.34);
       const len = 1 - Math.abs(i - (n - 1) / 2) * 0.08;
-      const f = toRect(roundedBoxGeo(0.085, 0.04, 0.17 * len), RG.TAIL, A);
-      place(f, { pos: [0, 0, -0.085 * len] });
-      place(f, { rot: [layer === 0 ? 0.15 : 0.55, a, 0] });
-      place(f, { pos: [0, 0.12 + layer * 0.07, -0.22 + layer * 0.03] });
+      const f = toRect(roundedBoxGeo(0.095, 0.04, 0.24 * len), RG.TAIL, A);
+      place(f, { pos: [0, 0, -0.12 * len] });
+      place(f, { rot: [layer === 0 ? 0.7 : 1.05, a, 0] });
+      place(f, { pos: [0, 0.17 + layer * 0.05, -0.27 + layer * 0.03] });
       parts.push(f);
     }
   }

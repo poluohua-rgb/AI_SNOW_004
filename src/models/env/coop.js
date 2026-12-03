@@ -7,7 +7,7 @@
  *   - 槽段（局部 x 0.975 → -0.15）：两条淡蓝浅槽（1.0 × 0.2 × 0.5）并排，槽沿和木台齐平；
  *     靠栅栏一端是 0.62 高的厚端板，靠镜头一侧是 0.45 高的前挡板，挡住近槽下半截。
  *   - 木台段（局部 x -0.15 → -1.325）：0.34 高的木台面，下面一层 0.12 高的隔板，
- *     朝镜头的一面和开口端只有角柱和两道横栏，能看穿两层；前排鸡站在台面上，比槽里的鸡高一截。
+ *     四面只有角柱和横栏（后墙只围槽段），能看穿两层；前排鸡站在台面上，比槽里的鸡高一截。
  *   两段交界的后半边立一块 0.62 高的木挡板（沿 Z），挡板顶上站 1 只鸡。
  *   userData.troughs 同 createCowshed；userData.animals 是 8 个摆位（见 coopSpots）。
  */
@@ -72,15 +72,15 @@ export function createCoop() {
   const { wood } = materials();
   const root = new THREE.Group();
   root.name = 'coop';
-  const midX = (BOARD_END_X + X_MIN) / 2;
   const fullW = BOARD_END_X - X_MIN;
   const fullD = Z_FAR - Z_NEAR;
   const midZ = (Z_NEAR + Z_FAR) / 2;
 
   // 外框：靠栅栏的厚端板、后墙、槽段前挡板。
   addMesh(root, roundedBox(T, height, fullD, R), wood, { x: BOARD_END_X - T / 2, y: height / 2, z: midZ, name: 'wall-end' });
-  addMesh(root, roundedBox(fullW, FASCIA, T, R), wood, { x: midX, y: FASCIA / 2, z: Z_FAR - T / 2, name: 'wall-back' });
   const troughLen = BOARD_END_X - T - SPLIT_X;
+  // 后墙只围槽段：木台段四面都是空的，隔板下能看到后面的地。
+  addMesh(root, roundedBox(troughLen + T, FASCIA, T, R), wood, { x: SPLIT_X + troughLen / 2 + T / 2, y: FASCIA / 2, z: Z_FAR - T / 2, name: 'wall-back' });
   addMesh(root, roundedBox(troughLen + T, FASCIA, T, R), wood, { x: SPLIT_X + troughLen / 2 + T / 2, y: FASCIA / 2, z: Z_NEAR + T / 2, name: 'fascia' });
 
   // 槽段：实心木底座托着两条槽，槽沿和木台齐平。
@@ -111,7 +111,7 @@ export function createCoop() {
   addMesh(root, roundedBox(deckLen, 0.06, fullD - T, 0.01), wood, { x: deckX, y: DECK_Y - 0.03, z: midZ - T / 2, name: 'deck' });
   addMesh(root, roundedBox(deckLen, 0.05, fullD - T, 0.01), wood, { x: deckX, y: SHELF_Y, z: midZ - T / 2, name: 'shelf' });
   const postH = DECK_Y + 0.03;
-  for (const [x, z] of [[X_MIN + T / 2, Z_NEAR + T / 2], [X_MIN + T / 2, Z_FAR - T / 2], [SPLIT_X - T / 2, Z_NEAR + T / 2]]) {
+  for (const [x, z] of [[X_MIN + T / 2, Z_NEAR + T / 2], [X_MIN + T / 2, Z_FAR - T / 2], [SPLIT_X - T / 2, Z_NEAR + T / 2], [SPLIT_X - T / 2, Z_FAR - T / 2]]) {
     addMesh(root, roundedBox(T, postH, T, R), wood, { x, y: postH / 2, z, name: 'post' });
   }
   for (const y of [DECK_Y - 0.05, SHELF_Y]) {
