@@ -268,6 +268,19 @@ function economyEvents(items) {
     {
       t: 0,
       type: 'stack.ceiling',
+      target: 'pool:pool1',
+      // 牛奶先铺满冰池（4×3 躺倒），主角和帮手再从池边捞走。t=61 池子仍然是满的。
+      samples: [
+        { t: 0, n: 0 },
+        { t: 7.6, n: 0 },
+        { t: 8.4, n: 12 },
+        { t: 66, n: 12 },
+        { t: 72, n: 12 },
+      ],
+    },
+    {
+      t: 0,
+      type: 'stack.ceiling',
       target: 'counter:counter1:cash',
       samples: [
         { t: 0, n: 0 },

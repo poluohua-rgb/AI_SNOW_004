@@ -37,8 +37,12 @@ export function stepActor(world, actor) {
   actor.anim.speed = slide.speed;
   actor.facing = trackFacing(world.tracks.hero, world.t, actor.facing);
   if (slide.speed < WALKING) {
-    const toward = faceCustomer(world, actor);
-    if (toward != null) actor.facing = toward;
+    const filmed = filmedFacing(world.t);
+    if (filmed != null) actor.facing = filmed;
+    else {
+      const toward = faceCustomer(world, actor);
+      if (toward != null) actor.facing = toward;
+    }
   }
   settleTool(world, actor, slide.speed);
 }
@@ -84,6 +88,24 @@ function windowed(track, t) {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   return { dx, dz, speed: Math.hypot(dx, dz) / (2 * WINDOW) };
+}
+
+/**
+ * 原片里停下时背对镜头的两段：开场面向麦田，以及柜台停留。
+ * θ≈135° 时前向是 (sin, cos) ≈ (0.71, -0.71)，后背朝相机。
+ * 这两段以原片为准，不再改成面朝排队的顾客。
+ */
+const BACK_TO_CAMERA = (135 * Math.PI) / 180;
+const FILMED_FACE = [
+  { t0: 0, t1: 1.4, theta: BACK_TO_CAMERA },
+  { t0: 11.2, t1: 16.8, theta: BACK_TO_CAMERA },
+];
+
+function filmedFacing(t) {
+  for (const beat of FILMED_FACE) {
+    if (t >= beat.t0 && t <= beat.t1) return beat.theta;
+  }
+  return null;
 }
 
 /** 停下并靠近柜台顾客时面朝顾客，否则用最近一段真正在走的方向。 */
