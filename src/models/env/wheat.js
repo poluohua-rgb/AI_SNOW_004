@@ -1,7 +1,7 @@
 /**
  * OWNER: WP05
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
- *   一丛 13 片宽尖叶（V 形折叶，两面一明一暗，外圈向外弯成喷泉状），径 0.38、高 0.93。顶点色：根 #D5A53B → 中 #F4CC1A → 顶 20% 霜白 #FFF1D6。
+ *   一丛 18 片柳叶形宽叶（V 形折叶，两面一明一暗，外圈向外弯成喷泉状），径 0.38、高 0.93。顶点色：根 #C98612 → 中 #F8CC24 → 顶 26% 霜白 #FFF4DC。
  *   不加描边。给 InstancedMesh 用；setTime(t) 驱动实例化的微风摆动（t 是回放时间，秒）。
  *   sproutScale(g) 把生长度 0..1 变成整体缩放（0 → 0 隐藏，刚冒头 0.2，缓出到 1）。
  *
@@ -19,9 +19,9 @@ import { envMat, insidePolygon, linearTint } from './_geo.js';
 const { diameter, height, step: STEP, jitter: JITTER } = DIMS.wheatTuft;
 
 function bladeColors(t, root, mid, frost) {
-  if (t < 0.36) return root.clone().lerp(mid, t / 0.36);
-  if (t < 0.76) return mid.clone();
-  return mid.clone().lerp(frost, Math.min(1, (t - 0.76) / 0.2));
+  if (t < 0.4) return root.clone().lerp(mid, t / 0.4);
+  if (t < 0.74) return mid.clone();
+  return mid.clone().lerp(frost, Math.min(1, (t - 0.74) / 0.2));
 }
 
 const RINGS = [0, 0.22, 0.44, 0.62, 0.78, 0.9, 1];
@@ -33,24 +33,24 @@ function tuftGeometry() {
   const frost = new THREE.Color(HEX.wheatFrost);
   const pos = [];
   const col = [];
-  const blades = 13;
+  const blades = 18;
   const radius = diameter / 2;
   for (let b = 0; b < blades; b += 1) {
     // 原片的麦丛像一束喷泉：叶基挤在丛心，外圈叶越往上越向外弯，中间几片直立最高。
     const ang = (b / blades) * Math.PI * 2 + (random() - 0.5) * 0.6;
-    const inner = b % 4 === 0;
-    const baseR = radius * (inner ? 0.05 + random() * 0.12 : 0.18 + random() * 0.3);
+    const inner = b % 3 === 0;
+    const baseR = radius * (inner ? 0.05 + random() * 0.15 : 0.26 + random() * 0.36);
     const out = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
     const face = out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (random() - 0.5) * 0.7);
     const side = new THREE.Vector3(-face.z, 0, face.x);
     const h = height * (inner ? 0.9 + random() * 0.1 : 0.68 + random() * 0.24);
-    const flare = radius * (inner ? 0.1 + random() * 0.12 : 0.32 + random() * 0.32);
-    const halfW = (inner ? 0.08 : 0.075 + random() * 0.02) / 2;
+    const flare = radius * (inner ? 0.1 + random() * 0.12 : 0.3 + random() * 0.3);
+    const halfW = (inner ? 0.12 : 0.115 + random() * 0.03) / 2;
     const fold = 0.38;
     const ring = RINGS.map((t) => {
       const spine = out.clone().multiplyScalar(baseR + flare * t ** 1.7);
       spine.y = h * t - flare * 0.2 * t ** 3;
-      const w = halfW * (t < 0.55 ? 0.8 + t * 0.4 : Math.max(0, (1 - t) / 0.45) ** 0.8);
+      const w = halfW * (t < 0.4 ? 0.62 + t * 0.95 : Math.max(0, (1 - t) / 0.6) ** 0.9);
       return {
         l: spine.clone().addScaledVector(side, -w),
         c: spine.clone().addScaledVector(face, w * fold),

@@ -20,15 +20,15 @@ import { createWorld, SYSTEM_ORDER } from '../../src/sim/world.js';
 const SPEC_HEX = [
   '#00B8D4', '#01FDFE', '#05ED74', '#0645AC', '#0CCC0D', '#0DBEE6', '#0F86CC', '#111820',
   '#1A7EC8', '#1AD1E7', '#1D7BD8', '#1D95FE', '#202026', '#22D436', '#23C914', '#2482D2',
-  '#2990D9', '#2A2421', '#3EC8FF', '#3FD029', '#493D37', '#49F03A', '#4EB8F5', '#64B5F6', '#64C8FF',
-  '#666666', '#6BE6FF', '#6E5846', '#7A5310', '#7DA3C7', '#7F5F45', '#88DDFF', '#8A5435',
-  '#8A857F', '#8BF782', '#8C5E42', '#8D4E1E', '#8F5100', '#9078A1', '#94DEE7', '#9BA2AA',
-  '#9EE2FF', '#9F623F', '#A6764E', '#A8C9E8', '#AC6445', '#B06B2E', '#B28154', '#B3ADA6',
-  '#B6D4EA', '#B87E48', '#B8F2FF', '#BD8854', '#BF7030', '#C0DAE9', '#C1AFA8', '#C57C3D',
-  '#C88F5C', '#C9D3E0', '#CC9A0A', '#CE8847', '#D0571C', '#D1A87C', '#D39D6E', '#D5A53B',
-  '#DA8200', '#DDB7C6', '#E1E2EC', '#E2E6EE', '#E87421', '#E9E0E5', '#ECEBF4', '#EEF2F8',
-  '#EFECE8', '#F0B66D', '#F0F4FA', '#F2FAFF', '#F4CC1A', '#F5F7FA', '#F8D424', '#FBD95E',
-  '#FFE566', '#FFF078', '#FFF1D6', '#FFFFFF',
+  '#2990D9', '#2A2421', '#3EC8FF', '#3FD029', '#493D37', '#49F03A', '#4EB8F5', '#64B5F6',
+  '#64C8FF', '#666666', '#6BE6FF', '#6E5846', '#7A5310', '#7DA3C7', '#7F5F45', '#88DDFF',
+  '#8A5435', '#8A857F', '#8BF782', '#8C5E42', '#8D4E1E', '#8F5100', '#9078A1', '#94DEE7',
+  '#9BA2AA', '#9EE2FF', '#9F623F', '#A6764E', '#A8C9E8', '#AC6445', '#B06B2E', '#B28154',
+  '#B3ADA6', '#B6D4EA', '#B87E48', '#B8F2FF', '#BD8854', '#BF7030', '#C0DAE9', '#C1AFA8',
+  '#C57C3D', '#C88F5C', '#C98612', '#C9D3E0', '#CC9A0A', '#CE8847', '#D0571C', '#D1A87C',
+  '#D39D6E', '#DA8200', '#DDB7C6', '#E1E2EC', '#E2E6EE', '#E87421', '#E9E0E5', '#ECEBF4',
+  '#EEF2F8', '#EFECE8', '#F0B66D', '#F0F4FA', '#F2FAFF', '#F5F7FA', '#F8CC24', '#F8D424',
+  '#FBD95E', '#FFE566', '#FFF078', '#FFF4DC', '#FFFFFF',
 ];
 
 test('palette contains every spec hex', () => {
