@@ -285,8 +285,11 @@ function itemPose(world, item, byId) {
         const y = byId[stack.stationId]?.userData?.surfaceY;
         if (Number.isFinite(y)) p[1] = y + 0.02;
         const pts = stack.layout?.points;
-        const yaw = pts?.length ? pts[(item.slot ?? 0) % pts.length][2] : rot;
-        return { p, rot: yaw ?? rot, rotX: Math.PI / 2 };
+        const pt = pts?.length ? pts[(item.slot ?? 0) % pts.length] : null;
+        const lift = pt?.[3] ?? 0;
+        p[1] += lift;
+        // 先躺倒再绕世界 Y 转，yaw 才是瓶口在地面上的朝向；压在邻瓶上的那几只再斜一点。
+        return { p, rot: pt?.[2] ?? rot, rotX: Math.PI / 2 - (lift ? 0.3 : 0), order: 'YXZ' };
       }
       const carried = cashArchPose(world, stack, item, p, rot);
       if (carried) return carried;
@@ -520,7 +523,7 @@ export function createStage(scene, layout) {
       const view = items.views[item.type] ?? items.views.bale;
       const n = counts[item.type] ?? 0;
       if (n >= ITEM_CAP) continue;
-      let { p, rot, rotX, roll: posedRoll } = itemPose(world, item, env.byId);
+      let { p, rot, rotX, roll: posedRoll, order } = itemPose(world, item, env.byId);
       let pitch = rotX ?? 0;
       let roll = posedRoll ?? 0;
       let lift = rotX ? view.height * 0.15 : view.height / 2;
@@ -547,7 +550,7 @@ export function createStage(scene, layout) {
         rot = (item.rotY ?? 0) + u * Math.PI * 0.75;
       }
       items.dummy.position.set(p[0], p[1] + lift, p[2]);
-      items.dummy.rotation.set(pitch, rot, roll);
+      items.dummy.rotation.set(pitch, rot, roll, order ?? 'XYZ');
       items.dummy.scale.set(1, 1, 1);
       items.dummy.updateMatrix();
       view.mesh.setMatrixAt(n, items.dummy.matrix);

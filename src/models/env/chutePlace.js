@@ -63,28 +63,6 @@ const SPECS = {
   pool2: { drop: 0.14, topY: 0.26, fromOffset: [0, 0.08], toOffset: [0, -0.04] },
 };
 
-/**
- * 滑道口那几只的落点，相对滑道下端的 [dx, dz, yaw]。
- * pool1 的形状按 t=30 原片口部的散躺量出来，锚在池的最左顶点上。
- */
-export const MOUTH_OFFSETS = Object.freeze({
-  pool1: Object.freeze([
-    Object.freeze([-0.023, -0.175, 0.4]),
-    Object.freeze([-0.011, 0.09, 1.7]),
-    Object.freeze([-0.316, -0.064, 2.5]),
-    Object.freeze([-0.24, 0.212, 0.9]),
-    Object.freeze([0.19, 0.038, 1.5]),
-    Object.freeze([-0.18, 0.02, 2.2]),
-    Object.freeze([-0.241, 0.41, 0.6]),
-  ]),
-  pool2: Object.freeze([
-    Object.freeze([0.08, 0.06, 0.4]),
-    Object.freeze([-0.1, 0.1, 1.6]),
-    Object.freeze([0.12, -0.04, 2.4]),
-    Object.freeze([-0.06, 0.14, 0.7]),
-  ]),
-});
-
 /** @returns {{ origin: number[], rotY: number, length: number, drop: number, topY: number }} */
 export function resolveChute(layout, key) {
   const spec = SPECS[key] ?? SPECS.pool1;

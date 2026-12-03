@@ -8,8 +8,8 @@ import { STACK } from '../config/units.js';
 import customersData from '../timeline/data/customers.json' with { type: 'json' };
 import helperTracks from '../timeline/data/helper-tracks.json' with { type: 'json' };
 import { createActor } from './actors.js';
-import { resolveChute, chuteEndXZ, MOUTH_OFFSETS } from '../models/env/chutePlace.js';
-import { orientToward, pointAtDistance, pointInPoly, polylineLength, sampleInterior, xzOf } from './geom.js';
+import { orientToward, pointAtDistance, polylineLength, sampleInterior, xzOf } from './geom.js';
+import { poolScatter } from './poolScatter.js';
 import { createCarryStacks, addStack } from './stacks.js';
 import { buildField } from './wheat.js';
 
@@ -38,50 +38,6 @@ function counterMilkPos(station) {
   const x = station.pos[0] + localX * c + localZ * s;
   const z = (station.pos[2] ?? station.stand?.[1] ?? 0) - localX * s + localZ * c;
   return [x, height + 0.02, z];
-}
-
-function scatterUnit(i) {
-  let x = Math.imul(i + 1, 0x9e3779b1);
-  x ^= x >>> 16;
-  return (x >>> 0) / 4294967296;
-}
-
-/** 池面平躺奶瓶。口部那几只相对滑道下端，其余在池多边形里散开。点是相对池心的 [x, z, yaw]。 */
-function poolScatter(poly, origin, stationId, layout) {
-  if (!poly?.length) return [];
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  for (const p of poly) {
-    if (p[0] < minX) minX = p[0];
-    if (p[0] > maxX) maxX = p[0];
-    if (p[1] < minZ) minZ = p[1];
-    if (p[1] > maxZ) maxZ = p[1];
-  }
-  const points = [];
-  const end = chuteEndXZ(resolveChute(layout, stationId === 'pool2' ? 'pool2' : 'pool1'));
-  for (const mouth of MOUTH_OFFSETS[stationId] ?? []) {
-    points.push([end[0] + mouth[0] - origin[0], end[1] + mouth[1] - origin[2], mouth[2]]);
-  }
-  const placed = points.map((p) => [p[0] + origin[0], p[1] + origin[2]]);
-  for (let i = 0; points.length < 36 && i < 800; i += 1) {
-    const x = minX + scatterUnit(i) * (maxX - minX);
-    const z = minZ + scatterUnit(i + 91) * (maxZ - minZ);
-    if (!pointInPoly(x, z, poly)) continue;
-    let near = false;
-    for (const prev of placed) {
-      if (Math.hypot(x - prev[0], z - prev[1]) < 0.16) {
-        near = true;
-        break;
-      }
-    }
-    if (near) continue;
-    placed.push([x, z]);
-    points.push([x - origin[0], z - origin[2], scatterUnit(i + 17) * Math.PI]);
-  }
-  if (points.length === 0) points.push([0, 0, 0.4]);
-  return points;
 }
 
 function lockFrom(world, lists) {
@@ -239,7 +195,7 @@ export function bind(world) {
           pos: origin,
           rotY: 0,
         },
-        layout: { kind: 'scatter', points: poolScatter(poly, origin, station.id, world.layout), dy: 0.02 },
+        layout: { kind: 'scatter', points: poolScatter(poly, origin, station.id), dy: 0.02 },
       });
     }
     if (station.type === 'counter') {
