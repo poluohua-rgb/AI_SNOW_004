@@ -179,7 +179,7 @@ function withFlight(steps, target) {
   return steps.map((step) => {
     if (step.delta < 0) return { t: step.t, type: 'stack.step', target, delta: step.delta };
     const landTick = Math.round(step.t * 60);
-    const launchTick = Math.max(0, landTick - 17);
+    const launchTick = Math.max(0, landTick - 12);
     return {
       t: launchTick / 60,
       type: 'stack.step',

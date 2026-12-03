@@ -271,8 +271,8 @@ function pourFeed(world, ev) {
     const item = launchFromStack(world, hero.stacks.bale, {
       toId: dest.id,
       context: 'feed',
-      dur: GAMEPLAY.flightDur,
-      arc: GAMEPLAY.arcHeight,
+      dur: 0.2,
+      arc: 1.6,
     });
     if (!item) break;
     left -= 1;

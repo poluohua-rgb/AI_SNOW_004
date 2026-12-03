@@ -17,12 +17,12 @@ export const GAMEPLAY = Object.freeze({
   milkPerBale: 2,
   /** 麦苗从割断到长回的秒数。规格是 5–8 秒。 */
   regrowSec: 6.5,
-  /** 单件飞行 0.22–0.35 秒，发射间隔 0.03–0.05 秒。 */
-  flightDur: 0.28,
+  /** 单件飞行约 0.2 秒，发射间隔 0.03–0.05 秒。拱要看得出抛物线。 */
+  flightDur: 0.2,
   launchGap: 0.04,
-  arcHeight: 0.45,
-  /** 钞票飞向升级垫的拱高。 */
-  cashArcHeight: 0.6,
+  arcHeight: 1.05,
+  /** 普通垫的钞票拱。扩建垫的高拱在 launchCashToPad 里单独加高。 */
+  cashArcHeight: 0.85,
   /** 捡钞大约 30–45 张/秒。 */
   cashPickupRate: 37,
   /** 可玩模式默认售卖节奏。顾客表里有 serviceCadenceSec 时以表为准。 */

@@ -347,13 +347,14 @@ export function baleDestination(world, actor) {
 /** 垫的付款把钞票送到垫心后消耗掉，不进堆。站位由调用方判断。 */
 export function launchCashToPad(world, actor, pad) {
   if (!actor?.stacks?.cash || !pad?.pos) return null;
-  const point = [pad.pos[0], 0.35, pad.pos[1]];
+  const point = [pad.pos[0], 0.32, pad.pos[1]];
+  const expand = pad.icon === 'expand';
   return launchFromStack(world, actor.stacks.cash, {
     consume: true,
     point,
     context: 'pay',
-    dur: durFor(world, 'pay'),
-    arc: arcFor(world, 'pay', GAMEPLAY.cashArcHeight),
+    dur: expand ? 0.24 : durFor(world, 'pay'),
+    arc: expand ? 2.2 : arcFor(world, 'pay', GAMEPLAY.cashArcHeight),
   });
 }
 
