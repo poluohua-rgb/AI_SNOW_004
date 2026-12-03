@@ -1,14 +1,14 @@
 /**
  * OWNER: WP09
  * 屏幕空间飘雪。位置是 f(index, t)，seek 之后不用重建历史。
- * 同屏 6 粒（规格 4–8），细斜条 4–10 px，100–160 px/s 向左下。
+ * 同屏 16 粒，6–8 px 的软雪点，大约 42 px/s 向左下。
  * 结算页开始后停掉，避免叠在模糊层上面；冻结帧里已经带上了当时的雪。
  */
 
 import * as THREE from 'three';
 import { VIEW } from '../../config/units.js';
 
-const COUNT = 6;
+const COUNT = 16;
 
 /**
  * @param {number} index
@@ -17,8 +17,8 @@ const COUNT = 6;
  */
 export function snowflake(index, t) {
   const i = Math.abs(index | 0);
-  const speed = 104 + (i % 5) * 13;
-  const slant = 0.28 + (i % 3) * 0.07;
+  const speed = 42 + (i % 5) * 4;
+  const slant = 0.4 + (i % 3) * 0.04;
   const spanY = VIEW.height + 48;
   const spanX = VIEW.width + 96;
   const y = ((i * 211 + t * speed) % spanY + spanY) % spanY - 24;
@@ -31,10 +31,10 @@ export function snowflake(index, t) {
 export function snowStyle(index) {
   const i = Math.abs(index | 0);
   return {
-    w: 2,
-    h: 4 + (i % 7),
-    alpha: 0.45 + (i % 4) * 0.1,
-    tilt: -0.55 - (i % 3) * 0.12,
+    w: 6 + (i % 3),
+    h: 6 + (i % 3),
+    alpha: 0.55 + (i % 3) * 0.06,
+    tilt: -0.35 - (i % 3) * 0.08,
   };
 }
 
