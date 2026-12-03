@@ -9,6 +9,7 @@ import { cellXZ, growthOf } from '../wheat.js';
 import { openStation, openZone, zoneCenter } from '../query.js';
 import { stackCount } from '../stacks.js';
 import { sampleKeys } from '../tracks.js';
+import { sampleCustomerSlot } from '../../timeline/actorTracks.js';
 
 const HOLD = 0.05;
 
@@ -134,6 +135,7 @@ function stepCustomer(world, actor) {
   if (!record) return;
   const dt = 1 / world.hz;
   if (record.follow) {
+    actor.trackHidden = false;
     const sample = sampleKeys(record.follow, world.t);
     const prev = sampleKeys(record.follow, Math.max(0, world.t - dt));
     if (!sample || !prev) return;
@@ -147,6 +149,39 @@ function stepCustomer(world, actor) {
     if (speed > HOLD) actor.facing = Math.atan2(sample.x - prev.x, sample.z - prev.z);
     return;
   }
+  // 回放用原片靴底。试玩仍走布局折线。离队的人继续走出画面，不占队列槽位。
+  if (world.mode !== 'play' && record.queueId === 'queue1' && record.state !== 'leaving') {
+    const slot = queueSlot(world, record);
+    const filmed = sampleCustomerSlot(slot, world.t);
+    // 没有新鲜靴底（队伍还没入画，或镜头把队伍带出画面）就藏起来，
+    // 不要落到布局折线上。人数不变，只藏模型。
+    if (!filmed || filmed.held) {
+      actor.trackHidden = true;
+      if (filmed) {
+        actor.pos[0] = filmed.x;
+        actor.pos[1] = filmed.z;
+      }
+      actor.vel[0] = 0;
+      actor.vel[1] = 0;
+      actor.anim.speed = 0;
+      actor.anim.mode = 'idle';
+      return;
+    }
+    actor.trackHidden = false;
+    const earlier = sampleCustomerSlot(slot, Math.max(0, world.t - dt)) ?? filmed;
+    const speed = Math.hypot(filmed.x - earlier.x, filmed.z - earlier.z) / dt;
+    actor.pos[0] = filmed.x;
+    actor.pos[1] = filmed.z;
+    actor.vel[0] = 0;
+    actor.vel[1] = 0;
+    actor.anim.speed = speed;
+    actor.anim.mode = filmed.mode === 'walk' || speed > 0.45 ? 'walk' : 'idle';
+    const theta = (filmed.face ?? 0) * Math.PI / 4;
+    actor.facing = speed > 0.45 ? Math.atan2(filmed.x - earlier.x, filmed.z - earlier.z) : theta;
+    record.state = slot === 0 ? 'atCounter' : 'queue';
+    return;
+  }
+  actor.trackHidden = false;
   if (record.state === 'leaving' && record.exitPath?.length) {
     const speed = record.exitSpeed ?? 1.8;
     record.travel = (record.travel ?? 0) + speed * dt;

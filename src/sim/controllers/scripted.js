@@ -63,14 +63,17 @@ function applyKeys(world, actor, keys) {
   else if (sample.mode === 'sell') actor.anim.mode = 'serve';
   else actor.anim.mode = speed > HOLD_SPEED ? 'run' : 'idle';
   const slide = keyDelta(keys, world.t);
-  if (speed >= WALKING && slide.speed > HOLD_SPEED) actor.facing = Math.atan2(slide.dx, slide.dz);
-  else if (Array.isArray(sample.face) && sample.face.length >= 2) {
-    actor.facing = Math.atan2(sample.face[0], sample.face[1]);
-  }
   const near = nearestCustomer(world, actor);
   const close = near != null && (sample.mode === 'sell' || speed < WALKING || near.dist < 1.9);
   actor.serving = close;
-  if (close) actor.facing = readableFacing(near.angle);
+  // 关键帧里的 face 是原片朝向，回放按它走。没有量到朝向时，卖货仍转向镜头能看见的一侧。
+  if (Array.isArray(sample.face) && sample.face.length >= 2) {
+    actor.facing = Math.atan2(sample.face[0], sample.face[1]);
+  } else if (speed >= WALKING && slide.speed > HOLD_SPEED) {
+    actor.facing = Math.atan2(slide.dx, slide.dz);
+  } else if (close) {
+    actor.facing = readableFacing(near.angle);
+  }
   settleTool(world, actor, speed);
 }
 

@@ -78,18 +78,8 @@ export function createBubbles(overlay) {
         placeQuad(quad, px - BUBBLE_SIZE.cx * scale, py - BUBBLE_SIZE.cy * scale, w, h);
         quad.scale.set(scale, scale, 1);
       }
+      // 原片在镜头离开柜台时左下角没有离屏牛奶泡。头上的气泡仍由上面的循环画。
       pointer.visible = false;
-      const counter = (world.stations ?? []).find((item) => item.id === 'counter1' && world.stationOpen?.(item.id));
-      const stand = counter?.stand;
-      if (stand) {
-        const [px, py] = overlay.project([stand[0], 1.1, stand[1]]);
-        if (py > VIEW.height - 100) {
-          const x = Math.max(24, Math.min(VIEW.width - BUBBLE_SIZE.w - 16, px - BUBBLE_SIZE.cx));
-          const y = Math.min(py - BUBBLE_SIZE.cy, VIEW.height - BUBBLE_SIZE.h - 8);
-          pointer.visible = true;
-          placeQuad(pointer, x, Math.max(y, VIEW.height - 140), BUBBLE_SIZE.w, BUBBLE_SIZE.h);
-        }
-      }
     },
   });
 }

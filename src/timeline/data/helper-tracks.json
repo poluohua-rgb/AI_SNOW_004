@@ -10,65 +10,96 @@
       "z": -1.6889,
       "mode": "spawn",
       "tool": "scythe3",
-      "note": "cyan beam spawn in wheat field"
+      "note": "cyan beam spawn in wheat field",
+      "face": [
+        0.5377,
+        -0.8432
+      ]
     },
     {
       "t": 20.6,
       "frame": 618,
-      "x": 3.5809,
-      "z": -1.6789,
+      "x": 3.7685,
+      "z": -2.0143,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        0.9879,
+        0.1549
+      ]
     },
     {
-      "t": 21.0,
+      "t": 21,
       "frame": 630,
-      "x": 4.2812,
-      "z": -1.67,
+      "x": 4.6285,
+      "z": -1.8795,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        0.9788,
+        0.2048
+      ]
     },
     {
       "t": 21.4,
       "frame": 642,
-      "x": 4.8912,
-      "z": -1.6,
+      "x": 5.269,
+      "z": -1.7455,
       "mode": "harvest",
       "tool": "scythe3",
-      "note": "bales auto-arc to pallet1"
+      "note": "bales auto-arc to pallet1",
+      "face": [
+        0.9877,
+        -0.1563
+      ]
     },
     {
       "t": 21.8,
       "frame": 654,
-      "x": 5.5112,
-      "z": -1.51,
+      "x": 5.9096,
+      "z": -1.8469,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        0.9711,
+        -0.2386
+      ]
     },
     {
       "t": 22.2,
       "frame": 666,
-      "x": 6.2312,
-      "z": -1.55,
+      "x": 6.7891,
+      "z": -2.063,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        0.7327,
+        0.6805
+      ]
     },
     {
       "t": 22.6,
       "frame": 678,
-      "x": 6.9212,
-      "z": -1.51,
-      "mode": "harvest",
-      "tool": "scythe3"
-    },
-    {
-      "t": 23.0,
-      "frame": 690,
-      "x": 7.4012,
-      "z": -1.48,
+      "x": 7.2592,
+      "z": -1.6264,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "face": [
+        0.9716,
+        -0.2366
+      ]
+    },
+    {
+      "t": 23,
+      "frame": 690,
+      "x": 7.9106,
+      "z": -1.785,
+      "mode": "harvest",
+      "tool": "scythe3",
+      "face": [
+        -0.4708,
+        0.8822
+      ]
     },
     {
       "t": 23.5,
@@ -77,17 +108,25 @@
       "z": -1.58,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.8321,
+        -0.5547
+      ]
     },
     {
-      "t": 24.0,
+      "t": 24,
       "frame": 720,
       "x": 7.9512,
       "z": -1.68,
       "mode": "harvest",
       "tool": "scythe3",
       "offscreen": true,
-      "note": "NE turn-around"
+      "note": "NE turn-around",
+      "face": [
+        -0.9487,
+        -0.3162
+      ]
     },
     {
       "t": 24.5,
@@ -96,55 +135,83 @@
       "z": -1.73,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9882,
+        0.1533
+      ]
     },
     {
-      "t": 25.0,
+      "t": 25,
       "frame": 750,
-      "x": 7.4812,
-      "z": -1.51,
+      "x": 7.9727,
+      "z": -1.7034,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.9957,
+        -0.0923
+      ]
     },
     {
       "t": 25.4,
       "frame": 762,
-      "x": 6.8012,
-      "z": -1.51,
+      "x": 7.2459,
+      "z": -1.7708,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.9524,
+        -0.305
+      ]
     },
     {
       "t": 25.8,
       "frame": 774,
-      "x": 6.0012,
-      "z": -1.75,
+      "x": 6.5037,
+      "z": -2.0085,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.8035,
+        -0.5954
+      ]
     },
     {
       "t": 26.2,
       "frame": 786,
-      "x": 5.5512,
-      "z": -1.63,
+      "x": 6.2257,
+      "z": -2.2145,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.9958,
+        -0.0917
+      ]
     },
     {
       "t": 26.6,
       "frame": 798,
-      "x": 4.8112,
-      "z": -1.88,
+      "x": 5.2953,
+      "z": -2.3002,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.9501,
+        0.312
+      ]
     },
     {
-      "t": 27.0,
+      "t": 27,
       "frame": 810,
-      "x": 4.2312,
-      "z": -1.93,
+      "x": 4.5566,
+      "z": -2.0576,
       "mode": "harvest",
-      "tool": "scythe3"
+      "tool": "scythe3",
+      "face": [
+        -0.9958,
+        0.092
+      ]
     },
     {
       "t": 27.6,
@@ -153,7 +220,11 @@
       "z": -1.938,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9972,
+        0.0748
+      ]
     },
     {
       "t": 28.5,
@@ -162,7 +233,11 @@
       "z": -1.83,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9995,
+        0.0303
+      ]
     },
     {
       "t": 29.5,
@@ -171,7 +246,11 @@
       "z": -1.78,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        1,
+        0
+      ]
     },
     {
       "t": 30.5,
@@ -180,7 +259,11 @@
       "z": -1.78,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9991,
+        -0.0416
+      ]
     },
     {
       "t": 31.5,
@@ -189,7 +272,11 @@
       "z": -1.83,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9995,
+        -0.0303
+      ]
     },
     {
       "t": 32.5,
@@ -198,7 +285,11 @@
       "z": -1.88,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9994,
+        -0.0345
+      ]
     },
     {
       "t": 33.5,
@@ -207,7 +298,11 @@
       "z": -1.9384,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9987,
+        0.0511
+      ]
     },
     {
       "t": 34.5,
@@ -217,16 +312,24 @@
       "mode": "harvest",
       "tool": "scythe3",
       "offscreen": true,
-      "note": "pallet1 holds 12 at f1035 and reaches 32 (4x2x4) by f1608"
+      "note": "pallet1 holds 12 at f1035 and reaches 32 (4x2x4) by f1608",
+      "face": [
+        0.9991,
+        0.0416
+      ]
     },
     {
-      "t": 36.0,
+      "t": 36,
       "frame": 1080,
       "x": 6.9512,
       "z": -1.78,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        1,
+        0
+      ]
     },
     {
       "t": 37.5,
@@ -235,16 +338,24 @@
       "z": -1.78,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9998,
+        -0.0208
+      ]
     },
     {
-      "t": 39.0,
+      "t": 39,
       "frame": 1170,
       "x": 5.5512,
       "z": -1.83,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9997,
+        -0.026
+      ]
     },
     {
       "t": 40.5,
@@ -253,272 +364,400 @@
       "z": -1.8882,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9995,
+        0.0331
+      ]
     },
     {
-      "t": 42.0,
+      "t": 42,
       "frame": 1260,
-      "x": 5.7243,
-      "z": -1.8091,
+      "x": 5.7293,
+      "z": -1.8081,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9985,
+        0.0542
+      ]
     },
     {
       "t": 43.5,
       "frame": 1305,
-      "x": 8.0093,
-      "z": -1.6806,
+      "x": 7.9958,
+      "z": -1.6851,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -1,
+        -0.0017
+      ]
     },
     {
-      "t": 45.0,
+      "t": 45,
       "frame": 1350,
-      "x": 5.6441,
-      "z": -1.6881,
+      "x": 5.6433,
+      "z": -1.689,
       "mode": "harvest",
       "tool": "scythe3",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9948,
+        0.102
+      ]
     },
     {
       "t": 45.8,
       "frame": 1374,
-      "x": 4.2982,
-      "z": -1.5518,
+      "x": 4.2978,
+      "z": -1.5511,
       "mode": "upgrade",
       "tool": "mower4",
-      "note": "simultaneous ice-blue beam upgrade to 4-blade mower"
+      "note": "simultaneous ice-blue beam upgrade to 4-blade mower",
+      "face": [
+        0.6607,
+        -0.7506
+      ]
     },
     {
       "t": 46.4,
       "frame": 1392,
-      "x": 4.6078,
-      "z": -1.7411,
+      "x": 4.6483,
+      "z": -1.9493,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.9965,
+        0.0838
+      ]
     },
     {
       "t": 46.8,
       "frame": 1404,
-      "x": 4.0717,
-      "z": -1.7981,
-      "mode": "harvest",
-      "tool": "mower4"
-    },
-    {
-      "t": 47.0,
-      "frame": 1410,
-      "x": 3.768,
-      "z": -1.8547,
+      "x": 3.7515,
+      "z": -1.8739,
       "mode": "harvest",
       "tool": "mower4",
-      "note": "SW turn-around"
+      "face": [
+        -0.9699,
+        0.2436
+      ]
+    },
+    {
+      "t": 47,
+      "frame": 1410,
+      "x": 3.5982,
+      "z": -1.8354,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "SW turn-around",
+      "face": [
+        0.9989,
+        0.0459
+      ]
     },
     {
       "t": 47.4,
       "frame": 1422,
-      "x": 4.0566,
-      "z": -1.8371,
+      "x": 4.181,
+      "z": -1.8086,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        0.9844,
+        -0.1761
+      ]
     },
     {
       "t": 47.8,
       "frame": 1434,
-      "x": 4.9975,
-      "z": -1.8643,
+      "x": 4.7725,
+      "z": -1.9144,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        0.9811,
+        0.1936
+      ]
     },
     {
       "t": 48.4,
       "frame": 1452,
-      "x": 5.9518,
-      "z": -1.7188,
-      "mode": "harvest",
-      "tool": "mower4"
-    },
-    {
-      "t": 49.0,
-      "frame": 1470,
-      "x": 6.8868,
-      "z": -1.6803,
+      "x": 5.6054,
+      "z": -1.75,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "face": [
+        0.9985,
+        0.054
+      ]
+    },
+    {
+      "t": 49,
+      "frame": 1470,
+      "x": 6.8911,
+      "z": -1.6805,
+      "mode": "harvest",
+      "tool": "mower4",
+      "offscreen": true,
+      "face": [
+        0.9994,
+        0.034
+      ]
     },
     {
       "t": 49.6,
       "frame": 1488,
-      "x": 7.8155,
-      "z": -1.6477,
+      "x": 7.8163,
+      "z": -1.649,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9882,
+        0.1529
+      ]
     },
     {
       "t": 50.2,
       "frame": 1506,
-      "x": 8.5468,
-      "z": -1.5321,
+      "x": 8.5488,
+      "z": -1.5357,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        0.7982,
+        -0.6024
+      ]
     },
     {
       "t": 50.6,
       "frame": 1518,
-      "x": 9.1944,
-      "z": -1.5911,
-      "mode": "harvest",
-      "tool": "mower4"
-    },
-    {
-      "t": 51.0,
-      "frame": 1530,
-      "x": 9.398,
-      "z": -1.8871,
+      "x": 9.2228,
+      "z": -2.0444,
       "mode": "harvest",
       "tool": "mower4",
-      "note": "NE turn-around"
+      "face": [
+        0.8715,
+        0.4904
+      ]
+    },
+    {
+      "t": 51,
+      "frame": 1530,
+      "x": 9.3577,
+      "z": -1.9685,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "NE turn-around",
+      "face": [
+        -0.7661,
+        0.6428
+      ]
     },
     {
       "t": 51.4,
       "frame": 1542,
-      "x": 8.8359,
-      "z": -1.6062,
+      "x": 8.834,
+      "z": -1.5291,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.9834,
+        -0.1815
+      ]
     },
     {
       "t": 52.2,
       "frame": 1566,
-      "x": 7.4784,
-      "z": -1.5994,
+      "x": 7.5041,
+      "z": -1.7746,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.9743,
+        -0.2253
+      ]
     },
     {
       "t": 52.6,
       "frame": 1578,
-      "x": 6.857,
-      "z": -1.686,
+      "x": 6.8912,
+      "z": -1.9163,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.9665,
+        0.2568
+      ]
     },
     {
-      "t": 53.0,
+      "t": 53,
       "frame": 1590,
-      "x": 6.1936,
-      "z": -1.7213,
+      "x": 6.2199,
+      "z": -1.7379,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.8542,
+        -0.52
+      ]
     },
     {
       "t": 53.4,
       "frame": 1602,
-      "x": 5.4445,
-      "z": -2.0785,
-      "mode": "harvest",
-      "tool": "mower4"
-    },
-    {
-      "t": 54.0,
-      "frame": 1620,
-      "x": 4.582,
-      "z": -2.1348,
+      "x": 5.4456,
+      "z": -2.2093,
       "mode": "harvest",
       "tool": "mower4",
-      "note": "flings bales to pallet1 as hero empties it"
+      "face": [
+        -0.989,
+        0.1476
+      ]
+    },
+    {
+      "t": 54,
+      "frame": 1620,
+      "x": 4.427,
+      "z": -2.0573,
+      "mode": "harvest",
+      "tool": "mower4",
+      "note": "flings bales to pallet1 as hero empties it",
+      "face": [
+        -0.9999,
+        0.0102
+      ]
     },
     {
       "t": 54.4,
       "frame": 1632,
-      "x": 3.8707,
-      "z": -2.1708,
+      "x": 3.6799,
+      "z": -2.0497,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        -0.9845,
+        -0.1752
+      ]
     },
     {
       "t": 54.6,
       "frame": 1638,
-      "x": 3.4724,
-      "z": -2.1028,
+      "x": 3.3793,
+      "z": -2.1032,
       "mode": "harvest",
-      "tool": "mower4"
+      "tool": "mower4",
+      "face": [
+        0.9922,
+        0.1248
+      ]
     },
     {
-      "t": 56.0,
+      "t": 56,
       "frame": 1680,
       "x": 5.5512,
       "z": -1.83,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9988,
+        0.0483
+      ]
     },
     {
-      "t": 58.0,
+      "t": 58,
       "frame": 1740,
       "x": 8.6512,
       "z": -1.68,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9987,
+        -0.0517
+      ]
     },
     {
-      "t": 60.0,
+      "t": 60,
       "frame": 1800,
       "x": 5.7512,
       "z": -1.83,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9975,
+        -0.0705
+      ]
     },
     {
-      "t": 62.0,
+      "t": 62,
       "frame": 1860,
       "x": 3.5086,
       "z": -1.9885,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9979,
+        0.0642
+      ]
     },
     {
-      "t": 64.0,
+      "t": 64,
       "frame": 1920,
       "x": 6.7512,
       "z": -1.78,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.999,
+        0.0454
+      ]
     },
     {
-      "t": 66.0,
+      "t": 66,
       "frame": 1980,
       "x": 8.9512,
       "z": -1.68,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9988,
+        -0.0499
+      ]
     },
     {
-      "t": 68.0,
+      "t": 68,
       "frame": 2040,
       "x": 5.9512,
       "z": -1.83,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        -0.9979,
+        -0.0648
+      ]
     },
     {
-      "t": 70.0,
+      "t": 70,
       "frame": 2100,
       "x": 3.5086,
       "z": -1.9885,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9977,
+        0.0684
+      ]
     },
     {
       "t": 72.2,
@@ -527,105 +766,129 @@
       "z": -1.78,
       "mode": "harvest",
       "tool": "mower4",
-      "offscreen": true
+      "offscreen": true,
+      "face": [
+        0.9977,
+        0.0684
+      ]
     }
   ],
   "helper2": [
     {
-      "t": 41.0,
+      "t": 41,
       "frame": 1230,
       "x": -1.949,
       "z": -0.037,
       "mode": "spawn",
-      "note": "golden-white vertical beam at sell1 (f=1229..1239)"
+      "note": "golden-white vertical beam at sell1 (f=1229..1239)",
+      "face": [
+        0.0153,
+        0.9999
+      ]
     },
     {
       "t": 41.4,
       "frame": 1242,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ],
       "note": "stands at sell1, auto-serving queue1"
     },
     {
       "t": 43.5,
       "frame": 1305,
-      "x": -1.7909,
-      "z": -0.1879,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ]
     },
     {
-      "t": 46.0,
+      "t": 46,
       "frame": 1380,
-      "x": -1.9018,
-      "z": -0.2278,
+      "x": -1.9009,
+      "z": -0.2269,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.9879,
+        -0.1552
       ],
       "offscreen": true
     },
     {
-      "t": 50.0,
+      "t": 50,
       "frame": 1500,
-      "x": -1.844,
-      "z": -0.3767,
+      "x": -1.8437,
+      "z": -0.3758,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.9988,
+        0.0487
       ],
       "offscreen": true
     },
     {
-      "t": 54.0,
+      "t": 54,
       "frame": 1620,
-      "x": -1.7482,
-      "z": -0.4121,
+      "x": -1.7464,
+      "z": -0.4145,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.9961,
+        0.0877
       ],
       "offscreen": true
     },
     {
       "t": 56.8,
       "frame": 1704,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "idle",
-      "note": "counter1 milk depleted; prepares milk fetch"
+      "note": "counter1 milk depleted; prepares milk fetch",
+      "face": [
+        -0.6026,
+        -0.7981
+      ]
     },
     {
-      "t": 57.0,
+      "t": 57,
       "frame": 1710,
       "x": -1.6266,
       "z": 0.276,
-      "mode": "run"
+      "mode": "run",
+      "face": [
+        0.0381,
+        -0.9993
+      ]
     },
     {
       "t": 57.2,
       "frame": 1716,
       "x": -1.6109,
       "z": -0.1355,
-      "mode": "run"
+      "mode": "run",
+      "face": [
+        -0.0729,
+        -0.9973
+      ]
     },
     {
       "t": 57.4,
       "frame": 1722,
       "x": -1.639,
       "z": -0.52,
-      "mode": "run"
+      "mode": "run",
+      "face": [
+        0.135,
+        -0.9908
+      ]
     },
     {
       "t": 57.6,
@@ -633,7 +896,11 @@
       "x": -1.5806,
       "z": -0.9487,
       "mode": "run",
-      "note": "enters pool1 SE edge"
+      "note": "enters pool1 SE edge",
+      "face": [
+        0.1952,
+        -0.9808
+      ]
     },
     {
       "t": 57.8,
@@ -641,14 +908,22 @@
       "x": -1.4888,
       "z": -1.41,
       "mode": "collect",
-      "note": "starts picking up 2-column milk stack"
+      "note": "starts picking up 2-column milk stack",
+      "face": [
+        0.3964,
+        -0.9181
+      ]
     },
     {
-      "t": 58.0,
+      "t": 58,
       "frame": 1740,
       "x": -1.2988,
       "z": -1.85,
-      "mode": "collect"
+      "mode": "collect",
+      "face": [
+        0.6247,
+        -0.7809
+      ]
     },
     {
       "t": 58.3,
@@ -656,7 +931,11 @@
       "x": -1.0188,
       "z": -2.2,
       "mode": "collect",
-      "note": "deepest point in pool1"
+      "note": "deepest point in pool1",
+      "face": [
+        0.2216,
+        0.9751
+      ]
     },
     {
       "t": 58.6,
@@ -664,7 +943,11 @@
       "x": -0.9188,
       "z": -1.76,
       "mode": "collect",
-      "note": "stack reaches ~20 bottles (2x10)"
+      "note": "stack reaches ~20 bottles (2x10)",
+      "face": [
+        0,
+        1
+      ]
     },
     {
       "t": 58.8,
@@ -672,21 +955,33 @@
       "x": -0.9188,
       "z": -1.46,
       "mode": "run",
-      "note": "carrying 22 milk bottles (2x11), walking SE to counter1"
+      "note": "carrying 22 milk bottles (2x11), walking SE to counter1",
+      "face": [
+        -0.1065,
+        0.9943
+      ]
     },
     {
-      "t": 59.0,
+      "t": 59,
       "frame": 1770,
       "x": -0.9488,
       "z": -1.18,
-      "mode": "run"
+      "mode": "run",
+      "face": [
+        -0.3379,
+        0.9412
+      ]
     },
     {
       "t": 59.2,
       "frame": 1776,
       "x": -1.0888,
       "z": -0.79,
-      "mode": "run"
+      "mode": "run",
+      "face": [
+        -0.402,
+        0.9156
+      ]
     },
     {
       "t": 59.4,
@@ -694,88 +989,100 @@
       "x": -1.2688,
       "z": -0.38,
       "mode": "unload",
-      "note": "milk bottles arc from back into counter1"
+      "note": "milk bottles arc from back into counter1",
+      "face": [
+        -0.2662,
+        0.9639
+      ]
     },
     {
       "t": 59.6,
       "frame": 1788,
       "x": -1.3893,
       "z": 0.0563,
-      "mode": "unload"
+      "mode": "unload",
+      "face": [
+        -0.0594,
+        0.9982
+      ]
     },
     {
       "t": 59.8,
       "frame": 1794,
       "x": -1.4114,
       "z": 0.4276,
-      "mode": "unload"
+      "mode": "unload",
+      "face": [
+        -0.9742,
+        0.2256
+      ]
     },
     {
-      "t": 60.0,
+      "t": 60,
       "frame": 1800,
-      "x": -1.5123,
-      "z": 0.3969,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ],
       "note": "back at sell1, resumes auto-selling"
     },
     {
       "t": 60.5,
       "frame": 1815,
-      "x": -1.6332,
-      "z": 0.4064,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ]
     },
     {
       "t": 62.5,
       "frame": 1875,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ],
       "note": "hero dumps giant 3rd-round milk tower"
     },
     {
-      "t": 65.0,
+      "t": 65,
       "frame": 1950,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ]
     },
     {
       "t": 68.5,
       "frame": 2055,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ]
     },
     {
       "t": 70.6,
       "frame": 2118,
-      "x": -1.949,
-      "z": -0.2873,
+      "x": -1.94,
+      "z": 0.55,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.6026,
+        -0.7981
       ],
       "note": "still selling at counter1 when camera pans SE"
     },
@@ -786,11 +1093,12 @@
       "z": -0.2873,
       "mode": "sell",
       "face": [
-        -1,
-        0
+        -0.997,
+        -0.077
       ],
       "offscreen": true
     }
   ],
-  "projection": "perspective"
+  "projection": "perspective",
+  "note": "Measured feet are world coordinates and do not follow a later layout move. helper2 sell and idle stand at the filmed counter feet. helper1 keys that were on screen are the wheat coat bottom when one sat within 0.9 units. face is the ground forward (sin θ, cos θ). Standing at the counter looks at the counter. mode and tool are unchanged."
 }

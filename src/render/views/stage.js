@@ -12,6 +12,7 @@ import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { projectWorld } from '../../config/camera.js';
 import { sampleCameraTarget } from '../../timeline/loaders.js';
+import actorTracks from '../../timeline/data/actor-tracks.json' with { type: 'json' };
 import { archFromLaunch, unprojectScreen } from '../vfx/arch.js';
 import { billAimsAtExpand, expandPad } from '../vfx/archBeat.js';
 import {
@@ -188,7 +189,7 @@ function mountAnimals(layout, byId) {
       pivot.rotation.y = spot.rotY ?? 0;
       pivot.add(animal.root);
       host.add(pivot);
-      list.push({ stationId: station.id, animal, index, kind: station.type });
+      list.push({ stationId: station.id, animal, index, kind: station.type, pivot, host });
     });
   }
   return list;
@@ -483,7 +484,18 @@ export function createStage(scene, layout) {
   }
 
   function syncAnimals(world) {
+    const filmed = world.mode === 'play' ? null : actorTracks.animals;
     for (const entry of animals) {
+      // 原片量到的是世界坐标。牛棚或鸡舍以后再挪，回放里的动物停在原地。
+      const foot = filmed?.[entry.kind === 'coop' ? 'chickens' : 'cows']?.[entry.index];
+      if (foot && entry.pivot && entry.host) {
+        entry.host.updateMatrixWorld(true);
+        const height = new THREE.Vector3();
+        entry.pivot.getWorldPosition(height);
+        const local = entry.host.worldToLocal(new THREE.Vector3(foot.x, height.y, foot.z));
+        entry.pivot.position.x = local.x;
+        entry.pivot.position.z = local.z;
+      }
       const anim = entry.kind === 'coop' ? chickenView(world, entry) : cowView(world, entry);
       entry.animal.update(anim, world.t);
     }

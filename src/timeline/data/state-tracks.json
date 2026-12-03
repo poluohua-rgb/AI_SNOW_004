@@ -2150,8 +2150,8 @@
       "id": "EV-0097"
     },
     {
-      "frame": 612,
-      "t": 20.4,
+      "frame": 609,
+      "t": 20.3,
       "quantity": "pads.expand.state",
       "prevValue": "hidden",
       "newValue": "active",
@@ -2159,15 +2159,15 @@
       "from": null,
       "to": "pads.expand",
       "flyStartFrame": null,
-      "landFrame": 612,
-      "evidenceFrame": 612,
+      "landFrame": 609,
+      "evidenceFrame": 609,
       "confidence": "exact",
       "note": "expand(100) pad pops in",
       "id": "EV-0098"
     },
     {
-      "frame": 612,
-      "t": 20.4,
+      "frame": 609,
+      "t": 20.3,
       "quantity": "pads.tool.state",
       "prevValue": "hidden",
       "newValue": "active",
@@ -2175,8 +2175,8 @@
       "from": null,
       "to": "pads.tool",
       "flyStartFrame": null,
-      "landFrame": 612,
-      "evidenceFrame": 612,
+      "landFrame": 609,
+      "evidenceFrame": 609,
       "confidence": "exact",
       "note": "tool(20) upgrade pad pops in",
       "id": "EV-0099"
@@ -22858,14 +22858,14 @@
       },
       "cashPads": {
         "cashPad1": {
-          "total": 0,
+          "total": 4,
           "slots": [
-            0,
-            0,
-            0,
-            0
+            1,
+            1,
+            1,
+            1
           ],
-          "layers": 0,
+          "layers": 1,
           "confidence": "exact"
         },
         "cashPad2": {

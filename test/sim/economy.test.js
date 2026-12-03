@@ -43,6 +43,11 @@ describe('simulation economy', { concurrency: false }, () => {
       assert.equal(pointOnPad(pad, pad.pos[0] + pad.size[0], pad.pos[1]), false);
     }
 
+    const customer = world.customers[0];
+    const body = world.actor(customer.actorId);
+    const queue = world.layout.queues.find((item) => item.id === customer.queueId);
+    assert.ok(distToPolyline(body.pos[0], body.pos[1], queue.polyline) < 1e-6);
+
     const zone = world.zones.find((item) => item.kind === 'feed' && world.stationOpen(item.stationId));
     assert.ok(zone?.shape?.center);
     const hero = world.actor('hero');
@@ -50,11 +55,6 @@ describe('simulation economy', { concurrency: false }, () => {
     place(hero, zone.shape.center[0], zone.shape.center[1]);
     world.step();
     assert.ok(zone.occupants.includes('hero'));
-
-    const customer = world.customers[0];
-    const body = world.actor(customer.actorId);
-    const queue = world.layout.queues.find((item) => item.id === customer.queueId);
-    assert.ok(distToPolyline(body.pos[0], body.pos[1], queue.polyline) < 1e-6);
   });
 
   test('a flight reserves the landing slot until it arrives', () => {
