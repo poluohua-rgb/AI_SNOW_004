@@ -11,10 +11,11 @@
 
 import * as THREE from 'three';
 import { HEX } from '../../config/palette.js';
-import { BODY, PROP } from '../../config/units.js';
 import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { rng } from '../../core/rng.js';
+import { TOOL_POSE, toolHeadOffset } from '../../models/characters/tools.js';
+import { toolView } from '../views/toolView.js';
 
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
@@ -164,7 +165,8 @@ function syncDebris(world, debris) {
 function makeTrail() {
   const root = new THREE.Group();
   root.name = 'vfx-trail';
-  const radii = [0.52, 0.6, 0.68];
+  const disk = TOOL_POSE.mower4.disk / 2;
+  const radii = [disk * 0.92, disk * 1.05, disk * 1.18];
   const colors = [HEX.trailViolet, HEX.trailCyan, HEX.trailViolet];
   const opacity = [0.62, 0.72, 0.5];
   radii.forEach((radius, i) => {
@@ -181,9 +183,7 @@ function makeTrail() {
 function syncTrails(world, trails) {
   const mowers = [];
   for (const actor of world.actors ?? []) {
-    if (actor.tool !== 'mower4' || !actor.toolDeployed) continue;
-    const moving = actor.anim?.mode === 'harvest' || (actor.anim?.speed ?? 0) > 0.15;
-    if (!moving) continue;
+    if (actor.tool !== 'mower4' || toolView(world, actor).tool !== 'mower4') continue;
     mowers.push(actor);
   }
   while (trails.list.length < mowers.length) {
@@ -197,16 +197,11 @@ function syncTrails(world, trails) {
       root.visible = false;
       return;
     }
-    const body = BODY[actor.body] ?? BODY.stout;
-    const reach = Math.min(0.85, (PROP.mower.diameter || 1.25) * 0.42);
+    const [reach, height] = toolHeadOffset('mower4', actor.body);
     const fx = Math.sin(actor.facing);
     const fz = Math.cos(actor.facing);
     root.visible = true;
-    root.position.set(
-      actor.pos[0] + fx * reach,
-      body.handAnchor[1] * 0.55,
-      actor.pos[1] + fz * reach,
-    );
+    root.position.set(actor.pos[0] + fx * reach, height, actor.pos[1] + fz * reach);
     root.rotation.y = actor.toolSpin;
   });
 }

@@ -1,47 +1,132 @@
 /**
- * OWNER: WP03 — 整文件替换。
- * createTool(kind: 'scythe3' | 'mower4') -> { root, spinPivot, radius }
- * root 的原点挂在 handAnchor 上，杆沿局部 +Z。spinPivot 在杆头，绕 Y 转。
+ * OWNER: WP03
+ * createTool(kind: 'scythe3' | 'mower4') -> { root, spinPivot, radius, grips, materials }
+ *   root 挂在 handAnchor 上（原点 = 握点），杆沿局部 +Z 并按 TOOL_POSE.pitch 向下压。
+ *   spinPivot 在杆头，绕自身 Y 转（rotation.y 正值 = 俯视逆时针，和视频一致）。
+ *   grips = [左手, 右手] 两个握点（root 局部），rig 用它让双手握杆。
+ *
+ * 尺寸对照比例表（PROP 里的杆长 / 刀盘径是 sim 收割用的，不改）：
+ *   scythe3  刀盘径 0.50，杆从握点前伸 0.32、下压 22°，刀头稍微随杆前倾；总伸出 ~0.97 H，
+ *            刀盘离地 ~0.23（t02.50：膝盖高）。
+ *   mower4   刀盘径 0.78，杆前伸 0.48、下压 38°，刀盘水平、几乎贴地（t48.50）；伸出 ~1.20 H。
+ * 杆的俯角是相对地面的：rig 让 root 反转身体前倾，前倾只把握点往前下方带一点。
  */
 
 import * as THREE from 'three';
-import { PROP } from '../../config/units.js';
-import { HEX, SHADE_TINT } from '../../config/palette.js';
-import { addBox, mat } from '../_mesh.js';
+import { BODY } from '../../config/units.js';
+import { HARVEST_LEAN } from './anim.js';
+import { HEX } from '../../config/palette.js';
+import { toonMaterial } from '../../render/materials/toon.js';
 import { addOutline } from '../../render/materials/outline.js';
+import { bladeOutline, bladeTexture, hubTexture, poleTexture } from '../../textures/characters/tools.js';
+import { CAN_PAINT, merge } from './_parts.js';
+
+export const TOOL_POSE = Object.freeze({
+  scythe3: Object.freeze({ pitch: 22 * Math.PI / 180, length: 0.32, tail: 0.12, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.17, hubR: 0.045, headTilt: 0.45 }),
+  mower4: Object.freeze({ pitch: 38 * Math.PI / 180, length: 0.48, tail: 0.1, poleR: 0.021, disk: 0.78, blades: 4, rootR: 0.05, width: 0.24, hubR: 0.07, headTilt: 0 }),
+});
+
+/**
+ * 收割姿态（前倾 HARVEST_LEAN、不算侧倾）下刀盘中心相对角色脚底的位置：[前方距离, 高度]。
+ * worldFx 的刀光拖尾用它。
+ * @param {'scythe3'|'mower4'} kind
+ * @param {'stout'|'slim'} [body]
+ */
+export function toolHeadOffset(kind, body = 'stout') {
+  const p = TOOL_POSE[kind] ?? TOOL_POSE.scythe3;
+  const a = (BODY[body] ?? BODY.stout).handAnchor;
+  const c = Math.cos(HARVEST_LEAN);
+  const s = Math.sin(HARVEST_LEAN);
+  const gripZ = a[2] * c + a[1] * s;
+  const gripY = a[1] * c - a[2] * s;
+  return [gripZ + Math.cos(p.pitch) * p.length, gripY - Math.sin(p.pitch) * p.length - 0.02];
+}
+
+function bladeGeometry(kind, p) {
+  const R = p.disk / 2;
+  const len = R - p.rootR;
+  const pts = bladeOutline(kind, 10);
+  const shape = new THREE.Shape(pts.map(([s, t]) => new THREE.Vector2(s, t)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
+  const uv = geo.attributes.uv;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < uv.count; i += 1) uv.setXY(i, pos.getX(i), pos.getY(i) + 0.5);
+  geo.scale(len, p.width, 0.012);
+  geo.translate(p.rootR, 0, -0.006);
+  geo.rotateX(-Math.PI / 2);
+  const list = [];
+  for (let i = 0; i < p.blades; i += 1) {
+    const g = geo.clone();
+    g.rotateY((i / p.blades) * Math.PI * 2);
+    list.push(g);
+  }
+  const merged = merge(list);
+  return merged;
+}
+
+function material(map, hex) {
+  return toonMaterial({ map: CAN_PAINT ? map() : null, color: CAN_PAINT ? HEX.white : hex, side: THREE.DoubleSide });
+}
 
 /** @param {'scythe3'|'mower4'} kind */
 export function createTool(kind) {
-  const mower = kind === 'mower4';
-  const spec = mower ? PROP.mower : PROP.scythe;
-  const blades = mower ? 4 : 3;
+  const key = TOOL_POSE[kind] ? kind : 'scythe3';
+  const p = TOOL_POSE[key];
+  const mower = key === 'mower4';
   const root = new THREE.Group();
-  root.name = kind;
-  const poleColor = mower ? HEX.mowerPole : HEX.scythePole;
-  const pole = addBox(root, 0.04, 0.04, spec.pole, poleColor, 0, 0, spec.pole / 2, {
-    outline: true,
-    outlineColor: HEX.outlineActor,
-    opacity: 1,
-  });
+  root.name = key;
+
+  const arm = new THREE.Group();
+  arm.name = 'poleArm';
+  arm.rotation.x = p.pitch;
+  root.add(arm);
+
+  const poleMat = material(() => poleTexture(key), mower ? HEX.mowerPole : HEX.scythePole);
+  const hubMat = material(() => hubTexture(key), mower ? HEX.mowerHub : HEX.scytheHub);
+  const bladeMat = material(() => bladeTexture(key), mower ? HEX.mowerBlade : HEX.scytheBlade);
+
+  const span = p.length + p.tail;
+  const poleGeo = new THREE.CylinderGeometry(p.poleR, p.poleR, span, 8, 1, false);
+  poleGeo.rotateX(Math.PI / 2);
+  poleGeo.translate(0, 0, (p.length - p.tail) / 2);
+  const pole = new THREE.Mesh(poleGeo, poleMat);
   pole.name = 'pole';
+  pole.castShadow = true;
+  arm.add(pole);
+  addOutline(pole, { px: 1.4, color: HEX.outlineActor, opacity: 1 });
+
+  const head = new THREE.Group();
+  head.name = 'head';
+  head.position.set(0, 0, p.length);
+  head.rotation.x = -p.pitch * (1 - p.headTilt);
+  arm.add(head);
+
+  // 杆头下面一节竖轴连到刀盘。
+  const axleGeo = new THREE.CylinderGeometry(p.poleR * 1.2, p.poleR * 1.4, 0.05, 8);
+  axleGeo.translate(0, 0.005, 0);
+  const axle = new THREE.Mesh(axleGeo, hubMat);
+  head.add(axle);
+
   const spinPivot = new THREE.Group();
-  spinPivot.position.set(0, 0, spec.pole);
-  root.add(spinPivot);
-  const hubColor = mower ? HEX.mowerHub : HEX.scytheHub;
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8), mat(hubColor));
+  spinPivot.name = 'spinPivot';
+  spinPivot.position.y = -0.02;
+  head.add(spinPivot);
+
+  const hubGeo = new THREE.CylinderGeometry(p.hubR * 0.8, p.hubR, 0.035, 14);
+  const hub = new THREE.Mesh(hubGeo, hubMat);
+  hub.name = 'hub';
   hub.castShadow = true;
   spinPivot.add(hub);
-  addOutline(hub, { color: HEX.outlineActor, opacity: 1 });
-  const radius = spec.diameter / 2;
-  const bladeColor = mower ? HEX.mowerBlade : HEX.scytheBlade;
-  for (let i = 0; i < blades; i += 1) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, radius), mat(bladeColor, SHADE_TINT.default));
-    blade.position.set(0, 0, radius / 2);
-    const pivot = new THREE.Group();
-    pivot.rotation.y = (i / blades) * Math.PI * 2;
-    pivot.add(blade);
-    spinPivot.add(pivot);
-    addOutline(blade, { color: HEX.outlineActor, opacity: 1 });
-  }
-  return { root, spinPivot, radius };
+  addOutline(hub, { px: 1.4, color: HEX.outlineActor, opacity: 1 });
+
+  const blades = new THREE.Mesh(bladeGeometry(key, p), bladeMat);
+  blades.name = 'blades';
+  blades.castShadow = true;
+  spinPivot.add(blades);
+  addOutline(blades, { px: 1.3, color: HEX.outlineActor, opacity: 1 });
+
+  const along = (z, x) => new THREE.Vector3(x, -Math.sin(p.pitch) * z, Math.cos(p.pitch) * z);
+  const grips = [along(mower ? 0.1 : 0.09, 0.012), along(-0.035, -0.012)];
+
+  return { root, spinPivot, radius: p.disk / 2, grips, materials: [poleMat, hubMat, bladeMat] };
 }

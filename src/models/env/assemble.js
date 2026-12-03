@@ -144,20 +144,26 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
   return { root, terrain, fences, wheat, byId };
 }
 
-/** 上下对齐的木箱落在下一只的顶上。layout 里上层 y 还是旧高度 0.46 时也不会悬空。 */
+/**
+ * 上层木箱落在脚下占地有重叠的最高一只木箱顶上（对齐的和错开半只的都算），
+ * 脚下没有木箱就落地。layout 里上层 y 还是旧层高 0.46，这里按箱高 0.391 重算。
+ */
 function restackCrates(root) {
   const crates = root.children.filter((obj) => obj.name?.startsWith('crate'));
   const h = DIMS.crate.height;
+  const reach = DIMS.crate.width * 0.95;
   const ordered = [...crates].sort((a, b) => a.position.y - b.position.y);
   for (const upper of ordered) {
+    if (upper.position.y <= 0.01) continue;
     const below = ordered.reduce((best, other) => {
       if (other === upper) return best;
       if (other.position.y >= upper.position.y - 0.01) return best;
-      if (Math.hypot(other.position.x - upper.position.x, other.position.z - upper.position.z) >= 0.08) return best;
+      if (Math.abs(other.position.x - upper.position.x) >= reach) return best;
+      if (Math.abs(other.position.z - upper.position.z) >= reach) return best;
       if (!best || other.position.y > best.position.y) return other;
       return best;
     }, null);
-    if (below) upper.position.y = below.position.y + h;
+    upper.position.y = below ? below.position.y + h : 0;
   }
 }
 

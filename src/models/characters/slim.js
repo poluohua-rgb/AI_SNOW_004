@@ -1,81 +1,118 @@
 /**
- * OWNER: WP03 — 整文件替换。
+ * OWNER: WP03
  * createSlimCharacter({ variant: 'helper2' | 'customerCyan' | 'customerYellow' }) -> CharacterRig
- * height = 0.85，handAnchor 对齐 units.BODY.slim.handAnchor。
+ *   rig.height = BODY.slim.height（0.85，sim 用的名义身高），handAnchor / backAnchor 对齐 units.BODY.slim。
+ *   网格实际高度按比例表：helper2 0.90（0.35 × 0.90 × 0.30），顾客 0.95（0.31~0.32 × 0.95 × 0.30）。
+ *
+ * 顾客：深炭灰尖兜帽、白绒大毛领、青 / 黄绗缝短夹克（白袖口）、深色裤、灰褐长毛高筒靴。
+ * helper2：青色针织帽 + 白帽檐、白针织面罩、青卫衣（颈后堆着帽兜）、灰裤、棕皮靴（白绒靴口）、棕手套。
+ * 几何先按顾客 0.95 的高度搭好（baseTop = 该体型搭好后的头顶），再按 meshHeight / baseTop 只缩纵向。
  */
 
 import * as THREE from 'three';
 import { BODY } from '../../config/units.js';
-import { HEX } from '../../config/palette.js';
-import { addBox, mat, paintGlow } from '../_mesh.js';
-import { addOutline } from '../../render/materials/outline.js';
-import { poseFromAnim } from './anim.js';
-import { createTool } from './tools.js';
+import { slimAtlas, SLIM_LOOK } from '../../textures/characters/slim.js';
+import { REGION, SLIM_BODY_FRAC } from '../../textures/characters/regions.js';
+import { box, lathe, limb, mapUV, merge, place, rigMaterial, sphere, toRegion, torus, vFromHeight } from './_parts.js';
+import { buildRig } from './_rig.js';
 
-const LOOK = {
-  helper2: { top: HEX.cyanCloth, cloth: HEX.cyanCloth, pants: HEX.slimPants, boots: HEX.slimGloves, brim: HEX.knitBrim },
-  customerCyan: { top: HEX.hood, cloth: HEX.cyanCloth, pants: HEX.hoodPants, boots: HEX.customerBoots, brim: HEX.collarFur },
-  customerYellow: { top: HEX.hood, cloth: HEX.yellowJacket, pants: HEX.hoodPants, boots: HEX.customerBoots, brim: HEX.collarFur },
+const BASE_H = 0.95;
+
+const FORM = {
+  helper2: { meshHeight: 0.9, baseTop: 0.903, torsoR: 0.112, shoulderX: 0.13, hipX: 0.054, hoodie: true },
+  customerCyan: { meshHeight: 0.95, baseTop: 0.911, torsoR: 0.098, shoulderX: 0.117, hipX: 0.05, hoodie: false },
+  customerYellow: { meshHeight: 0.95, baseTop: 0.911, torsoR: 0.1, shoulderX: 0.119, hipX: 0.05, hoodie: false },
 };
+
+const HIP_Y = 0.38;
+
+function jacketProfile(r) {
+  return [
+    [r * 0.98, HIP_Y], [r * 1.05, 0.42], [r * 1.06, 0.49], [r * 1.03, 0.56],
+    [r * 0.95, 0.61], [r * 0.76, 0.648], [r * 0.4, 0.668],
+  ];
+}
+
+function torsoGeometry(form) {
+  const parts = [];
+  const coat = lathe(jacketProfile(form.torsoR), 18, { zScale: 0.95 });
+  parts.push(toRegion(vFromHeight(coat, SLIM_BODY_FRAC[0] * BASE_H, SLIM_BODY_FRAC[1] * BASE_H), REGION.BODY));
+
+  if (form.hoodie) {
+    // 颈后堆着的帽兜，前低后高。
+    parts.push(toRegion(place(torus(0.082, 0.036, 5, 14), { pos: [0, 0.668, -0.012], rot: [Math.PI / 2 + 0.35, 0, 0], scale: [1, 1, 1] }), REGION.SLEEVE));
+    parts.push(toRegion(place(sphere(0.1, 14, 9, { thetaLength: Math.PI * 0.62 }), { pos: [0, 0.776, -0.012], rot: [-0.28, 0, 0], scale: [1, 1.3, 1.08] }), REGION.HEAD));
+    parts.push(toRegion(place(torus(0.097, 0.027, 5, 16), { pos: [0, 0.79, -0.006], rot: [Math.PI / 2 + 0.05, 0, 0] }), REGION.FUR));
+    const face = sphere(0.086, 9, 7, { phiStart: Math.PI / 2 - 0.85, phiLength: 1.7, thetaStart: 0.95, thetaLength: 1.45 });
+    parts.push(toRegion(place(face, { pos: [0, 0.752, 0.02] }), REGION.FACE));
+    // 后脑勺和下巴：面罩同色，补住帽子和脸之间的空。
+    const back = mapUV(sphere(0.088, 10, 6, { phiStart: Math.PI / 2 + 0.85, phiLength: Math.PI * 2 - 1.7, thetaStart: 1.1, thetaLength: 1.3 }), () => [0.5, 0.15]);
+    parts.push(toRegion(place(back, { pos: [0, 0.752, 0.0] }), REGION.FACE));
+  } else {
+    // 披肩式白毛大领：后高前低，前襟垂下一点。
+    parts.push(toRegion(place(torus(0.086, 0.054, 6, 16), { pos: [0, 0.658, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.04, 1, 1.12] }), REGION.FUR));
+    // 棱角分明的深灰兜帽，帽尖往后上方翘（t13.00 排队、70.9 s 黄衣）。
+    parts.push(toRegion(place(sphere(0.103, 8, 6), { pos: [0, 0.77, -0.014], rot: [0, Math.PI / 8, 0], scale: [1, 1.02, 1.06] }), REGION.HEAD));
+    const tip = new THREE.ConeGeometry(0.072, 0.15, 6, 1, true);
+    parts.push(toRegion(place(tip, { pos: [0, 0.862, -0.08], rot: [-0.85, 0, 0] }), REGION.HEAD));
+    const face = sphere(0.08, 8, 6, { phiStart: Math.PI / 2 - 0.78, phiLength: 1.56, thetaStart: 0.95, thetaLength: 1.3 });
+    parts.push(toRegion(place(face, { pos: [0, 0.756, 0.036] }), REGION.FACE));
+    parts.push(toRegion(place(torus(0.07, 0.02, 4, 12), { pos: [0, 0.758, 0.094], rot: [-0.12, 0, 0], scale: [1, 1.12, 1] }), REGION.HEAD));
+  }
+  return merge(parts);
+}
+
+function armGeometry(form) {
+  return (side) => {
+    const r = form.hoodie ? 0.043 : 0.039;
+    const sleeve = vFromHeight(limb([[0.001, -r], [r * 0.7, -r * 0.72], [r, 0], [r * 0.98, 0.1], [r * 0.9, 0.2]], 9), -0.2, r);
+    const parts = [toRegion(sleeve, REGION.SLEEVE)];
+    if (!form.hoodie) parts.push(toRegion(place(torus(0.034, 0.014, 4, 10), { pos: [0, -0.202, 0], rot: [Math.PI / 2, 0, 0] }), REGION.FUR));
+    parts.push(toRegion(place(sphere(0.033, 8, 6), { pos: [0, -0.236, 0.003], scale: [0.95, 1.15, 0.9] }), REGION.MITTEN));
+    parts.push(toRegion(place(sphere(0.014, 5, 4), { pos: [-side * 0.026, -0.222, 0.014] }), REGION.MITTEN));
+    return merge(parts);
+  };
+}
+
+function legGeometry(form) {
+  return () => {
+    // 顾客：深色裤到膝，灰褐长毛高筒靴到小腿上；helper2：灰裤 + 短一截的棕皮靴（白绒靴口）。
+    const bootTop = form.hoodie ? 0.22 : 0.17;
+    const pants = vFromHeight(limb([[0.044, -0.01], [0.047, 0.08], [0.044, bootTop + 0.02]], 9), -(bootTop + 0.02), 0.01);
+    const parts = [toRegion(pants, REGION.LEG)];
+    const bootR = form.hoodie ? 0.058 : 0.058;
+    const boot = vFromHeight(limb([[bootR * 0.9, bootTop], [bootR * 1.02, bootTop + 0.05], [bootR * 1.04, 0.3], [bootR, HIP_Y - 0.025]], 10), -HIP_Y, -bootTop);
+    parts.push(toRegion(boot, REGION.BOOT));
+    const footW = form.hoodie ? 0.1 : 0.088;
+    const foot = mapUV(box(footW, 0.055, form.hoodie ? 0.16 : 0.135, 0.022, 2), (x, y, z, u, v) => [u, v * 0.24]);
+    parts.push(toRegion(place(foot, { pos: [0, -HIP_Y + 0.0275, 0.026] }), REGION.BOOT));
+    return merge(parts);
+  };
+}
+
+/** 只缩纵向（applyMatrix4 会按法线矩阵修正法线，合并后的非索引几何不能再 computeVertexNormals）。 */
+function squash(geo, k) {
+  geo.scale(1, k, 1);
+  return geo;
+}
 
 /** @param {{ variant?: 'helper2'|'customerCyan'|'customerYellow' }} [opts] */
 export function createSlimCharacter({ variant = 'helper2' } = {}) {
-  const spec = BODY.slim;
-  const look = LOOK[variant] ?? LOOK.helper2;
-  const root = new THREE.Group();
-  root.name = variant;
-  const body = new THREE.Group();
-  root.add(body);
-  const shoulder = spec.shoulder;
-
-  addBox(body, 0.12, 0.1, 0.22, look.boots, -0.08, 0.05, 0.02);
-  addBox(body, 0.12, 0.1, 0.22, look.boots, 0.08, 0.05, 0.02);
-  addBox(body, 0.12, 0.28, 0.16, look.pants, -0.08, 0.24, 0);
-  addBox(body, 0.12, 0.28, 0.16, look.pants, 0.08, 0.24, 0);
-  addBox(body, shoulder, 0.32, 0.26, look.cloth, 0, 0.5, 0, {
-    outline: true,
-    outlineColor: HEX.outlineActor,
-    opacity: 1,
+  const key = SLIM_LOOK[variant] ? variant : 'helper2';
+  const form = FORM[key];
+  const k = form.meshHeight / form.baseTop;
+  const arm = armGeometry(form);
+  const leg = legGeometry(form);
+  return buildRig({
+    name: key,
+    kind: 'slim',
+    spec: BODY.slim,
+    material: rigMaterial(() => slimAtlas(key), SLIM_LOOK[key].jacket),
+    torso: squash(torsoGeometry(form), k),
+    arm: (side) => squash(arm(side), k),
+    leg: (side) => squash(leg(side), k),
+    shoulder: [form.shoulderX, 0.615 * k, 0.0],
+    hip: [form.hipX, HIP_Y * k, 0],
+    armLength: 0.236 * k,
   });
-  addBox(body, shoulder + 0.02, 0.04, 0.28, HEX.white, 0, 0.36, 0);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), mat(look.top));
-  head.position.set(0, 0.74, 0.02);
-  head.castShadow = true;
-  body.add(head);
-  addOutline(head, { color: HEX.outlineActor, opacity: 1 });
-  addBox(body, 0.22, 0.05, 0.16, look.brim, 0, 0.8, 0.02);
-
-  const handAnchor = new THREE.Object3D();
-  handAnchor.name = 'handAnchor';
-  handAnchor.position.set(spec.handAnchor[0], spec.handAnchor[1], spec.handAnchor[2]);
-  root.add(handAnchor);
-  const backAnchor = new THREE.Object3D();
-  backAnchor.name = 'backAnchor';
-  backAnchor.position.set(spec.backAnchor[0], spec.backAnchor[1], spec.backAnchor[2]);
-  root.add(backAnchor);
-
-  let tool = null;
-  return {
-    root,
-    height: spec.height,
-    handAnchor,
-    setTool(kind) {
-      if (tool) handAnchor.remove(tool.root);
-      tool = null;
-      if (!kind || kind === 'none') return;
-      tool = createTool(kind);
-      handAnchor.add(tool.root);
-    },
-    setGlow(v) {
-      paintGlow(root, v);
-    },
-    update(anim, t) {
-      const pose = poseFromAnim(anim, t, 'slim');
-      body.rotation.x = pose.lean;
-      body.rotation.z = pose.roll;
-      body.position.y = pose.bounce;
-      body.scale.set(1, pose.breath, 1);
-      if (tool) tool.spinPivot.rotation.y = pose.toolSpin;
-    },
-  };
 }

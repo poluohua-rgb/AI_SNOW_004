@@ -75,7 +75,7 @@ export const HEX = Object.freeze({
   chickenTail: '#D0571C',
   yardMudLit: '#D39D6E',
   wheatRoot: '#D5A53B',
-  poolFrame: '#D6A170',
+  poolFrame: '#D1A87C',
   pallet: '#DA8200',
   cowNose: '#DDB7C6',
   cowSpot: '#E1E2EC',

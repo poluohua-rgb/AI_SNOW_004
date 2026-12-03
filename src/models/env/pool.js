@@ -25,8 +25,6 @@ import {
 
 const DEFAULT = [[-0.78, -1.035], [0.78, -1.035], [0.78, 1.035], [-0.78, 1.035]];
 const ICE_Y = 0.03;
-/** 池沿亮面。比例表已改为帧内取样 #D1A87C（架构表的 poolFrame #D6A170 偏红）。 */
-const RIM_LIT = '#D1A87C';
 const LINE = '#5C3F2A';
 
 let rimMat = null;
@@ -34,7 +32,7 @@ let iceMat = null;
 
 function materials() {
   if (!rimMat) {
-    rimMat = envMat({ color: RIM_LIT, tint: tintFromPair(RIM_LIT, HEX.poolFrameShade) });
+    rimMat = envMat({ color: HEX.poolFrame, tint: tintFromPair(HEX.poolFrame, HEX.poolFrameShade) });
     rimMat.name = 'env.poolRim';
     iceMat = envMat({ map: groundTexture('ice'), tint: linearTint(SHADE_TINT.snow) });
     iceMat.name = 'env.poolIce';
