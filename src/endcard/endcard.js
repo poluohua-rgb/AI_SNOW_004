@@ -1,27 +1,22 @@
 /**
  * OWNER: WP10。结算页时间线、coverflow、扫光、手套、雪花和点击。
- * 美术函数来自 WP07。没换正式画之前，这些占位实现照原样调用。
+ * 美术函数来自 WP07；各贴图的画布范围（比元素墨迹盒大一圈）也由 art/** 导出。
  */
 
 import * as THREE from 'three';
 import { VIEW } from '../config/units.js';
 import { createDynamicTexture } from '../textures/texCache.js';
-import { paintBadge } from './art/badges.js';
-import { paintButton } from './art/button.js';
+import { BADGE_CANVAS, paintBadge } from './art/badges.js';
+import { BUTTON_CANVAS, paintButton } from './art/button.js';
 import { paintCard } from './art/cards/index.js';
+import { DISCLAIMER_CANVAS, paintDisclaimer } from './art/disclaimer.js';
 import { paintGlove } from './art/glove.js';
-import { paintIceFrame } from './art/iceFrame.js';
-import { paintLogo } from './art/logo.js';
+import { CARD_ART, CARD_UNITS, paintIceFrame } from './art/iceFrame.js';
+import { LOGO_CANVAS, paintLogo } from './art/logo.js';
 import { paintSnowflake } from './art/snowflake.js';
 import { CARD } from './carousel.js';
 import { GLOVE } from './hand.js';
-import {
-  CTA_BOX,
-  DISCLAIMER,
-  DISCLAIMER_BOX,
-  LOGO_BOX,
-  endcardPose,
-} from './pose.js';
+import { DISCLAIMER, endcardPose } from './pose.js';
 import { makeQuad, placeQuad } from '../ui/overlay.js';
 
 const basic = (map) => new THREE.MeshBasicMaterial({
@@ -35,12 +30,22 @@ function paintCardFace(ctx, index, time) {
   const { width: w, height: h } = ctx.canvas;
   ctx.clearRect(0, 0, w, h);
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, w, h);
-  ctx.clip();
-  paintCard(index, ctx, w, h, time);
+  ctx.scale(w / CARD_ART.w, h / CARD_ART.h);
+  ctx.translate(-CARD_ART.x, -CARD_ART.y);
+  paintCard(index, ctx, CARD_UNITS.w, CARD_UNITS.h, time);
+  paintIceFrame(ctx, CARD_UNITS.w, CARD_UNITS.h);
   ctx.restore();
-  paintIceFrame(ctx, w, h);
+}
+
+/** 卡盒 → 卡面贴图盒（冰框压出卡盒的部分）。 */
+function cardArtBox(box) {
+  const kx = box.w / CARD_UNITS.w;
+  const ky = box.h / CARD_UNITS.h;
+  return { x: box.x + CARD_ART.x * kx, y: box.y + CARD_ART.y * ky, w: CARD_ART.w * kx, h: CARD_ART.h * ky };
+}
+
+function centeredOn(box, size) {
+  return { x: box.x + box.w / 2 - size.w / 2, y: box.y + box.h / 2 - size.h / 2, w: size.w, h: size.h };
 }
 
 function localPoint(canvas, ev) {
@@ -69,64 +74,58 @@ export function createEndcard(overlay) {
   const veil = makeQuad(0, 0, VIEW.width, VIEW.height, veilMat);
   root.add(veil);
 
+  const cardArt = cardArtBox(CARD);
   const cards = [];
   for (let index = 0; index < 5; index += 1) {
-    const tex = createDynamicTexture(`endcard-card-${index}`, 248, 434);
-    const quad = makeQuad(CARD.x, CARD.y, CARD.w, CARD.h, basic(tex.texture));
+    const tex = createDynamicTexture(`endcard-card-${index}`, CARD_ART.w, CARD_ART.h);
+    const quad = makeQuad(cardArt.x, cardArt.y, cardArt.w, cardArt.h, basic(tex.texture));
     quad.visible = false;
     root.add(quad);
     cards.push({ index, tex, quad, stamp: -1 });
   }
 
-  const logoTex = createDynamicTexture('endcard-logo', LOGO_BOX.w, LOGO_BOX.h);
-  const logo = makeQuad(LOGO_BOX.x, LOGO_BOX.y, LOGO_BOX.w, LOGO_BOX.h, basic(logoTex.texture));
+  const logoTex = createDynamicTexture('endcard-logo', LOGO_CANVAS.w, LOGO_CANVAS.h);
+  const logo = makeQuad(LOGO_CANVAS.x, LOGO_CANVAS.y, LOGO_CANVAS.w, LOGO_CANVAS.h, basic(logoTex.texture));
   root.add(logo);
 
   const badgeTex = [
-    createDynamicTexture('endcard-badge-no1', 242, 132),
-    createDynamicTexture('endcard-badge-300', 232, 132),
+    createDynamicTexture('endcard-badge-no1', BADGE_CANVAS.no1.w, BADGE_CANVAS.no1.h),
+    createDynamicTexture('endcard-badge-300', BADGE_CANVAS['300m'].w, BADGE_CANVAS['300m'].h),
   ];
-  badgeTex[0].redraw((ctx) => paintBadge(ctx, { kind: 'no1' }), null);
-  badgeTex[1].redraw((ctx) => paintBadge(ctx, { kind: '300m' }), null);
   const badgeQuads = badgeTex.map((tex, index) => {
-    const box = index === 0
-      ? { x: 88, y: 800, w: 242, h: 132 }
-      : { x: 400, y: 800, w: 232, h: 132 };
+    const box = index === 0 ? BADGE_CANVAS.no1 : BADGE_CANVAS['300m'];
     const quad = makeQuad(box.x, box.y, box.w, box.h, basic(tex.texture));
     root.add(quad);
     return quad;
   });
 
-  const buttonTex = createDynamicTexture('endcard-button', CTA_BOX.w, CTA_BOX.h);
-  const button = makeQuad(CTA_BOX.x, CTA_BOX.y, CTA_BOX.w, CTA_BOX.h, basic(buttonTex.texture));
+  const buttonTex = createDynamicTexture('endcard-button', BUTTON_CANVAS.w, BUTTON_CANVAS.h);
+  const button = makeQuad(BUTTON_CANVAS.x, BUTTON_CANVAS.y, BUTTON_CANVAS.w, BUTTON_CANVAS.h, basic(buttonTex.texture));
   root.add(button);
   let sweepStamp = -1;
 
-  const noteTex = createDynamicTexture('endcard-note', DISCLAIMER_BOX.w * 2, DISCLAIMER_BOX.h * 2);
-  noteTex.redraw((ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = `${DISCLAIMER_BOX.h * 2}px Montserrat, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = '#666666';
-    ctx.shadowBlur = 2;
-    ctx.fillText(DISCLAIMER, w / 2, h / 2);
-  }, null);
-  const note = makeQuad(DISCLAIMER_BOX.x, DISCLAIMER_BOX.y, DISCLAIMER_BOX.w, DISCLAIMER_BOX.h, basic(noteTex.texture));
+  const noteTex = createDynamicTexture('endcard-note', DISCLAIMER_CANVAS.w * 2, DISCLAIMER_CANVAS.h * 2);
+  const note = makeQuad(DISCLAIMER_CANVAS.x, DISCLAIMER_CANVAS.y, DISCLAIMER_CANVAS.w, DISCLAIMER_CANVAS.h, basic(noteTex.texture));
   root.add(note);
 
-  const gloveTex = createDynamicTexture('endcard-glove', GLOVE.w, GLOVE.h);
+  const gloveTex = createDynamicTexture('endcard-glove', GLOVE.w * 2, GLOVE.h * 2);
   const glove = makeQuad(0, 0, GLOVE.w, GLOVE.h, basic(gloveTex.texture));
   glove.visible = false;
   root.add(glove);
   let glovePressed = null;
 
-  const flakeTex = [0, 1, 2].map((variant) => {
-    const tex = createDynamicTexture(`endcard-flake-${variant}`, 64, 64);
-    tex.redraw((ctx) => paintSnowflake(ctx, variant), null);
-    return tex.texture;
-  });
+  const flakes64 = [0, 1, 2].map((variant) => createDynamicTexture(`endcard-flake-${variant}`, 64, 64));
+  const flakeTex = flakes64.map((tex) => tex.texture);
+
+  // 静态贴图等字体加载完（app 在第一次 draw 之前 await loadFonts）再画，第一次 update 时画一次。
+  let staticPainted = false;
+  function paintStatic() {
+    staticPainted = true;
+    badgeTex[0].redraw((ctx) => paintBadge(ctx, { kind: 'no1' }), null);
+    badgeTex[1].redraw((ctx) => paintBadge(ctx, { kind: '300m' }), null);
+    noteTex.redraw((ctx) => paintDisclaimer(ctx, DISCLAIMER), null);
+    flakes64.forEach((tex, variant) => tex.redraw((ctx) => paintSnowflake(ctx, variant), null));
+  }
   const flakes = [];
   for (let i = 0; i < 14; i += 1) {
     const quad = makeQuad(0, 0, 40, 40, basic(flakeTex[i % 3]));
@@ -142,34 +141,36 @@ export function createEndcard(overlay) {
       const pose = endcardPose(t, world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
       root.visible = pose.on;
       if (!pose.on) return;
+      if (!staticPainted) paintStatic();
       veilMat.opacity = pose.background.veil;
 
-      const logoScale = pose.logo.scale;
       logo.visible = pose.logo.alpha > 0.02;
       logo.material.opacity = pose.logo.alpha;
-      placeQuad(logo, LOGO_BOX.x, LOGO_BOX.y, LOGO_BOX.w, LOGO_BOX.h);
-      logo.scale.set(logoScale, logoScale, 1);
-      const logoKey = Math.round(pose.logo.alpha * 8);
-      if (logoKey !== logoStamp) {
+      placeQuad(logo, LOGO_CANVAS.x, LOGO_CANVAS.y, LOGO_CANVAS.w, LOGO_CANVAS.h);
+      logo.scale.set(pose.logo.scale, pose.logo.scale, 1);
+      const logoKey = Math.round(pose.logo.progress * 60);
+      if (logo.visible && logoKey !== logoStamp) {
         logoStamp = logoKey;
-        logoTex.redraw((ctx) => paintLogo(ctx, { t: pose.logo.alpha }), null);
+        logoTex.redraw((ctx) => paintLogo(ctx, { t: pose.logo.progress }), null);
       }
 
-      const badgeBoxes = [pose.badges.left, pose.badges.right];
+      const badgeAlpha = [pose.badges.left.alpha, pose.badges.right.alpha];
       badgeQuads.forEach((quad, index) => {
-        const box = badgeBoxes[index];
-        quad.visible = box.alpha > 0.02;
-        quad.material.opacity = box.alpha;
-        const s = 0.82 + 0.18 * box.alpha;
-        placeQuad(quad, box.x, box.y, box.w, box.h);
+        const alpha = badgeAlpha[index];
+        const area = index === 0 ? BADGE_CANVAS.no1 : BADGE_CANVAS['300m'];
+        quad.visible = alpha > 0.02;
+        quad.material.opacity = alpha;
+        const s = 0.82 + 0.18 * alpha;
+        placeQuad(quad, area.x, area.y, area.w, area.h);
         quad.scale.set(s, s, 1);
       });
 
       button.visible = pose.cta.alpha > 0.02;
       button.material.opacity = pose.cta.alpha;
-      placeQuad(button, pose.cta.x, pose.cta.y, pose.cta.w, pose.cta.h);
+      const buttonBox = centeredOn(pose.cta, BUTTON_CANVAS);
+      placeQuad(button, buttonBox.x, buttonBox.y, buttonBox.w, buttonBox.h);
       button.scale.set(pose.cta.scale, pose.cta.scale, 1);
-      const sweepKey = Math.round(pose.cta.sweep * 12);
+      const sweepKey = Math.round(pose.cta.sweep * 30);
       if (sweepKey !== sweepStamp) {
         sweepStamp = sweepKey;
         buttonTex.redraw((ctx) => paintButton(ctx, { sweep: pose.cta.sweep }), null);
@@ -183,7 +184,8 @@ export function createEndcard(overlay) {
         const box = pose.cards[card.index];
         card.quad.visible = box.alpha > 0.02 && box.x < VIEW.width + 40 && box.x + box.w > -40;
         card.quad.material.opacity = box.alpha;
-        placeQuad(card.quad, box.x, box.y, box.w, box.h);
+        const art = cardArtBox(box);
+        placeQuad(card.quad, art.x, art.y, art.w, art.h);
         card.quad.scale.set(box.w / CARD.w, box.h / CARD.h, 1);
         card.quad.position.z = box.z;
         if (card.stamp !== frame) {

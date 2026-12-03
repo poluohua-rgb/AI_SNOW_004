@@ -1,13 +1,14 @@
 /**
  * OWNER: WP10。手套两次左滑。
  * 73.60 从右下进入，74.00–74.40 和 76.00–76.50 各向左滑一次。
- * 滑完停在 t74.50 / t76.50 量到的那一块：约 (148, 668)，132×96。
+ * 盒子是手套贴图（四周 2.5 px 留边），描边外框按原片量：
+ * 滑完停在 t74.50 / t76.50 的 (153, 676)–(272, 771)，滑前停在 73.87 的 (334, 663)–(453, 758)。
  */
 
-export const GLOVE = Object.freeze({ w: 132, h: 96 });
+export const GLOVE = Object.freeze({ w: 124, h: 100 });
 
-const PARK = Object.freeze({ x: 292, y: 660 });
-const AFTER = Object.freeze({ x: 148, y: 668 });
+const PARK = Object.freeze({ x: 331.5, y: 660.5 });
+const AFTER = Object.freeze({ x: 150.5, y: 673.5 });
 
 function ease(u) {
   const t = Math.max(0, Math.min(1, u));

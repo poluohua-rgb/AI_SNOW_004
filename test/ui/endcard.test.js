@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CARD, cardBoxes, centerOffset, slot } from '../../src/endcard/carousel.js';
-import { handPosition } from '../../src/endcard/hand.js';
+import { CARD, CENTER2_REST, cardBoxes, centerOffset, slot } from '../../src/endcard/carousel.js';
+import { GLOVE, handPosition } from '../../src/endcard/hand.js';
+import { BADGE_CANVAS, BADGE_TEXT } from '../../src/endcard/art/badges.js';
+import { BUTTON_CANVAS, BUTTON_TEXT } from '../../src/endcard/art/button.js';
+import { DISCLAIMER_TEXT } from '../../src/endcard/art/disclaimer.js';
+import { GLOVE_CANVAS } from '../../src/endcard/art/glove.js';
+import { CARD_ART } from '../../src/endcard/art/iceFrame.js';
+import { LOGO_CANVAS, LOGO_TEXT } from '../../src/endcard/art/logo.js';
+import { UI_BOX } from '../../src/config/units.js';
 import { CTA_BOX, DISCLAIMER, LOGO_BOX, endcardPose } from '../../src/endcard/pose.js';
 import { BUBBLE_SIZE, HUD_DIGIT_BOX, HUD_LAYOUT, WATERMARK_SIZE, WATERMARK_SPOTS } from '../../src/textures/ui/paint.js';
 import { BUBBLE_DONE_SCALE } from '../../src/ui/bubbles.js';
@@ -51,7 +58,7 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   const farLeft = slot(-2);
   near(farLeft.x, 33, 2, 'outer left edge');
 
-  for (const [t, index] of [[73.5, 0], [74.5, 1], [76.5, 2], [77.633, 3]]) {
+  for (const [t, index] of [[73.5, 0], [74.5, 1], [77.633, 3]]) {
     const pose = endcardPose(t);
     near(pose.center, index, 0.001, `center ${t}`);
     const focus = pose.cards.find((card) => card.index === index);
@@ -60,6 +67,12 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
     near(focus.w, CARD.w, 0.2, `card w ${t}`);
     near(focus.h, CARD.h, 0.2, `card h ${t}`);
   }
+  const rest2 = endcardPose(76.5);
+  near(rest2.center, 2, 0.001, 'center 76.5');
+  const card2 = rest2.cards.find((card) => card.index === 2);
+  near(card2.x, 236 + 4 - 247 * 0.015, 0.3, 'card 2 x at 76.5');
+  near(card2.w, 247 * CENTER2_REST.scale, 0.1, 'card 2 w at 76.5');
+  near(card2.y + card2.h, 736 + 434 * 0.015 - 1, 0.3, 'card 2 bottom at 76.5');
 
   const full = endcardPose(73.5);
   near(full.logo.x, 148, 0.1, 'logo x');
@@ -81,12 +94,34 @@ test('endcard boxes stay within 2 px of the t73.50, t74.50, and t76.50 frames', 
   const swipe2 = handPosition(76.5);
   assert.ok(swipe1 && swipe2);
   near(swipe1.x, swipe2.x, 0.1, 'glove x matches after each swipe');
-  near(swipe1.y, 668, 0.1, 'glove y');
+  near(swipe1.x + 2.5, 153, 0.1, 'glove outline x');
+  near(swipe1.y + 2.5, 676, 0.1, 'glove outline y');
   assert.equal(swipe1.pressed, false);
   assert.equal(handPosition(74.2).pressed, true);
   assert.equal(handPosition(76.3).pressed, true);
   assert.ok(centerOffset(74.2) > 0.2 && centerOffset(74.2) < 0.8);
   assert.equal(cardBoxes(73.5).length, 5);
+});
+
+test('endcard art keeps the filmed text and covers each element box', () => {
+  assert.equal(LOGO_TEXT, 'WHITEOUT SURVIVAL');
+  assert.equal(BADGE_TEXT.no1, 'NO.1 WINTER THEME GAME');
+  assert.equal(BADGE_TEXT['300m'], "300M PLAYER'S CHOICE");
+  assert.equal(BUTTON_TEXT, 'PLAY NOW');
+  assert.equal(DISCLAIMER_TEXT, DISCLAIMER);
+  const inside = (outer, inner, label) => {
+    assert.ok(outer.x <= inner.x && outer.y <= inner.y, `${label} top-left`);
+    assert.ok(outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h, `${label} bottom-right`);
+  };
+  inside(LOGO_CANVAS, LOGO_BOX, 'logo');
+  inside(BUTTON_CANVAS, CTA_BOX, 'button');
+  inside(BADGE_CANVAS.no1, UI_BOX.badgeLeft, 'badge no1');
+  inside(BADGE_CANVAS['300m'], UI_BOX.badgeRight, 'badge 300m');
+  near(BUTTON_CANVAS.x + BUTTON_CANVAS.w / 2, CTA_BOX.x + CTA_BOX.w / 2, 0.01, 'button center x');
+  near(BUTTON_CANVAS.y + BUTTON_CANVAS.h / 2, CTA_BOX.y + CTA_BOX.h / 2, 0.01, 'button center y');
+  assert.ok(CARD_ART.x < 0 && CARD_ART.y < 0 && CARD_ART.x + CARD_ART.w > 248 && CARD_ART.y + CARD_ART.h > 434);
+  assert.equal(GLOVE.w, GLOVE_CANVAS.w);
+  assert.equal(GLOVE.h, GLOVE_CANVAS.h);
 });
 
 test('OFL fonts are packaged', () => {

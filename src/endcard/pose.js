@@ -22,12 +22,10 @@ function fade(t, t0, t1) {
   return u * u * (3 - 2 * u);
 }
 
+/** 72.67–73.10 逐字弹入；progress 交给 paintLogo 的 t，字母自己放大回落。 */
 export function logoState(t) {
-  if (t < 72.8) return { alpha: 0, scale: 0.6 };
-  const u = Math.min(1, (t - 72.8) / 0.2);
-  const pop = Math.sin(Math.min(1, u) * Math.PI);
-  const scale = u >= 1 ? 1 : 0.62 + 0.5 * pop;
-  return { alpha: Math.min(1, u * 3), scale: Math.min(1.08, scale) };
+  const progress = Math.max(0, Math.min(1, (t - 72.667) / 0.433));
+  return { alpha: progress > 0 ? 1 : 0, scale: 1, progress };
 }
 
 export function badgeState(t) {

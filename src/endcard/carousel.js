@@ -61,21 +61,43 @@ export function entranceX(t) {
 }
 
 /**
+ * 第 2 张居中时（原片 76.33–77.00 s 静止段）中心卡放大 1.03、右移 4 px、上移 1 px，
+ * 左右邻卡各向外让 5.5 px：冰框实测 (235,294)–(492,748)，邻卡外沿 102 / 616。
+ */
+export const CENTER2_REST = Object.freeze({ scale: 1.03, dx: 4, dy: -1, spread: 5.5 });
+
+function center2Weight(center) {
+  return Math.max(0, 1 - Math.abs(center - 2));
+}
+
+/**
  * @param {number} t
  * @param {number} [center]
  * @returns {{ index: number, offset: number, x: number, y: number, w: number, h: number, scale: number, z: number, alpha: number }[]}
  */
 export function cardBoxes(t, center = centerOffset(t)) {
   const slide = entranceX(t);
+  const k = center2Weight(center);
   const boxes = [];
   for (let index = 0; index < 5; index += 1) {
     const offset = wrapDelta(index, center);
     const placed = slot(offset);
+    const near = Math.max(0, 1 - Math.abs(offset));
+    const grow = 1 + (CENTER2_REST.scale - 1) * k * near;
+    const side = Math.sign(offset) * Math.min(1, Math.abs(offset));
+    const cx = placed.x + placed.w / 2 + CENTER2_REST.dx * k * near + CENTER2_REST.spread * k * side;
+    const cy = placed.y + placed.h / 2 + CENTER2_REST.dy * k * near;
+    const w = placed.w * grow;
+    const h = placed.h * grow;
     boxes.push({
       index,
       offset,
       ...placed,
-      x: placed.x + slide,
+      x: cx - w / 2 + slide,
+      y: cy - h / 2,
+      w,
+      h,
+      scale: placed.scale * grow,
       z: placed.z,
     });
   }
