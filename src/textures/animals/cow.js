@@ -43,8 +43,10 @@ export const COW_REGION = Object.freeze({
 
 /** 牛身、牛头的局部尺寸，几何和贴图共用（cow.js 从这里取）。 */
 export const COW_SHAPE = Object.freeze({
-  body: Object.freeze({ w: 0.44, h: 0.46, l: 0.68, y: 0.55, z: -0.05 }),
-  head: Object.freeze({ w: 0.35, h: 0.33, l: 0.29 }),
+  body: Object.freeze({ w: 0.38, h: 0.42, l: 0.58, y: 0.54, z: -0.05 }),
+  head: Object.freeze({ w: 0.4, h: 0.36, l: 0.32 }),
+  /** 圆角半径：牛头的眼睛画在正面和侧面交界的圆角上。 */
+  headRound: 0.11,
 });
 
 const BLACK = HEX.cowBase;
@@ -258,8 +260,8 @@ function paintHead(ctx, rng, noise) {
   const look = headBlobs(rng);
   const base = spotField(look.blobs, noise, 0.12);
   // 黑眼圈 blob 加在白场上（负贡献），所以单独算。
-  const eyeY = h * 0.14;
-  const eyeZ = l * 0.18;
+  const eyeY = h * EYE_V;
+  const eyeZ = l / 2 - 0.04;
   const field = (x, y, z) => {
     let f = base(x, y, z);
     for (const s of look.darkEye) {
@@ -301,9 +303,7 @@ function paintHead(ctx, rng, noise) {
     ctx.stroke();
   }
   ctx.restore();
-  // 眼睛：两侧面靠前上方。px 面 u=0 是前沿，nx 面 u=1 是前沿。
-  eye(ctx, COW_REGION.HEAD_PX, 0.2, 0.64, 1, look.darkEye.includes(1));
-  eye(ctx, COW_REGION.HEAD_NX, 0.8, 0.64, -1, look.darkEye.includes(-1));
+  paintEyes(ctx, faces, look.darkEye);
   // 下巴压暗，头顶一道亮。
   for (const key of ['HEAD_PZ', 'HEAD_PX', 'HEAD_NX']) {
     const r = COW_REGION[key];
@@ -311,67 +311,94 @@ function paintHead(ctx, rng, noise) {
   }
 }
 
+/** 眼睛中心的高度（头高的比例，相对头中心）和眼睛尺寸（世界单位）。 */
+const EYE_V = 0.1;
+const EYE_RX = 0.047;
+const EYE_RY = 0.054;
+
 /**
- * 大白眼 + 黑瞳 + 半垂上眼皮。front = 1 时眼睛朝图左（px 面），-1 朝图右。
- * 视频里瞳孔贴着眼眶前沿，上眼皮压到瞳孔上缘，显得“半眯”。
+ * 贴图是按面平面投影的，圆角处真实表面比投影平面缩进去：把正面/侧面上的点按 XZ 圆角弧
+ * 挪回表面，眼睛两半才能在圆角处对齐。
  */
-function eye(ctx, rect, u, v, front, inDark) {
-  const cx = rect.x + rect.w * u;
-  const cy = rect.y + rect.h * (1 - v);
-  const rx = 20;
-  const ry = 23;
-  ctx.save();
-  // 眼眶阴影。
-  softBlob(ctx, cx, cy + 2, rx + 9, ry + 9, inDark ? 'rgba(0,0,0,0.6)' : 'rgba(120,110,130,0.35)');
-  // 眼白。
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#FBFBFF';
-  ctx.fill();
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = '#121218';
-  ctx.stroke();
-  // 瞳孔偏前、略向下。
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx - 1, ry - 1, 0, 0, Math.PI * 2);
-  ctx.clip();
-  const px = cx - front * 7;
-  const py = cy + 4;
-  ctx.beginPath();
-  ctx.ellipse(px, py, 10, 13, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#121216';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(px, py, 5, 7, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#3A2A26';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(px + front * -3 + 2, py - 5, 3.2, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  // 上眼皮：盖住上 40%，颜色随所在斑块。
-  ctx.beginPath();
-  ctx.rect(cx - rx - 2, cy - ry - 2, rx * 2 + 4, ry * 0.8 + 2);
-  ctx.fillStyle = inDark ? '#26262E' : '#D9DAE6';
-  ctx.fill();
-  ctx.restore();
-  // 眼皮边缘一条深线 + 两三根睫毛。
-  ctx.beginPath();
-  ctx.moveTo(cx - rx, cy - ry * 0.2);
-  ctx.quadraticCurveTo(cx, cy - ry * 0.32, cx + rx, cy - ry * 0.2);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#0E0E12';
-  ctx.stroke();
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < 3; i += 1) {
-    const x = cx + front * (rx * 0.3 + i * 6);
-    ctx.beginPath();
-    ctx.moveTo(x, cy - ry * 0.26);
-    ctx.lineTo(x + front * 5, cy - ry * 0.26 - 6);
-    ctx.stroke();
+function onRound(p, key) {
+  const { w, l } = COW_SHAPE.head;
+  const r = COW_SHAPE.headRound;
+  const cx = w / 2 - r;
+  const cz = l / 2 - r;
+  const [x, y, z] = p;
+  if (key === 'HEAD_PZ' && Math.abs(x) > cx) {
+    const t = Math.min(r, Math.abs(x) - cx);
+    return [x, y, cz + Math.sqrt(r * r - t * t)];
   }
-  ctx.restore();
+  if (key !== 'HEAD_PZ' && z > cz) {
+    const t = Math.min(r, z - cz);
+    return [Math.sign(x) * (cx + Math.sqrt(r * r - t * t)), y, z];
+  }
+  return p;
+}
+
+/**
+ * 大白眼 + 黑瞳 + 半垂上眼皮，画在头正面与侧面交界的圆角上（t06.50 里眼睛在脸的前侧角）。
+ * 逐像素：把贴图点还原成头上的三维点，投到眼睛所在圆角的切平面上，得到眼睛局部 (a, b)，
+ * 于是同一只眼跨正面、侧面两块贴图也是连续的。a 指向脸中线，b 向上。
+ */
+function paintEyes(ctx, faces, darkEyes) {
+  const { w, h, l } = COW_SHAPE.head;
+  const d = COW_SHAPE.headRound * (1 - Math.SQRT1_2);
+  const eyes = [1, -1].map((s) => ({
+    s,
+    e: [s * (w / 2 - d), h * EYE_V, l / 2 - d],
+    tf: [-s * Math.SQRT1_2, 0, Math.SQRT1_2],
+    n: [s * Math.SQRT1_2, 0, Math.SQRT1_2],
+    dark: darkEyes.includes(s),
+  }));
+  const dark = hexRgb('#121218');
+  for (const [key, fn] of faces) {
+    if (key !== 'HEAD_PZ' && key !== 'HEAD_PX' && key !== 'HEAD_NX') continue;
+    const r = COW_REGION[key];
+    const img = ctx.getImageData(r.x, r.y, r.w, r.h);
+    const px = img.data;
+    for (let j = 0; j < r.h; j += 1) {
+      for (let i = 0; i < r.w; i += 1) {
+        const p = onRound(fn((i + 0.5) / r.w, 1 - (j + 0.5) / r.h), key);
+        for (const eye of eyes) {
+          const dx = p[0] - eye.e[0];
+          const dy = p[1] - eye.e[1];
+          const dz = p[2] - eye.e[2];
+          if (dx * eye.n[0] + dz * eye.n[2] < -0.08) continue;
+          const a = dx * eye.tf[0] + dz * eye.tf[2];
+          const b = dy;
+          const q = (a / EYE_RX) ** 2 + (b / EYE_RY) ** 2;
+          if (q > 2.2) continue;
+          const k = (j * r.w + i) * 4;
+          let c = null;
+          let alpha = 1;
+          if (q > 1.28) {
+            c = [0, 0, 0];
+            alpha = (eye.dark ? 0.5 : 0.22) * (1 - (q - 1.28) / 0.92);
+          } else if (q > 1) {
+            c = dark;
+          } else {
+            const lidB = EYE_RY * 0.22;
+            const pa = a - 0.014;
+            const pb = b + 0.01;
+            const pq = (pa / 0.024) ** 2 + (pb / 0.03) ** 2;
+            const hq = ((pa + 0.007) / 0.007) ** 2 + ((pb - 0.013) / 0.007) ** 2;
+            if (b > lidB + 0.004) c = eye.dark ? [38, 38, 46] : [217, 218, 230];
+            else if (b > lidB - 0.004) c = dark;
+            else if (hq < 1) c = [255, 255, 255];
+            else if (pq < 0.3) c = [58, 42, 38];
+            else if (pq < 1) c = [18, 18, 22];
+            else c = [251, 251, 255];
+          }
+          px[k] = px[k] * (1 - alpha) + c[0] * alpha;
+          px[k + 1] = px[k + 1] * (1 - alpha) + c[1] * alpha;
+          px[k + 2] = px[k + 2] * (1 - alpha) + c[2] * alpha;
+        }
+      }
+    }
+    ctx.putImageData(img, r.x, r.y);
+  }
 }
 
 function paintMuzzle(ctx, rng) {

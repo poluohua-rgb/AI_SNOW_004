@@ -34,8 +34,8 @@ const DEG = Math.PI / 180;
 const B = COW_SHAPE.body;
 const H = COW_SHAPE.head;
 const LEG_H = 0.34;
-const NECK = [0, 0.64, B.z + B.l / 2 - 0.04];
-const HEAD_Z = 0.145;
+const NECK = [0, 0.62, B.z + B.l / 2 - 0.04];
+const HEAD_Z = 0.15;
 const EAT_PITCH = 24 * DEG;
 const NOD = 9 * DEG;
 
@@ -76,12 +76,12 @@ function torsoGeometry() {
 
 function legsGeometry(socks) {
   const parts = [];
-  const xs = 0.135;
+  const xs = 0.115;
   const zs = [B.z + B.l / 2 - 0.12, B.z - B.l / 2 + 0.12];
   let i = 0;
   for (const z of zs) {
     for (const s of [1, -1]) {
-      const g = roundedBox(0.115, LEG_H, 0.125, 0.04, 2);
+      const g = roundedBox(0.11, LEG_H, 0.12, 0.04, 2);
       const rect = socks[i] ? RG.LEG_B : RG.LEG_A;
       parts.push(place(boxUV(g, { rest: rect }, COW_ATLAS), { pos: [s * xs, LEG_H / 2, z] }));
       i += 1;
@@ -91,22 +91,22 @@ function legsGeometry(socks) {
 }
 
 function headGeometry() {
-  const head = boxUV(roundedBox(H.w, H.h, H.l, 0.11, 4), HEAD_FACES, COW_ATLAS);
+  const head = boxUV(roundedBox(H.w, H.h, H.l, COW_SHAPE.headRound, 4), HEAD_FACES, COW_ATLAS);
   const parts = [place(head, { pos: [0, 0, HEAD_Z] })];
   for (const s of [1, -1]) {
-    const horn = toRect(new THREE.ConeGeometry(0.026, 0.08, 6, 1), RG.HORN, COW_ATLAS);
-    parts.push(place(horn, { pos: [s * 0.08, H.h / 2 + 0.025, HEAD_Z - 0.06], rot: [-0.2, 0, -s * 0.45] }));
+    const horn = toRect(new THREE.ConeGeometry(0.026, 0.07, 6, 1), RG.HORN, COW_ATLAS);
+    parts.push(place(horn, { pos: [s * 0.095, H.h / 2 + 0.02, HEAD_Z - 0.07], rot: [-0.2, 0, -s * 0.45] }));
   }
   return merge(parts);
 }
 
 function earGeometry(side) {
-  const g = boxUV(roundedBox(0.13, 0.04, 0.08, 0.018, 2), { pz: RG.EAR_IN, rest: RG.EAR }, COW_ATLAS);
-  return place(g, { pos: [side * 0.065, 0, 0] });
+  const g = boxUV(roundedBox(0.13, 0.045, 0.09, 0.02, 2), { pz: RG.EAR_IN, rest: RG.EAR }, COW_ATLAS);
+  return place(g, { pos: [side * 0.06, 0, 0] });
 }
 
 function muzzleGeometry() {
-  const g = boxUV(roundedBox(0.3, 0.17, 0.14, 0.068, 3), { pz: RG.MUZZLE_PZ, rest: RG.MUZZLE }, COW_ATLAS);
+  const g = boxUV(roundedBox(0.34, 0.18, 0.15, 0.072, 3), { pz: RG.MUZZLE_PZ, rest: RG.MUZZLE }, COW_ATLAS);
   return place(g, { pos: [0, -0.025, 0.045] });
 }
 
@@ -174,8 +174,8 @@ export function createCow(seedIndex = 0) {
 
       const ep = (t / earPeriod + earOff) % 1;
       const flick = ep < 0.08 ? Math.sin((ep / 0.08) * Math.PI) : 0;
-      ears[0].rotation.set(0, 0, -14 * DEG + flick * 28 * DEG);
-      ears[1].rotation.set(0, 0, 14 * DEG - flick * 10 * DEG);
+      ears[0].rotation.set(0, -12 * DEG, 6 * DEG + flick * 26 * DEG);
+      ears[1].rotation.set(0, 12 * DEG, -6 * DEG - flick * 10 * DEG);
     },
   };
 }

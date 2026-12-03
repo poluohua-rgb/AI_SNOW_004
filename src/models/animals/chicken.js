@@ -95,10 +95,10 @@ function torsoGeometry() {
   for (let i = 0; i < 7; i += 1) {
     const a = (i - 3) * 24 * DEG;
     const len = 1.5 - Math.abs(i - 3) * 0.12;
-    const f = toRect(new THREE.SphereGeometry(0.065, 6, 5), RG.TAIL, A);
-    place(f, { pos: [0, 0.065 * len, 0], scale: [0.5, len, 0.24] });
-    place(f, { rot: [-1.05, 0, a] });
-    place(f, { pos: [0, 0.2, -0.15] });
+    const f = toRect(new THREE.SphereGeometry(0.075, 6, 5), RG.TAIL, A);
+    place(f, { pos: [0, 0.075 * len, 0], scale: [0.5, len, 0.24] });
+    place(f, { rot: [-1.0, 0, a] });
+    place(f, { pos: [0, 0.22, -0.16] });
     parts.push(f);
   }
   // 爪：两根短腿 + 三趾，卧着时藏进肚下。
@@ -144,10 +144,11 @@ function eyesGeometry() {
   return merge(parts);
 }
 
+/** 收着的翅膀贴在身侧偏后，翅尖朝后下（t72.00 背上那片金黄羽）；拍翅时绕翅根向外上掀。 */
 function wingGeometry(side) {
-  const g = toRect(new THREE.SphereGeometry(0.12, 10, 7, 0, Math.PI * 2, 0, Math.PI), RG.WING, A);
-  place(g, { pos: [0, -0.07, -0.02], scale: [0.3, 0.75, 1.2] });
-  return place(g, { rot: [0.25, 0, side * 0.08] });
+  const g = toRect(new THREE.SphereGeometry(0.12, 10, 7), RG.WING, A);
+  place(g, { scale: [0.2, 0.72, 1.45] });
+  return place(g, { rot: [0.38, 0, side * 0.06], pos: [-side * 0.006, -0.06, -0.07] });
 }
 
 /**
@@ -165,7 +166,7 @@ export function createChicken(seedIndex = 0) {
   addMesh(head, headGeometry(), material, 'headMesh');
   addMesh(head, eyesGeometry(), material, 'eyes', false);
   const wings = [1, -1].map((s) => {
-    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.15, 0.42, 0.0]);
+    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.138, 0.43, 0.0]);
     addMesh(w, wingGeometry(s), material, s > 0 ? 'wingMeshL' : 'wingMeshR');
     return w;
   });
