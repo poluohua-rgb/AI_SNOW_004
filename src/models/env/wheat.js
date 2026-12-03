@@ -1,41 +1,184 @@
 /**
- * OWNER: WP05 — 整文件替换。
- * wheatTuftAsset() -> { geometry, material, sproutScale(g) }
- * 直径 0.42、高 0.65。顶点色从根部到霜白。不加描边。
- * sproutScale(g) 把生长度 0..1 变成缩放。
+ * OWNER: WP05
+ * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
+ *   一丛 12 片宽尖叶（V 形折叶，两面一明一暗），径 0.38、高 0.93。顶点色：根 #D5A53B → 中 #F4CC1A → 顶 20% 霜白 #FFF1D6。
+ *   不加描边。给 InstancedMesh 用；setTime(t) 驱动实例化的微风摆动（t 是回放时间，秒）。
+ *   sproutScale(g) 把生长度 0..1 变成整体缩放（0 → 0 隐藏，刚冒头 0.2，缓出到 1）。
+ *
+ * wheatTuftPositions(field, seed?) -> { x, z, rotY, scale }[]
+ *   按 layout.wheatFields[i] 的 polygon / step / jitter 错行排布，rng 'wheat.layout'，结果稳定。
+ * buildWheatField(field, { positions? }) -> THREE.InstancedMesh（userData.positions 是排布结果）
  */
 
 import * as THREE from 'three';
-import { PROP } from '../../config/units.js';
 import { HEX, SHADE_TINT } from '../../config/palette.js';
-import { mat } from '../_mesh.js';
+import { rng } from '../../core/rng.js';
+import { DIMS } from './dims.js';
+import { envMat, insidePolygon, linearTint } from './_geo.js';
 
-export function wheatTuftAsset() {
-  const height = PROP.wheatTuft.height;
-  const radius = PROP.wheatTuft.diameter / 2;
-  const geometry = new THREE.BufferGeometry();
-  const positions = [];
-  const colors = [];
+const { diameter, height, step: STEP, jitter: JITTER } = DIMS.wheatTuft;
+
+function bladeColors(t, root, mid, frost) {
+  if (t < 0.36) return root.clone().lerp(mid, t / 0.36);
+  if (t < 0.76) return mid.clone();
+  return mid.clone().lerp(frost, Math.min(1, (t - 0.76) / 0.2));
+}
+
+const RINGS = [0, 0.5, 0.76, 1];
+
+function tuftGeometry() {
+  const random = rng('wheat.tuft');
   const root = new THREE.Color(HEX.wheatRoot);
   const mid = new THREE.Color(HEX.wheatMid);
   const frost = new THREE.Color(HEX.wheatFrost);
-  const blades = 8;
-  for (let i = 0; i < blades; i += 1) {
-    const ang = (i / blades) * Math.PI * 2;
-    const x = Math.cos(ang) * radius * 0.35;
-    const z = Math.sin(ang) * radius * 0.35;
-    positions.push(0, 0, 0, x, height, z, Math.cos(ang + 0.4) * radius, height * 0.92, Math.sin(ang + 0.4) * radius);
-    for (const color of [root, mid, frost]) colors.push(color.r, color.g, color.b);
+  const pos = [];
+  const col = [];
+  const blades = 12;
+  const radius = diameter / 2;
+  for (let b = 0; b < blades; b += 1) {
+    // 叶基散在丛的下半径里，叶面大体朝外，整丛是一束略微张开的竖叶。
+    const ang = (b / blades) * Math.PI * 2 + (random() - 0.5) * 0.6;
+    const baseR = radius * (0.2 + random() * 0.55);
+    const out = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+    const face = out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (random() - 0.5) * 0.9);
+    const side = new THREE.Vector3(-face.z, 0, face.x);
+    const h = height * (baseR < radius * 0.45 ? 0.88 + random() * 0.12 : 0.66 + random() * 0.24);
+    const flare = radius * (0.12 + random() * 0.15);
+    const halfW = (0.085 + random() * 0.02) / 2;
+    const fold = 0.35;
+    const ring = RINGS.map((t) => {
+      const spine = out.clone().multiplyScalar(baseR + flare * (0.4 * t + 0.6 * t * t));
+      spine.y = h * t;
+      const w = halfW * (t < 0.62 ? 0.85 + t * 0.25 : Math.max(0, (1 - t) / 0.38) * 1.0);
+      return {
+        l: spine.clone().addScaledVector(side, -w),
+        c: spine.clone().addScaledVector(face, w * fold),
+        r: spine.clone().addScaledVector(side, w),
+        color: bladeColors(t, root, mid, frost),
+      };
+    });
+    const tri = (p, q, r, cp, cq, cr) => {
+      pos.push(p.x, p.y, p.z, q.x, q.y, q.z, r.x, r.y, r.z);
+      col.push(cp.r, cp.g, cp.b, cq.r, cq.g, cq.b, cr.r, cr.g, cr.b);
+    };
+    const last = RINGS.length - 1;
+    for (let s = 0; s < last; s += 1) {
+      const a = ring[s];
+      const n = ring[s + 1];
+      tri(a.l, n.l, a.c, a.color, n.color, a.color);
+      if (s < last - 1) tri(a.c, n.l, n.c, a.color, n.color, n.color);
+      tri(a.c, n.c, a.r, a.color, n.color, a.color);
+      if (s < last - 1) tri(a.r, n.c, n.r, a.color, n.color, n.color);
+    }
   }
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  const material = mat(HEX.white, SHADE_TINT.wheat, { vertexColors: true, side: THREE.DoubleSide });
-  return {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+const SWAY = /* glsl */ `
+#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float wheatH = clamp(position.y / ${height.toFixed(3)}, 0.0, 1.0);
+  vec2 wheatP = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+  float wheatW = sin(uWheatTime * 1.6 + wheatP.x * 0.9 + wheatP.y * 0.55);
+  transformed.x += wheatW * 0.022 * wheatH * wheatH;
+  transformed.z -= wheatW * 0.012 * wheatH * wheatH;
+#endif
+`;
+
+let shared = null;
+
+export function wheatTuftAsset() {
+  if (shared) return shared;
+  const geometry = tuftGeometry();
+  const material = envMat({ vertexColors: true, tint: linearTint(SHADE_TINT.wheat), side: THREE.DoubleSide });
+  material.name = 'env.wheat';
+  const time = { value: 0 };
+  const toonCompile = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    toonCompile(shader, renderer);
+    shader.uniforms.uWheatTime = time;
+    shader.vertexShader = `uniform float uWheatTime;\n${shader.vertexShader.replace('#include <begin_vertex>', SWAY)}`;
+  };
+  const toonKey = material.customProgramCacheKey;
+  material.customProgramCacheKey = () => `${toonKey()}|wheat`;
+  shared = {
     geometry,
     material,
     sproutScale(g) {
-      return Math.max(0, Math.min(1, g));
+      if (!(g > 0)) return 0;
+      const k = Math.min(1, g);
+      return 0.2 + 0.8 * (1 - (1 - k) * (1 - k));
+    },
+    setTime(t) {
+      time.value = t;
     },
   };
+  return shared;
+}
+
+/**
+ * @param {{ id?: string, polygon: number[][], step?: number, jitter?: number }} field
+ * @param {number} [seed]
+ */
+export function wheatTuftPositions(field, seed) {
+  const poly = field?.polygon ?? [];
+  if (poly.length < 3) return [];
+  const step = field.step ?? STEP;
+  const jitter = field.jitter ?? JITTER;
+  const random = rng('wheat.layout', seed, field.id ?? '');
+  let minX = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxZ = -Infinity;
+  for (const [x, z] of poly) {
+    minX = Math.min(minX, x);
+    minZ = Math.min(minZ, z);
+    maxX = Math.max(maxX, x);
+    maxZ = Math.max(maxZ, z);
+  }
+  const out = [];
+  const rowStep = step * 0.866;
+  let row = 0;
+  for (let z = minZ + rowStep / 2; z <= maxZ; z += rowStep, row += 1) {
+    const offset = row % 2 ? step / 2 : 0;
+    for (let x = minX + step / 2 + offset; x <= maxX; x += step) {
+      const px = x + (random() * 2 - 1) * jitter;
+      const pz = z + (random() * 2 - 1) * jitter;
+      const rotY = random() * Math.PI * 2;
+      const scale = 0.9 + random() * 0.16;
+      if (!insidePolygon(px, pz, poly)) continue;
+      out.push({ x: px, z: pz, rotY, scale });
+    }
+  }
+  return out;
+}
+
+/**
+ * @param {{ id?: string, polygon: number[][], step?: number, jitter?: number }} field
+ * @param {{ positions?: { x: number, z: number, rotY: number, scale: number }[] }} [opts]
+ */
+export function buildWheatField(field, { positions = wheatTuftPositions(field) } = {}) {
+  const asset = wheatTuftAsset();
+  const mesh = new THREE.InstancedMesh(asset.geometry, asset.material, Math.max(1, positions.length));
+  mesh.count = positions.length;
+  const dummy = new THREE.Object3D();
+  positions.forEach((p, i) => {
+    dummy.position.set(p.x, 0, p.z);
+    dummy.rotation.set(0, p.rotY, 0);
+    dummy.scale.setScalar(p.scale);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.name = `wheat:${field?.id ?? 'field'}`;
+  mesh.userData.positions = positions;
+  mesh.computeBoundingSphere();
+  return mesh;
 }
