@@ -12,17 +12,26 @@
  * 也就是画面上：贴图左上角 = 菱形上顶点，右上 = 右顶点，右下 = 下顶点，左下 = 左顶点。
  * 面板不透明，颜色直接是成片里的值，用不受光的材质或 shadeTint [1,1,1] 铺。
  *
- * 尺寸按 t18.50 / t26.00 / t68.00 三块垫子把画面反投影到地面实测：面板 0.725 见方、
- * 圆角 0.11；角括号是和圆角同心的 90° 弧，骑在面板边上，外缘伸出面板 0.018。
+ * 形状按 t18.50 / t26.00 / t68.00 三块垫子把画面反投影到地面实测：圆角是边长的 0.152，
+ * 角括号是和圆角同心的 90° 弧，骑在面板边上。换到画面中心尺度后面板 0.696 见方（见 PAD_SCALE）。
  */
 
 import { digitsWidth, drawDigits } from './glyphs.js';
 
+/** 画图用的设计尺寸；铺到地上要乘 PAD_SCALE。 */
+const D = Object.freeze({ world: 0.84, face: 0.725, radius: 0.11, bracketWidth: 0.036 });
+
+/**
+ * 0.725 是在画面 y≈700–860 量的。原片是透视相机，那里比画面中心（标定 177 px/单位的位置）
+ * 大约 4%，换回中心尺度乘 0.96。
+ */
+export const PAD_SCALE = 0.96;
+
 export const PAD_DECAL = Object.freeze({
-  world: 0.84,
-  face: 0.725,
-  radius: 0.11,
-  bracketWidth: 0.036,
+  world: D.world * PAD_SCALE,
+  face: D.face * PAD_SCALE,
+  radius: D.radius * PAD_SCALE,
+  bracketWidth: D.bracketWidth * PAD_SCALE,
 });
 
 export const PAD_COLORS = Object.freeze({
@@ -43,7 +52,7 @@ export const PAD_COLORS = Object.freeze({
 /** 升级垫数值：雇人 20 / 25，工具 20 → 30，扩地 100。 */
 export const PAD_VALUES = Object.freeze({ hire1: 20, hire2: 25, tool: [20, 30], expand: 100 });
 
-const HALF = PAD_DECAL.face / 2;
+const HALF = D.face / 2;
 const PAD_DIGIT_ADVANCE = Object.freeze({ 0: 0.76, 1: 0.42, 5: 0.76 });
 
 function layer(w, h) {
@@ -65,11 +74,11 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function facePath(ctx) {
-  roundRect(ctx, -HALF, -HALF, PAD_DECAL.face, PAD_DECAL.face, PAD_DECAL.radius);
+  roundRect(ctx, -HALF, -HALF, D.face, D.face, D.radius);
 }
 
 function drawBrackets(ctx, color) {
-  const { radius, bracketWidth } = PAD_DECAL;
+  const { radius, bracketWidth } = D;
   const c = HALF - radius;
   ctx.save();
   ctx.lineCap = 'butt';
@@ -261,13 +270,13 @@ export function drawPad(ctx, { icon = 'hire', value = 0, progress = 0, occupied 
   facePath(ctx);
   ctx.fillStyle = PAD_COLORS.face;
   ctx.fill();
-  const fillTop = HALF - PAD_DECAL.face * p;
+  const fillTop = HALF - D.face * p;
   if (p > 0) {
     ctx.save();
     facePath(ctx);
     ctx.clip();
     ctx.fillStyle = PAD_COLORS.fill;
-    ctx.fillRect(-HALF, fillTop, PAD_DECAL.face, PAD_DECAL.face * p + 0.001);
+    ctx.fillRect(-HALF, fillTop, D.face, D.face * p + 0.001);
     ctx.restore();
   }
   drawBrackets(ctx, occupied || done ? PAD_COLORS.bracketActive : PAD_COLORS.bracket);
@@ -277,7 +286,7 @@ export function drawPad(ctx, { icon = 'hire', value = 0, progress = 0, occupied 
   if (p > 0) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(-HALF, fillTop, PAD_DECAL.face, PAD_DECAL.face);
+    ctx.rect(-HALF, fillTop, D.face, D.face);
     ctx.clip();
     drawBill(ctx, true);
     ctx.restore();
@@ -285,12 +294,12 @@ export function drawPad(ctx, { icon = 'hire', value = 0, progress = 0, occupied 
 
   // 图标单独一层再贴上，抠缝才能露出面板色
   const paint = ICONS[icon] ?? hireIcon;
-  const n = Math.max(64, Math.round(scale * PAD_DECAL.face));
+  const n = Math.max(64, Math.round(scale * D.face));
   const art = layer(n, n);
   const actx = art.getContext('2d');
-  actx.setTransform(n / PAD_DECAL.face, 0, 0, n / PAD_DECAL.face, n / 2, n / 2);
+  actx.setTransform(n / D.face, 0, 0, n / D.face, n / 2, n / 2);
   paint(actx);
-  ctx.drawImage(art, -HALF, -HALF, PAD_DECAL.face, PAD_DECAL.face);
+  ctx.drawImage(art, -HALF, -HALF, D.face, D.face);
 
   // 两位数左对齐在中线上；三位数往左让，右端留 0.02 不出面板
   const text = String(value);
@@ -312,8 +321,8 @@ export function paintPadFace(ctx, state = {}) {
   const { width: w, height: h } = ctx.canvas;
   ctx.save();
   ctx.clearRect(0, 0, w, h);
-  const s = w / PAD_DECAL.world;
-  ctx.setTransform(s, 0, 0, h / PAD_DECAL.world, w / 2, h / 2);
-  drawPad(ctx, state, w * (PAD_DECAL.face / PAD_DECAL.world));
+  const s = w / D.world;
+  ctx.setTransform(s, 0, 0, h / D.world, w / 2, h / 2);
+  drawPad(ctx, state, w * (D.face / D.world));
   ctx.restore();
 }
