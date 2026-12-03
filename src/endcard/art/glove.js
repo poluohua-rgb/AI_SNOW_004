@@ -2,7 +2,7 @@
  * OWNER: WP07 — paintGlove(ctx, { pressed })。
  * 棕色皮手套，食指朝左上，右下白色毛绒袖口。
  * 形状是椭圆拼出来的原创图形（食指、掌、拇指各一块），不是原片轮廓逐点描的。
- * 外框仍是 0..119 × 0..95，画布四周各留 2.5 px，位置和大小不改。
+ * 描边外沿铺满外框 0..119 × 0..95（原片 119×95），画布四周各留 2.5 px，位置和大小不改。
  * pressed 时整只手以下沿为轴压扁到 0.905（原片按下时外框高 95 → 86）。
  */
 import { HEX } from '../../config/palette.js';
@@ -14,40 +14,34 @@ export const PRESSED_SQUASH = 0.905;
 const OUTLINE = '#0B0B10';
 
 /** 食指、掌心、拇指。三块椭圆互相叠在一起，拼成一只指向左上的手套。 */
-const FINGER = Object.freeze({ x: 36, y: 30, rx: 32, ry: 12, rot: Math.PI + 0.62 });
-const PALM = Object.freeze({ x: 62, y: 52, rx: 36, ry: 26, rot: -0.35 });
-const THUMB = Object.freeze({ x: 40, y: 66, rx: 18, ry: 12, rot: 1.05 });
+const FINGER = Object.freeze({ x: 33.4, y: 27.4, rx: 38.3, ry: 10.8, rot: 3.8 });
+const PALM = Object.freeze({ x: 66, y: 43.5, rx: 31.1, ry: 39.6, rot: -0.63 });
+const THUMB = Object.freeze({ x: 39, y: 70.5, rx: 23.3, ry: 10.8, rot: 0.05 });
+/** 描边露在色块外的宽度。原片 1 倍下手套描边 2–3 px。 */
+const STROKE = 2.5;
 const LOBES = [PALM, FINGER, THUMB];
 
 function cuff(ctx) {
   ctx.save();
-  ctx.translate(90, 70.5);
-  ctx.rotate(-0.62);
-  roundRect(ctx, -24, -13.5, 48, 27, 12);
-  ctx.fillStyle = OUTLINE;
-  ctx.lineWidth = 6;
+  ctx.translate(91.3, 68.7);
+  ctx.rotate(-0.72);
+  roundRect(ctx, -28.2, -12.7, 56.5, 25.5, 11);
+  ctx.lineWidth = STROKE * 2;
   ctx.strokeStyle = OUTLINE;
   ctx.stroke();
-  const g = ctx.createLinearGradient(0, -14, 0, 15);
+  const g = ctx.createLinearGradient(0, -13, 0, 13);
   g.addColorStop(0, '#FBF9F6');
   g.addColorStop(0.45, HEX.gloveCuff);
   g.addColorStop(0.8, '#E2D4D1');
   g.addColorStop(1, '#BFB2AE');
   ctx.fillStyle = g;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(160,145,140,0.55)';
-  ctx.lineWidth = 1;
-  ctx.lineCap = 'round';
-  for (let i = -20; i <= 20; i += 6) {
-    ctx.beginPath();
-    ctx.arc(i, 8, 3, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-  }
   ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-18, -9);
-  ctx.quadraticCurveTo(0, -12, 18, -9);
+  ctx.moveTo(-22, -8);
+  ctx.quadraticCurveTo(0, -11, 22, -8);
   ctx.stroke();
   ctx.restore();
 }
@@ -60,10 +54,10 @@ function hand(ctx) {
   // 先铺一圈更大的同形色块当统一描边，再盖填色。椭圆互相重叠，接缝不留线。
   ctx.fillStyle = OUTLINE;
   for (const part of LOBES) {
-    lobe(ctx, { ...part, rx: part.rx + 2.4, ry: part.ry + 2.4 });
+    lobe(ctx, { ...part, rx: part.rx + STROKE, ry: part.ry + STROKE });
     ctx.fill();
   }
-  const g = ctx.createLinearGradient(8, 6, 90, 80);
+  const g = ctx.createLinearGradient(4, 4, 90, 86);
   g.addColorStop(0, '#C9AA98');
   g.addColorStop(0.45, '#B88E77');
   g.addColorStop(1, HEX.glove);
@@ -79,13 +73,13 @@ function hand(ctx) {
     ctx.ellipse(part.x, part.y, part.rx, part.ry, part.rot, 0, Math.PI * 2);
   }
   ctx.clip();
-  const shade = ctx.createLinearGradient(40, 40, 80, 82);
+  const shade = ctx.createLinearGradient(40, 40, 80, 88);
   shade.addColorStop(0, 'rgba(116,72,53,0)');
   shade.addColorStop(1, 'rgba(116,72,53,0.5)');
   ctx.fillStyle = shade;
-  ctx.fillRect(20, 48, 90, 45);
-  ctx.fillStyle = 'rgba(255,236,220,0.45)';
-  ellipse(ctx, 22, 16, 12, 4, FINGER.rot);
+  ctx.fillRect(-2.5, -2.5, 124, 100);
+  ctx.fillStyle = 'rgba(255,236,220,0.4)';
+  ellipse(ctx, 18, 15, 12, 3.5, FINGER.rot);
   ctx.fill();
   ctx.restore();
 
@@ -93,10 +87,10 @@ function hand(ctx) {
   ctx.strokeStyle = 'rgba(90,55,40,0.45)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(34, 48);
-  ctx.quadraticCurveTo(48, 58, 64, 60);
-  ctx.moveTo(28, 28);
-  ctx.quadraticCurveTo(48, 24, 70, 40);
+  ctx.moveTo(36, 19);
+  ctx.quadraticCurveTo(41, 21, 44, 25);
+  ctx.moveTo(42, 64);
+  ctx.quadraticCurveTo(52, 62, 60, 66);
   ctx.stroke();
 }
 
