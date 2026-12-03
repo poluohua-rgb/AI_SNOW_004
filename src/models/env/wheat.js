@@ -1,7 +1,8 @@
 /**
  * OWNER: WP05
  * wheatTuftAsset() -> { geometry, material, sproutScale(g), setTime(t) }
- *   一丛 18 片柳叶形宽叶（V 形折叶，两面一明一暗，外圈向外弯成喷泉状），径 0.38、高 0.93。顶点色：根 #C98612 → 中 #F8CC24 → 顶 26% 霜白 #FFF4DC。
+ *   一丛 22 片柳叶形宽叶（V 形折叶，两面一明一暗，外圈略向外弯，整体偏直立），径 0.38、高 0.93。顶点色：根 #C98612 → 中柠檬黄 #FAD62A → 顶 20% 奶白霜 #FFF4D0；
+ *   折叶另一半烘成橙金 #EEB52C（霜尖只到 #F5D27A），丛根 36% 压暗（根部 0.5）。
  *   不加描边。给 InstancedMesh 用；setTime(t) 驱动实例化的微风摆动（t 是回放时间，秒）。
  *   sproutScale(g) 把生长度 0..1 变成整体缩放（刚割下到 0.18 都隐藏，之后缓出到 1）。
  *
@@ -19,10 +20,18 @@ import { envMat, insidePolygon, linearTint } from './_geo.js';
 const { diameter, height, step: STEP, jitter: JITTER } = DIMS.wheatTuft;
 
 function bladeColors(t, root, mid, frost) {
-  if (t < 0.4) return root.clone().lerp(mid, t / 0.4);
-  if (t < 0.74) return mid.clone();
-  return mid.clone().lerp(frost, Math.min(1, (t - 0.74) / 0.2));
+  let c;
+  if (t < 0.4) c = root.clone().lerp(mid, t / 0.4);
+  else if (t < 0.8) c = mid.clone();
+  else c = mid.clone().lerp(frost, Math.min(1, (t - 0.8) / 0.14));
+  // 丛根压暗（叶丛里互相遮挡），原片叶缝里是深橙褐。
+  if (t < 0.36) c.multiplyScalar(0.5 + 0.5 * (t / 0.36) ** 0.8);
+  return c;
 }
+
+/** 折叶背光的半片：原片每片叶一半柠檬黄、一半橙金，霜尖也跟着暗一档。 */
+const HALF = new THREE.Color('#EEB52C');
+const HALF_FROST = new THREE.Color('#F5D27A');
 
 const RINGS = [0, 0.22, 0.44, 0.62, 0.78, 0.9, 1];
 
@@ -33,29 +42,30 @@ function tuftGeometry() {
   const frost = new THREE.Color(HEX.wheatFrost);
   const pos = [];
   const col = [];
-  const blades = 18;
+  const blades = 22;
   const radius = diameter / 2;
   for (let b = 0; b < blades; b += 1) {
     // 原片的麦丛像一束喷泉：叶基挤在丛心，外圈叶越往上越向外弯，中间几片直立最高。
     const ang = (b / blades) * Math.PI * 2 + (random() - 0.5) * 0.6;
     const inner = b % 3 === 0;
-    const baseR = radius * (inner ? 0.05 + random() * 0.15 : 0.26 + random() * 0.36);
+    const baseR = radius * (inner ? 0.05 + random() * 0.15 : 0.32 + random() * 0.42);
     const out = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
     const face = out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (random() - 0.5) * 0.7);
     const side = new THREE.Vector3(-face.z, 0, face.x);
     const h = height * (inner ? 0.9 + random() * 0.1 : 0.68 + random() * 0.24);
-    const flare = radius * (inner ? 0.1 + random() * 0.12 : 0.3 + random() * 0.3);
-    const halfW = (inner ? 0.12 : 0.115 + random() * 0.03) / 2;
+    const flare = radius * (inner ? 0.06 + random() * 0.1 : 0.16 + random() * 0.2);
+    const halfW = (inner ? 0.18 : 0.17 + random() * 0.04) / 2;
     const fold = 0.38;
     const ring = RINGS.map((t) => {
       const spine = out.clone().multiplyScalar(baseR + flare * t ** 1.7);
       spine.y = h * t - flare * 0.2 * t ** 3;
-      const w = halfW * (t < 0.4 ? 0.62 + t * 0.95 : Math.max(0, (1 - t) / 0.6) ** 0.9);
+      const w = halfW * (t < 0.4 ? 0.62 + t * 0.95 : Math.max(0, (1 - t) / 0.6) ** 0.65);
       return {
         l: spine.clone().addScaledVector(side, -w),
         c: spine.clone().addScaledVector(face, w * fold),
         r: spine.clone().addScaledVector(side, w),
         color: bladeColors(t, root, mid, frost),
+        half: bladeColors(t, root, HALF, HALF_FROST),
       };
     });
     const tri = (p, q, r, cp, cq, cr) => {
@@ -68,8 +78,8 @@ function tuftGeometry() {
       const n = ring[s + 1];
       tri(a.l, n.l, a.c, a.color, n.color, a.color);
       if (s < last - 1) tri(a.c, n.l, n.c, a.color, n.color, n.color);
-      tri(a.c, n.c, a.r, a.color, n.color, a.color);
-      if (s < last - 1) tri(a.r, n.c, n.r, a.color, n.color, n.color);
+      tri(a.c, n.c, a.r, a.half, n.half, a.half);
+      if (s < last - 1) tri(a.r, n.c, n.r, a.half, n.half, n.half);
     }
   }
   const geo = new THREE.BufferGeometry();

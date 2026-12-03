@@ -27,8 +27,8 @@ const SPEC_HEX = [
   '#B3ADA6', '#B6D4EA', '#B87E48', '#B8F2FF', '#BD8854', '#BF7030', '#C0DAE9', '#C1AFA8',
   '#C57C3D', '#C88F5C', '#C98612', '#C9D3E0', '#CC9A0A', '#CE8847', '#D0571C', '#D1A87C',
   '#D39D6E', '#DA8200', '#DDB7C6', '#E1E2EC', '#E2E6EE', '#E87421', '#E9E0E5', '#ECEBF4',
-  '#EEF2F8', '#EFECE8', '#F0B66D', '#F0F4FA', '#F2FAFF', '#F5F7FA', '#F8CC24', '#F8D424',
-  '#FBD95E', '#FFE566', '#FFF078', '#FFF4DC', '#FFFFFF',
+  '#EEF2F8', '#EFECE8', '#F0B66D', '#F0F4FA', '#F2FAFF', '#F5F7FA', '#F8D424', '#FAD62A',
+  '#FBD95E', '#FFE566', '#FFF078', '#FFF4D0', '#FFFFFF',
 ];
 
 test('palette contains every spec hex', () => {

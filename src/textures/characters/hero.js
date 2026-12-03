@@ -12,6 +12,7 @@
  *   皮件   #8A5435（暗 #6E4128）粒面、压线、铜扣。
  *   手套   #3A3A40 针织；靴 #493D37 皮面与系带；绑腿暗棕。
  * helper1 加黄色领巾 #F2C230（画在 EXTRA）和左胸原创小徽章。
+ * helper2 是青色光面短棉袄 #14AED3：无绗缝，拉链、插袋、下摆罗纹、浅褶明暗；额前白头带画在 EXTRA。
  */
 
 import { getTexture } from '../texCache.js';
@@ -57,7 +58,92 @@ function bodyX(u) {
 const C = { coat: HEX.coat, coatShade: HEX.coatShade };
 const HELPER2 = Object.freeze({ coat: '#14AED3', coatShade: '#0B86A8', leg: '#73707A', mitten: '#5A3E2E' });
 
+/**
+ * helper2 的光面短棉袄（t61.00）：没有绗缝，大块纯色靠细节撑：前中拉链（齿 + 拉头）、立领压线、
+ * 左胸一道拉链插袋、两只斜插袋带盖、侧缝、下摆罗纹，腋下、腰侧和肘弯几道浅褶的明暗。
+ */
+function paintSmoothCoat(ctx, rng) {
+  const R = REGION.BODY;
+  fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.03, twill: 0.018, period: 3 }), R);
+  const seam = tone(C.coatShade, 0.95, 0.6);
+  const stitchCss = 'rgba(190,240,255,0.5)';
+  // 褶：一条暗一条亮成对，弯向腰侧。
+  const crease = (x, y, len, a) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    softBlob(ctx, 0, 0, len, 7, 'rgba(0,50,80,0.16)');
+    softBlob(ctx, 0, -9, len * 0.8, 5, 'rgba(255,255,255,0.12)');
+    ctx.restore();
+  };
+  wrapX(ctx, R, () => {
+    for (const u of [0.25, 0.75]) {
+      line(ctx, [[bodyX(u), R.y], [bodyX(u), R.y + R.h]], seam, 2.5);
+      stitch(ctx, [[bodyX(u) + 5, R.y], [bodyX(u) + 5, R.y + R.h]], { color: stitchCss, width: 1.1, dash: [4, 4] });
+      for (let i = 0; i < 3; i += 1) crease(bodyX(u + (u < 0.5 ? -0.03 : 0.03)), bodyY(0.6 - i * 0.07), 40 + rng() * 16, (u < 0.5 ? 1 : -1) * (0.4 + rng() * 0.2));
+    }
+    // 后背两道竖向的长褶。
+    for (const u of [0.44, 0.56]) crease(bodyX(u), bodyY(0.5), 70, Math.PI / 2 + (u - 0.5) * 2);
+    // 前中拉链：深色布带 + 交错的银齿 + 拉头在领口下。
+    const zx = bodyX(0);
+    ctx.fillStyle = tone(C.coatShade, 0.75);
+    ctx.fillRect(zx - 7, R.y, 14, R.h);
+    for (let y = R.y + 2; y < R.y + R.h; y += 7) {
+      ctx.fillStyle = '#C9D2DA';
+      ctx.fillRect(zx - 5, y, 4, 3);
+      ctx.fillRect(zx + 1, y + 3.5, 4, 3);
+    }
+    stitch(ctx, [[zx - 11, R.y], [zx - 11, R.y + R.h]], { color: stitchCss, width: 1.2, dash: [4, 3] });
+    stitch(ctx, [[zx + 11, R.y], [zx + 11, R.y + R.h]], { color: stitchCss, width: 1.2, dash: [4, 3] });
+    ctx.fillStyle = '#E4EAF0';
+    roundRect(ctx, zx - 6, bodyY(0.66), 12, 26, 4);
+    ctx.fill();
+    ctx.fillStyle = '#7E8C99';
+    ctx.fillRect(zx - 2, bodyY(0.66) + 6, 4, 14);
+    // 左胸拉链插袋（角色左手边 = u 偏 +）。
+    line(ctx, [[bodyX(0.08), bodyY(0.6)], [bodyX(0.16), bodyY(0.585)]], tone(C.coatShade, 0.7), 5);
+    line(ctx, [[bodyX(0.08), bodyY(0.6) - 4], [bodyX(0.16), bodyY(0.585) - 4]], 'rgba(255,255,255,0.25)', 1.5);
+    // 两只斜插袋：袋盖暗一档、上沿一道压线。
+    for (const s2 of [-1, 1]) {
+      const x0 = bodyX(s2 * 0.07);
+      const x1 = bodyX(s2 * 0.17);
+      const y0 = bodyY(0.47);
+      const y1 = bodyY(0.42);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x1, y1 + 22);
+      ctx.lineTo(x0, y0 + 22);
+      ctx.closePath();
+      ctx.fillStyle = tone(C.coat, 0.9);
+      ctx.fill();
+      ctx.strokeStyle = seam;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+      stitch(ctx, [[x0, y0 + 5], [x1, y1 + 5]], { color: stitchCss, width: 1.2, dash: [4, 3] });
+      softBlob(ctx, (x0 + x1) / 2, (y0 + y1) / 2 + 26, 50, 8, 'rgba(0,50,80,0.18)');
+    }
+  });
+  // 立领：领口一圈压线（被白帽檐和面罩盖住一半）。
+  stitch(ctx, [[R.x, bodyY(0.67)], [R.x + R.w, bodyY(0.67)]], { color: stitchCss, width: 1.2, dash: [4, 3] });
+  // 下摆罗纹。
+  const hemTop = bodyY(0.39);
+  const hem = { x: R.x, y: hemTop, w: R.w, h: bodyY(0.35) - hemTop };
+  knitRibs(ctx, rng, hem, { hex: tone(C.coat, 0.88), ribW: 9, vStep: 7, depth: 0.16 });
+  line(ctx, [[R.x, hemTop], [R.x + R.w, hemTop]], seam, 2.5);
+  verticalShade(ctx, R, [
+    [0, 'rgba(255,255,255,0.14)'],
+    [0.25, 'rgba(255,255,255,0.03)'],
+    [0.45, 'rgba(0,40,70,0.06)'],
+    [0.6, 'rgba(0,40,70,0.14)'],
+    [1, 'rgba(0,40,70,0.2)'],
+  ]);
+}
+
 function paintCoat(ctx, rng, variant) {
+  if (variant === 'helper2') return paintSmoothCoat(ctx, rng);
   const R = REGION.BODY;
   fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
   // 横格：腰带以上 4 格，以下 3 格（下摆更宽）。
@@ -89,7 +175,6 @@ function paintCoat(ctx, rng, variant) {
     [1, 'rgba(0,30,60,0.22)'],
   ]);
 
-  if (variant === 'helper2') return;
   const strapW = 38;
   const beltY = bodyY(0.42);
   const leatherOpts = { width: strapW, hex: HEX.strap, darkHex: HEX.strapShade };
@@ -202,10 +287,22 @@ function paintBadge(ctx, x, y) {
 
 function paintSleeve(ctx, rng, variant) {
   const R = REGION.SLEEVE;
-  fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
-  const rows = [];
-  for (let i = 0; i <= 5; i += 1) rows.push(R.y + (R.h * i) / 5);
-  wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: C.coat, seamHex: tone(C.coatShade, 0.95, 0.7), stitchCss: STITCH_BLUE, puff: 0.24 }));
+  if (variant === 'helper2') {
+    // 光面袖：肘弯两三道浅褶。
+    fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.03, twill: 0.018, period: 3 }), R);
+    for (const u of [0.0, 1.0]) {
+      for (let i = 0; i < 3; i += 1) {
+        const y = R.y + R.h * (0.52 + i * 0.06);
+        softBlob(ctx, R.x + R.w * u, y, 60, 6, 'rgba(0,50,80,0.18)');
+        softBlob(ctx, R.x + R.w * u, y - 8, 46, 4, 'rgba(255,255,255,0.12)');
+      }
+    }
+  } else {
+    fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.045, twill: 0.03 }), R);
+    const rows = [];
+    for (let i = 0; i <= 5; i += 1) rows.push(R.y + (R.h * i) / 5);
+    wrapX(ctx, R, () => quilt(ctx, R, rows, { hex: C.coat, seamHex: tone(C.coatShade, 0.95, 0.7), stitchCss: STITCH_BLUE, puff: 0.24 }));
+  }
   // 内侧接缝（u=0.5 朝后、贴身那面），压暗一些。
   wrapX(ctx, R, () => {
     line(ctx, [[R.x + R.w * 0.5, R.y], [R.x + R.w * 0.5, R.y + R.h]], tone(C.coatShade, 0.9, 0.6), 3);
@@ -236,8 +333,19 @@ function paintSleeve(ctx, rng, variant) {
   ]);
 }
 
-function paintHood(ctx, rng) {
+function paintHood(ctx, rng, variant) {
   const R = REGION.HEAD;
+  if (variant === 'helper2') {
+    // 光面兜帽：只有后中一道缝，帽顶受光。
+    fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.03, twill: 0.018, period: 3 }), R);
+    wrapX(ctx, R, () => {
+      const x = R.x + R.w * 0.5;
+      line(ctx, [[x, R.y], [x, R.y + R.h * 0.92]], tone(C.coatShade, 0.9, 0.6), 2.5);
+      stitch(ctx, [[x + 5, R.y], [x + 5, R.y + R.h * 0.92]], { color: 'rgba(190,240,255,0.5)', width: 1.1, dash: [4, 4] });
+    });
+    verticalShade(ctx, R, [[0, 'rgba(255,255,255,0.2)'], [0.4, 'rgba(255,255,255,0.04)'], [1, 'rgba(0,40,70,0.22)']]);
+    return;
+  }
   fillTile(ctx, fabricTile(rng, C.coat, { amp: 0.04, twill: 0.028 }), R);
   // 球面经线方向的缝：后中一道、两侧各一道，一路收到帽顶。
   wrapX(ctx, R, () => {
@@ -575,6 +683,13 @@ function paintScarf(ctx, rng) {
   verticalShade(ctx, R, [[0, 'rgba(120,80,0,0.25)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(120,80,0,0.25)']]);
 }
 
+/** helper2 的 EXTRA：额前白针织头带。 */
+function paintHelper2Extra(ctx, rng) {
+  const R = REGION.EXTRA;
+  knitRibs(ctx, rng, R, { hex: '#EEF1F4', ribW: 9, vStep: 8, depth: 0.12 });
+  verticalShade(ctx, R, [[0, 'rgba(120,130,150,0.3)'], [0.3, 'rgba(0,0,0,0)'], [0.7, 'rgba(0,0,0,0)'], [1, 'rgba(120,130,150,0.3)']]);
+}
+
 function painter(variant) {
   return (ctx, w, h, rng) => {
     C.coat = variant === 'helper2' ? HELPER2.coat : HEX.coat;
@@ -583,7 +698,7 @@ function painter(variant) {
     ctx.fillRect(0, 0, w, h);
     paintCoat(ctx, rng, variant);
     paintSleeve(ctx, rng, variant);
-    paintHood(ctx, rng);
+    paintHood(ctx, rng, variant);
     paintFur(ctx, rng);
     paintLeather(ctx, rng);
     paintBoot(ctx, rng);
@@ -592,6 +707,7 @@ function painter(variant) {
     if (variant === 'helper2') paintMaskedFace(ctx, rng);
     else paintFace(ctx, rng);
     if (variant === 'helper1') paintScarf(ctx, rng);
+    if (variant === 'helper2') paintHelper2Extra(ctx, rng);
   };
 }
 

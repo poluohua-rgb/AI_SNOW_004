@@ -9,7 +9,7 @@
  */
 
 import * as THREE from 'three';
-import { HEX, SHADE_TINT } from '../../config/palette.js';
+import { HEX, SHADOW_TINT } from '../../config/palette.js';
 import { groundTexture } from '../../textures/env/ground.js';
 import { DIMS } from './dims.js';
 import {
@@ -35,7 +35,7 @@ function materials() {
   if (!rimMat) {
     rimMat = envMat({ color: HEX.poolFrame, tint: tintFromPair(HEX.poolFrame, HEX.poolFrameShade) });
     rimMat.name = 'env.poolRim';
-    iceMat = envMat({ map: groundTexture('ice'), tint: linearTint(SHADE_TINT.snow) });
+    iceMat = envMat({ map: groundTexture('ice'), tint: linearTint(SHADOW_TINT.ice) });
     iceMat.name = 'env.poolIce';
   }
   return { rimMat, iceMat };

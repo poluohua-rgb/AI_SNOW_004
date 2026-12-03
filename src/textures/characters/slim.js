@@ -5,7 +5,7 @@
  * 原创程序绘制，配色对照 t13.00 / t58.50 / t62.00（排队顾客、2 号帮手）和 70.9 s（黄衣顾客）：
  *   helper2        青色针织帽 #1AD1E7 罗纹 + 白绒帽檐 #F2F2F2，白色针织面罩，
  *                  青色卫衣（袋鼠兜压线、下摆白边），灰裤 #6B6E75，棕手套与靴 #6A4630（白绒靴口）。
- *   customerCyan   深炭灰尖兜帽 #2B2E35，白绒大毛领 #EDEDED，青色绗缝短夹克（拉链、白袖口），
+ *   customerCyan   灰色针织帽 #5F656D（竖罗纹、深一档的翻边），白绒大毛领 #EDEDED，青色短夹克（拉链、白袖口），
  *                  深色裤 #33363D，高筒毛靴（灰褐长毛 + 浅灰鞋底）。
  *   customerYellow 同上，夹克 #F4C51E（缝处 #C99A12）。
  */
@@ -32,6 +32,9 @@ import {
   wrapX,
 } from './paint.js';
 
+/** 顾客针织帽：t34.50 实测亮面 #61676F、高光 #727C86。 */
+const BEANIE = '#5F656D';
+
 const LOOK = {
   helper2: {
     jacket: HEX.cyanCloth,
@@ -46,7 +49,7 @@ const LOOK = {
   customerCyan: {
     jacket: HEX.cyanCloth,
     jacketShade: '#12A4B8',
-    head: HEX.hood,
+    head: BEANIE,
     fur: HEX.collarFur,
     pants: HEX.hoodPants,
     boots: '#5C4C42',
@@ -56,7 +59,7 @@ const LOOK = {
   customerYellow: {
     jacket: HEX.yellowJacket,
     jacketShade: HEX.yellowJacketShade,
-    head: HEX.hood,
+    head: BEANIE,
     fur: HEX.collarFur,
     pants: HEX.hoodPants,
     boots: '#5C4C42',
@@ -167,14 +170,20 @@ function paintHead(ctx, rng, look) {
     verticalShade(ctx, R, [[0, 'rgba(255,255,255,0.2)'], [0.12, 'rgba(0,0,0,0.12)'], [0.3, 'rgba(255,255,255,0.05)'], [1, 'rgba(0,40,60,0.18)']]);
     return;
   }
-  // 尖兜帽：深炭灰厚呢，前檐一圈压线，后中缝。
-  fillTile(ctx, fabricTile(rng, look.head, { amp: 0.07, twill: 0.04, fleck: 0.5 }), R);
-  wrapX(ctx, R, () => {
-    line(ctx, [[R.x + R.w * 0.75, R.y], [R.x + R.w * 0.75, R.y + R.h]], tone(look.head, 0.6), 3);
-    stitch(ctx, [[R.x + R.w * 0.75 + 6, R.y + 10], [R.x + R.w * 0.75 + 6, R.y + R.h]], { color: 'rgba(160,170,185,0.5)', width: 1.3, dash: [4, 4] });
-    stitch(ctx, [[R.x + R.w * 0.75 - 6, R.y + 10], [R.x + R.w * 0.75 - 6, R.y + R.h]], { color: 'rgba(160,170,185,0.5)', width: 1.3, dash: [4, 4] });
-  });
-  verticalShade(ctx, R, [[0, 'rgba(255,255,255,0.22)'], [0.4, 'rgba(255,255,255,0.05)'], [1, 'rgba(0,0,0,0.25)']]);
+  // 灰色针织帽：帽身竖罗纹往帽顶收，下沿 28% 是翻边（横向一道折痕、罗纹更粗更暗）。
+  // 帽顶 v>0.86 收针处压暗一点，翻边上沿一道受光的棱。
+  knitRibs(ctx, rng, R, { hex: look.head, ribW: 13, vStep: 9, depth: 0.22 });
+  const cuffTop = R.y + R.h * 0.72;
+  const cuff = { x: R.x, y: cuffTop, w: R.w, h: R.y + R.h - cuffTop };
+  knitRibs(ctx, rng, cuff, { hex: tone(look.head, 0.8), ribW: 16, vStep: 10, depth: 0.26 });
+  line(ctx, [[R.x, cuffTop + 2], [R.x + R.w, cuffTop + 2]], tint(look.head, 0.28, 0.85), 3);
+  line(ctx, [[R.x, cuffTop - 3], [R.x + R.w, cuffTop - 3]], tone(look.head, 0.5, 0.8), 3);
+  // 起球的绒点。
+  for (let i = 0; i < 160; i += 1) {
+    ctx.fillStyle = rng() < 0.5 ? tint(look.head, 0.3, 0.5) : tone(look.head, 0.7, 0.5);
+    ctx.fillRect(R.x + rng() * R.w, R.y + rng() * R.h, 2, 2);
+  }
+  verticalShade(ctx, R, [[0, 'rgba(0,0,0,0.25)'], [0.12, 'rgba(255,255,255,0.18)'], [0.45, 'rgba(255,255,255,0.04)'], [0.72, 'rgba(0,0,0,0.08)'], [1, 'rgba(0,0,0,0.28)']]);
 }
 
 function paintFur(ctx, rng, look) {

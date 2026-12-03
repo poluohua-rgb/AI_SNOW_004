@@ -2,8 +2,9 @@
  * OWNER: WP04
  * createChicken(seedIndex) -> { root, update({ flap, phase, cycle, reveal, sit }, t), seed }
  *
- * 尺寸：高 0.68（爪到冠），宽 0.29 × 长 0.44（喙到尾羽）；按 t72.00 鸡和鸡舍、冰池的并排比例定。
- * 水滴形胖身子（车床体），大头、凸出的大白眼、黄喙、红冠和肉垂，奶黄扇形翅膀，橙红尾羽簇。
+ * 尺寸：高 0.76（爪到喙尖），宽 0.37 × 长 0.56（胸到尾羽）；按 t72.00 鸡和鸡舍、冰池的并排比例定。
+ * 压扁的椭球胖身子，橙色葫芦颈一路长到小圆头；头仰着，喙朝前上、大白眼长在头顶，
+ * 冠和肉垂红，奶黄翅膀贴身往后，橙红方头尾羽成扇。
  * 原点在脚底中心，面向 +Z。
  *
  *   root
@@ -34,18 +35,23 @@ const CAN_PAINT = typeof document !== 'undefined';
 const DEG = Math.PI / 180;
 const A = CHICKEN_ATLAS;
 
-/** 车床轮廓 [半径, y]，由下往上：圆底、最宽在 0.24、收到颈口 0.6。 */
-const PROFILE = [
-  [0.001, 0.035], [0.08, 0.042], [0.135, 0.075], [0.163, 0.13], [0.175, 0.2], [0.174, 0.26],
-  [0.163, 0.33], [0.142, 0.4], [0.115, 0.47], [0.092, 0.54], [0.072, 0.6], [0.001, 0.63],
+/** 颈胸车床轮廓 [半径, y]：从身子里长出来，一路收到头底，像个葫芦颈。 */
+const NECK_PROFILE = [
+  [0.001, 0.17], [0.12, 0.19], [0.158, 0.27], [0.152, 0.35], [0.128, 0.43],
+  [0.104, 0.51], [0.092, 0.58], [0.086, 0.65], [0.001, 0.69],
 ];
-const BODY_TOP = 0.63;
-const NECK = [0, 0.54, 0.05];
-const HEAD_R = 0.112;
-/** 胸往前挺：每升高 1 单位 z 前移 SHEAR。 */
-const SHEAR = 0.16;
+const NECK_Z = 0.1;
+/** 身子：压扁拉长的椭球，尾端微翘。 */
+const BODY_C = [0, 0.235, -0.05];
+const BODY_R = [0.205, 0.2, 0.275];
+const BODY_TOP = BODY_C[1] + BODY_R[1];
+const NECK = [0, 0.58, 0.15];
+const HEAD_R = 0.1;
+/** 颈往前探：每升高 1 单位 z 前移 SHEAR。 */
+const SHEAR = 0.1;
 const SIT_DROP = 0.05;
-const LOOK_UP = -32 * DEG;
+/** 头的几何本身就是仰着的（喙朝前上、眼睛在头顶），枢轴只再微仰一点。 */
+const LOOK_UP = -8 * DEG;
 /** 轮廓按 0.86 高建，整体缩到 PROP.chicken.height。 */
 const MODEL_SCALE = PROP.chicken.height / 0.86;
 
@@ -85,21 +91,27 @@ function sphereFront(r, w, h) {
 }
 
 function torsoGeometry() {
-  const pts = PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
-  const lathe = new THREE.LatheGeometry(pts, 14, Math.PI);
-  lathe.scale(1, 1, 1.1);
-  vByHeight(lathe, 0, BODY_TOP);
-  const body = toRect(shear(lathe, SHEAR), RG.BODY, A);
-  const parts = [body];
-  // 尾羽：7 片叶形羽成扇，从后腰向后、向两侧散开（t72.00 里像一圈蓬松的橙红裙边）。
-  for (let i = 0; i < 7; i += 1) {
-    const a = (i - 3) * 24 * DEG;
-    const len = 1.5 - Math.abs(i - 3) * 0.12;
-    const f = toRect(new THREE.SphereGeometry(0.075, 6, 5), RG.TAIL, A);
-    place(f, { pos: [0, 0.075 * len, 0], scale: [0.5, len, 0.24] });
-    place(f, { rot: [-1.0, 0, a] });
-    place(f, { pos: [0, 0.22, -0.16] });
-    parts.push(f);
+  const body = sphereFront(1, 18, 12);
+  place(body, { scale: BODY_R, rot: [0.14, 0, 0], pos: BODY_C });
+  vByHeight(body, BODY_C[1] - BODY_R[1], BODY_TOP);
+  const parts = [toRect(body, RG.BODY, A)];
+  const neck = new THREE.LatheGeometry(NECK_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 16);
+  neck.scale(1, 1, 1.08);
+  vByHeight(neck, 0.18, 0.7);
+  shear(neck, SHEAR);
+  parts.push(toRect(place(neck, { pos: [0, 0, NECK_Z] }), RG.HEAD, A));
+  // 尾羽：两层方头羽片成扇，从后腰向后、略向上散开（t72.00 里一簇橙红的方头裙边）。
+  for (let layer = 0; layer < 2; layer += 1) {
+    const n = layer === 0 ? 6 : 5;
+    for (let i = 0; i < n; i += 1) {
+      const a = (i - (n - 1) / 2) * (layer === 0 ? 0.36 : 0.34);
+      const len = 1 - Math.abs(i - (n - 1) / 2) * 0.08;
+      const f = toRect(roundedBoxGeo(0.07, 0.035, 0.17 * len), RG.TAIL, A);
+      place(f, { pos: [0, 0, -0.085 * len] });
+      place(f, { rot: [layer === 0 ? 0.15 : 0.55, a, 0] });
+      place(f, { pos: [0, 0.15 + layer * 0.07, -0.27 + layer * 0.03] });
+      parts.push(f);
+    }
   }
   // 爪：两根短腿 + 三趾，卧着时藏进肚下。
   for (const s of [1, -1]) {
@@ -113,42 +125,65 @@ function torsoGeometry() {
   return merge(parts);
 }
 
+function roundedBoxGeo(w, h, d) {
+  const g = new THREE.SphereGeometry(0.5, 8, 6);
+  // 球压成方头羽片：x、y 方向拉方一点。
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const k = 1 + 0.35 * (1 - Math.abs(z) * 2);
+    pos.setXYZ(i, Math.max(-0.5, Math.min(0.5, x * k)) * w, y * h, z * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** 方向 dir（未归一）上距头心 r 的点。 */
+function onHead(dir, r = HEAD_R) {
+  const v = new THREE.Vector3(...dir).normalize().multiplyScalar(r);
+  return [v.x, v.y + HEAD_C[1], v.z + HEAD_C[2]];
+}
+const HEAD_C = [0, 0.085, 0.0];
+const BEAK_DIR = [0, 0.72, 0.7];
+
 function headGeometry() {
   const parts = [];
-  const head = toRect(sphereFront(HEAD_R, 12, 9), RG.HEAD, A);
-  parts.push(place(head, { pos: [0, 0.09, 0.02], scale: [1, 1.02, 1.04] }));
-  // 喙：上喙一个圆锥朝前，下喙小一号。
-  const upper = toRect(new THREE.ConeGeometry(0.032, 0.075, 8, 1), RG.BEAK, A);
-  parts.push(place(place(upper, { rot: [Math.PI / 2, 0, 0] }), { pos: [0, 0.095, 0.155] }));
-  const lower = toRect(new THREE.ConeGeometry(0.02, 0.045, 5, 1), RG.BEAK, A);
-  parts.push(place(place(lower, { rot: [Math.PI / 2 + 0.25, 0, 0] }), { pos: [0, 0.07, 0.138] }));
-  // 冠：三颗压扁的红球，中间最大；肉垂：喙下一颗。
-  [[0.055, 0.024], [0.015, 0.03], [-0.025, 0.024]].forEach(([z, r], i) => {
+  const head = toRect(sphereFront(HEAD_R, 14, 10), RG.HEAD, A);
+  parts.push(place(head, { pos: HEAD_C, scale: [1, 1.04, 1.06] }));
+  // 喙：朝前上方的短锥（原片里鸡都仰头看天，喙尖朝上）。
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...BEAK_DIR).normalize());
+  const eul = new THREE.Euler().setFromQuaternion(q);
+  const upper = toRect(new THREE.ConeGeometry(0.03, 0.075, 8, 1), RG.BEAK, A);
+  parts.push(place(place(upper, { pos: [0, 0.035, 0] }), { rot: [eul.x, eul.y, eul.z], pos: onHead(BEAK_DIR, HEAD_R * 0.92) }));
+  // 冠：喙后头顶两颗小红球；肉垂：喙下一颗。
+  [[[0, 1, -0.15], 0.026], [[0, 0.85, -0.5], 0.022]].forEach(([d, r]) => {
     const c = toRect(new THREE.SphereGeometry(r, 7, 5), RG.COMB, A);
-    parts.push(place(c, { pos: [0, 0.205 + (i === 1 ? 0.012 : 0), z], scale: [0.6, 1.1, 1] }));
+    parts.push(place(c, { pos: onHead(d, HEAD_R * 0.98), scale: [0.6, 1.1, 1] }));
   });
-  const wattle = toRect(new THREE.SphereGeometry(0.022, 6, 5), RG.WATTLE, A);
-  parts.push(place(wattle, { pos: [0, 0.035, 0.125], scale: [0.8, 1.5, 0.8] }));
+  const wattle = toRect(new THREE.SphereGeometry(0.02, 6, 5), RG.WATTLE, A);
+  parts.push(place(wattle, { pos: onHead([0, 0.35, 1], HEAD_R * 0.98), scale: [0.8, 1.4, 0.8] }));
   return merge(parts);
 }
 
-/** 眼睛单独一网格（不描边，球太小描边会糊成黑点）：眼白 + 黑瞳，瞳孔朝前上方。 */
+/** 眼睛单独一网格（不描边，球太小描边会糊成黑点）：大眼白长在头顶两侧，黑瞳朝上看。 */
 function eyesGeometry() {
   const parts = [];
   for (const s of [1, -1]) {
-    const c = [s * 0.072, 0.135, 0.085];
-    parts.push(place(toRect(new THREE.SphereGeometry(0.042, 8, 6), RG.EYE, A), { pos: c, scale: [0.9, 1.05, 0.9] }));
-    const dir = new THREE.Vector3(s * 0.55, 0.35, 0.75).normalize().multiplyScalar(0.032);
+    const c = onHead([s * 0.62, 0.62, 0.42], HEAD_R * 0.72);
+    parts.push(place(toRect(new THREE.SphereGeometry(0.047, 10, 8), RG.EYE, A), { pos: c }));
+    const dir = new THREE.Vector3(s * 0.3, 0.85, 0.45).normalize().multiplyScalar(0.036);
     parts.push(place(toRect(new THREE.SphereGeometry(0.019, 6, 5), RG.PUPIL, A), { pos: [c[0] + dir.x, c[1] + dir.y, c[2] + dir.z] }));
   }
   return merge(parts);
 }
 
-/** 收着的翅膀贴在身侧偏后，翅尖朝后下（t72.00 背上那片金黄羽）；拍翅时绕翅根向外上掀。 */
+/** 收着的翅膀斜搭在背上两侧（原片背上是一大片金黄折羽），沿身子往后，翅尖朝后下；拍翅时绕翅根向外上掀。 */
 function wingGeometry(side) {
-  const g = toRect(new THREE.SphereGeometry(0.12, 10, 7), RG.WING, A);
-  place(g, { scale: [0.2, 0.72, 1.45] });
-  return place(g, { rot: [0.38, 0, side * 0.06], pos: [-side * 0.006, -0.06, -0.07] });
+  const g = toRect(new THREE.SphereGeometry(0.12, 12, 8), RG.WING, A);
+  place(g, { scale: [0.42, 0.9, 1.8] });
+  return place(g, { rot: [0.3, 0, side * 0.62], pos: [-side * 0.04, 0.0, -0.1] });
 }
 
 /**
@@ -166,7 +201,7 @@ export function createChicken(seedIndex = 0) {
   addMesh(head, headGeometry(), material, 'headMesh');
   addMesh(head, eyesGeometry(), material, 'eyes', false);
   const wings = [1, -1].map((s) => {
-    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.138, 0.43, 0.0]);
+    const w = pivot(body, s > 0 ? 'wingL' : 'wingR', [s * 0.178, 0.35, 0.0]);
     addMesh(w, wingGeometry(s), material, s > 0 ? 'wingMeshL' : 'wingMeshR');
     return w;
   });

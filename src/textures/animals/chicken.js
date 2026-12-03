@@ -2,9 +2,9 @@
  * OWNER: WP04
  * 胖鸡图集（512×512，每只一张，种子只微调羽色和羽片排布）+ 木巢贴图（256×256）。
  *
- * 对照 t72.00（f=2160）：头、颈、胸前橙（#E87421），下腹与两侧奶黄（#F0B66D）一排排鳞片状羽，
- * 翅膀奶黄扇形、羽尖带橙，尾羽橙红（#D0571C）成簇，冠和肉垂红（#D8262B），喙黄（#F6C21B），
- * 爪灰褐（#8A7A6A）。羽片上沿压暗、中间提亮，描一道深一号的羽缘，叠细羽枝笔触。
+ * 对照 t72.00（f=2160）：头、颈、胸前是一整片光滑的饱和橙（#F7841A），下腹与两侧奶黄（#EEB86C）
+ * 大片鳞羽、羽缘金褐，翅膀金黄（#EEAA2A）、羽尖带橙，尾羽橙红（#E2622E）方头成簇，冠和肉垂红，
+ * 喙黄，爪灰褐。羽片上沿压暗、中间提亮，描一道深一号的羽缘，叠细羽枝笔触。
  */
 
 import { getTexture } from '../texCache.js';
@@ -33,9 +33,14 @@ export const CHICKEN_REGION = Object.freeze({
 });
 
 /** 胸前橙色“围兜”的下沿（v），两侧到背后升高到 ORANGE_SIDE_V。 */
-const ORANGE_FRONT_V = 0.3;
-const ORANGE_SIDE_V = 0.52;
+const ORANGE_FRONT_V = 0.58;
+const ORANGE_SIDE_V = 1.5;
 const FEET = '#8A7A6A';
+/** t72.00 实测亮面：颈胸 #F88513，下腹奶黄 #ECB26B，翅膀金黄 #EDA51D，尾羽 #E2622E。 */
+const CHEST = '#F7841A';
+const BELLY = '#EEB86C';
+const WING = '#EEAA2A';
+const TAIL = '#E2622E';
 
 function toHex(c) {
   return `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
@@ -61,7 +66,7 @@ function scale(ctx, rng, x, y, w, h, hex, edgeHex) {
   ctx.closePath();
   const g = ctx.createLinearGradient(0, y - h * 0.2, 0, y + h);
   g.addColorStop(0, tone(hex, 0.86));
-  g.addColorStop(0.55, tint(hex, 0.18));
+  g.addColorStop(0.55, tint(hex, 0.08));
   g.addColorStop(1, hex);
   ctx.fillStyle = g;
   ctx.fill();
@@ -112,11 +117,11 @@ function paintBody(ctx, rng, look) {
   ctx.beginPath();
   ctx.rect(r.x, r.y, r.w, r.h);
   ctx.clip();
-  const rows = 10;
+  const rows = 7;
   for (let row = 0; row < rows; row += 1) {
-    const v = 0.04 + (row / rows) * 0.9;
-    const y = r.y + r.h * (1 - v) - 12;
-    const fw = 44 - row * 1.6;
+    const v = 0.04 + (row / rows) * 0.92;
+    const y = r.y + r.h * (1 - v) - 16;
+    const fw = 58 - row * 2;
     const n = Math.ceil(r.w / fw) + 1;
     for (let i = 0; i < n; i += 1) {
       const u = (i + (row % 2) * 0.5) / (n - 1);
@@ -126,9 +131,9 @@ function paintBody(ctx, rng, look) {
       const orange = v > edge;
       const hex = orange
         ? lerpHex(look.orange, look.orangeLight, rng() * 0.5)
-        : lerpHex(look.belly, look.bellyLight, rng() * 0.6);
-      const edgeHex = orange ? tone(look.orange, 0.82, 0.4) : tone(look.orange, 1, 0.3);
-      scale(ctx, rng, x, y, fw * 1.05, fw * 0.9, hex, edgeHex);
+        : lerpHex(look.belly, look.wing, rng() * 0.35);
+      const edgeHex = orange ? tone(look.orange, 0.82, 0.4) : tone(look.wing, 0.62, 0.75);
+      if (!orange) scale(ctx, rng, x, y, fw * 1.05, fw * 0.9, hex, edgeHex);
     }
   }
   ctx.restore();
@@ -153,14 +158,14 @@ function paintHead(ctx, rng, look) {
   // 细绒羽：短笔触，向后（u 远离 0.5）向下。
   ctx.save();
   ctx.lineCap = 'round';
-  for (let i = 0; i < 900; i += 1) {
+  for (let i = 0; i < 420; i += 1) {
     const x = r.x + rng() * r.w;
     const y = r.y + rng() * r.h;
     const away = Math.sign(x - (r.x + r.w / 2)) || 1;
     const a = Math.PI / 2 - away * 0.6 + (rng() - 0.5) * 0.6;
     const l = 4 + rng() * 6;
     const pick = rng();
-    ctx.strokeStyle = pick < 0.45 ? tint(look.orange, 0.18, 0.45) : pick < 0.9 ? tone(look.orange, 0.84, 0.5) : 'rgba(255,230,190,0.3)';
+    ctx.strokeStyle = pick < 0.45 ? tint(look.orange, 0.14, 0.3) : pick < 0.9 ? tone(look.orange, 0.88, 0.32) : 'rgba(255,230,190,0.2)';
     ctx.lineWidth = 0.9 + rng() * 0.8;
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -168,11 +173,8 @@ function paintHead(ctx, rng, look) {
     ctx.stroke();
   }
   ctx.restore();
-  // 脸颊一点浅色和腮红（眼睛下方、喙两侧）。
-  for (const s of [-1, 1]) {
-    softBlob(ctx, r.x + r.w * (0.5 + s * 0.12), r.y + r.h * 0.55, 18, 12, 'rgba(255,214,150,0.55)');
-    softBlob(ctx, r.x + r.w * (0.5 + s * 0.16), r.y + r.h * 0.62, 12, 8, 'rgba(220,60,40,0.35)');
-  }
+  // 胸前一块亮橙（原片颈胸受光处最饱和）。
+  softBlob(ctx, r.x + r.w * 0.5, r.y + r.h * 0.7, 70, 40, 'rgba(255,150,30,0.45)');
 }
 
 function paintWing(ctx, rng, look) {
@@ -297,12 +299,12 @@ function paintSmall(ctx, rng) {
 function lookFor(rng) {
   const warm = rng() * 2 - 1;
   return {
-    orange: warm > 0 ? lerpHex(HEX.chickenHead, '#D9581C', warm * 0.4) : lerpHex(HEX.chickenHead, '#F08A2E', -warm * 0.4),
-    orangeLight: lighter(HEX.chickenHead, 0.22),
-    belly: lerpHex(HEX.chickenBelly, rng() < 0.5 ? '#F6B24C' : '#EE9E3E', 0.3 + rng() * 0.3),
-    bellyLight: lighter(HEX.chickenBelly, 0.3),
-    wing: lerpHex('#F2A93A', '#F7C043', rng() * 0.6),
-    tail: lerpHex(HEX.chickenTail, '#C2401A', rng() * 0.35),
+    orange: warm > 0 ? lerpHex(CHEST, '#EE6F16', warm * 0.4) : lerpHex(CHEST, '#FA9420', -warm * 0.4),
+    orangeLight: lighter(CHEST, 0.2),
+    belly: lerpHex(BELLY, '#F3C77E', rng() * 0.5),
+    bellyLight: lighter(BELLY, 0.32),
+    wing: lerpHex(WING, '#F2B848', rng() * 0.5),
+    tail: lerpHex(TAIL, '#D2501E', rng() * 0.35),
   };
 }
 

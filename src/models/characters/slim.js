@@ -4,7 +4,7 @@
  *   rig.height = BODY.slim.height（0.85，sim 用的名义身高），handAnchor / backAnchor 对齐 units.BODY.slim。
  *   网格实际高度按比例表：helper2 0.90（0.35 × 0.90 × 0.30），顾客 0.95（0.31~0.32 × 0.95 × 0.30）。
  *
- * 顾客：深炭灰尖兜帽、白绒大毛领、青 / 黄绗缝短夹克（白袖口）、深色裤、灰褐长毛高筒靴。
+ * 顾客：灰色针织帽（略方的圆顶 + 翻边）、白绒大毛领、青 / 黄短夹克（白袖口）、深色裤、灰褐长毛高筒靴。
  * helper2：青色针织帽 + 白帽檐、白针织面罩、青卫衣（颈后堆着帽兜）、灰裤、棕皮靴（白绒靴口）、棕手套。
  * 几何先按顾客 0.95 的高度搭好（baseTop = 该体型搭好后的头顶），再按 meshHeight / baseTop 只缩纵向。
  */
@@ -26,8 +26,12 @@ const FORM = {
 
 const HIP_Y = 0.38;
 
-function jacketProfile(r) {
+/** 顾客夹克下摆盖到大腿中段（t13.00 青衣一截比裤 + 靴还长）；helper2 停在胯上。 */
+const HEM_Y = { hoodie: HIP_Y, jacket: 0.3 };
+
+function jacketProfile(r, hem) {
   return [
+    ...(hem < HIP_Y ? [[r * 1.04, hem], [r * 1.02, hem + 0.04]] : []),
     [r * 0.98, HIP_Y], [r * 1.05, 0.42], [r * 1.06, 0.49], [r * 1.03, 0.56],
     [r * 0.95, 0.61], [r * 0.76, 0.648], [r * 0.4, 0.668],
   ];
@@ -35,8 +39,9 @@ function jacketProfile(r) {
 
 function torsoGeometry(form) {
   const parts = [];
-  const coat = lathe(jacketProfile(form.torsoR), 18, { zScale: 0.95 });
-  parts.push(toRegion(vFromHeight(coat, SLIM_BODY_FRAC[0] * BASE_H, SLIM_BODY_FRAC[1] * BASE_H), REGION.BODY));
+  const hem = form.hoodie ? HEM_Y.hoodie : HEM_Y.jacket;
+  const coat = lathe(jacketProfile(form.torsoR, hem), 18, { zScale: 0.95 });
+  parts.push(toRegion(vFromHeight(coat, Math.min(hem, SLIM_BODY_FRAC[0] * BASE_H), SLIM_BODY_FRAC[1] * BASE_H), REGION.BODY));
 
   if (form.hoodie) {
     // 颈后堆着的帽兜，前低后高。
@@ -51,10 +56,12 @@ function torsoGeometry(form) {
   } else {
     // 披肩式白毛大领：后高前低，前襟垂下一点。
     parts.push(toRegion(place(torus(0.09, 0.062, 6, 16), { pos: [0, 0.656, -0.004], rot: [Math.PI / 2 + 0.3, 0, 0], scale: [1.06, 1, 1.12] }), REGION.FUR));
-    // 棱角分明的深灰兜帽，帽尖往后上方翘（t13.00 排队、70.9 s 黄衣）。比肩窄，脸周一圈白毛。
-    parts.push(toRegion(place(sphere(0.089, 8, 6), { pos: [0, 0.762, -0.014], rot: [0, Math.PI / 8, 0], scale: [1, 1.02, 1.06] }), REGION.HEAD));
-    const tip = new THREE.ConeGeometry(0.056, 0.088, 6, 1, true);
-    parts.push(toRegion(place(tip, { pos: [0, 0.826, -0.076], rot: [-1.1, 0, 0] }), REGION.HEAD));
+    // 灰色针织帽（t13.00 / t34.50 排队）：略方的圆顶，下沿一圈翻边；后脑同色球补到毛领。
+    parts.push(toRegion(place(sphere(0.082, 10, 7), { pos: [0, 0.758, -0.012], scale: [1, 1, 1.04] }), REGION.HEAD));
+    const crown = lathe([[0.091, 0.776], [0.095, 0.8], [0.094, 0.83], [0.084, 0.852], [0.058, 0.866], [0.02, 0.871], [0.001, 0.872]], 10, { zScale: 1.04, phiStart: Math.PI / 10 });
+    parts.push(toRegion(vFromHeight(crown, 0.752, 0.872), REGION.HEAD));
+    const cuff = lathe([[0.093, 0.752], [0.1, 0.757], [0.102, 0.77], [0.098, 0.783], [0.09, 0.787]], 10, { zScale: 1.04, phiStart: Math.PI / 10 });
+    parts.push(toRegion(vFromHeight(cuff, 0.752, 0.872), REGION.HEAD));
     const face = sphere(0.064, 8, 6, { phiStart: Math.PI / 2 - 0.72, phiLength: 1.44, thetaStart: 1.0, thetaLength: 1.2 });
     parts.push(toRegion(place(face, { pos: [0, 0.748, 0.03] }), REGION.FACE));
     parts.push(toRegion(place(torus(0.058, 0.022, 5, 14), { pos: [0, 0.75, 0.066], rot: [-0.12, 0, 0], scale: [1.05, 1.15, 0.8] }), REGION.FUR));

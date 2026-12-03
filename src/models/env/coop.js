@@ -47,8 +47,8 @@ export function createCoop() {
  * 后挡板顶上再蹲 1 只。顺序即入场顺序：先前槽，再后槽，最后挡板。
  */
 function coopSpots(troughs, troughX) {
-  // 鸡头朝局部 +X 偏 -Z（放好后朝画面左下、半对着镜头），每只略错开一点角度。
-  const FACE = Math.PI * 0.7;
+  // 鸡头朝画面左方偏下（侧身对镜头，原片 t72 里胸朝左下、尾在右上），每只略错开一点角度。
+  const FACE = Math.PI * 0.35;
   const seat = (trough, offsets, k) => {
     const c = trough.center;
     const floor = c.y - DIMS.coopTrough.height * 0.45 + 0.04;

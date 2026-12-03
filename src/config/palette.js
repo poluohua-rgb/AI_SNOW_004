@@ -88,13 +88,13 @@ export const HEX = Object.freeze({
   chickenBelly: '#F0B66D',
   branchSnow: '#F0F4FA',
   iceHighlight: '#F2FAFF',
-  wheatMid: '#F8CC24',
   disclaimer: '#F5F7FA',
   chaff: '#F8D424',
+  wheatMid: '#FAD62A',
   logoGold: '#FBD95E',
   chaffLite: '#FFE566',
   pillarGold: '#FFF078',
-  wheatFrost: '#FFF4DC',
+  wheatFrost: '#FFF4D0',
   white: '#FFFFFF',
 
   // —— 架构补充，spec 正文表格里没有独立写出 ——
@@ -144,8 +144,21 @@ export const SHADE_TINT = Object.freeze({
   snow: Object.freeze([0.89, 0.92, 0.94]),
   fenceWood: Object.freeze([0.74, 0.70, 0.63]),
   rock: Object.freeze([0.77, 0.77, 0.77]),
-  wheat: Object.freeze([0.84, 0.75, 0.38]),
+  wheat: Object.freeze([0.86, 0.8, 0.66]),
   default: Object.freeze([0.78, 0.80, 0.86]),
+});
+
+/**
+ * 地面接收投影时的暗面字节比（全影 / 同一块地的亮面），回放帧逐种地面实测：
+ * 泥地 #8E5E40 / #D0976A（t34.5 奶塔影），雪地 #BBCBD9 / #E1E5ED（t72 枯树影），
+ * 冰面 #7FB2C9 / #C0DAE9（t72 桩影），雪路 #756D6B / #C0AFA8（t61 顾客影）。
+ * 地面是平的，暗面只来自投影，所以这就是投影颜色。
+ */
+export const SHADOW_TINT = Object.freeze({
+  mud: Object.freeze([0.68, 0.62, 0.60]),
+  snow: Object.freeze([0.83, 0.886, 0.916]),
+  ice: Object.freeze([0.66, 0.82, 0.86]),
+  path: Object.freeze([0.61, 0.62, 0.64]),
 });
 
 /** @param {string} hex '#RRGGBB' */

@@ -3,6 +3,7 @@
  * buildTerrain(layout) -> THREE.Group
  *   按 layout.regions 铺地面。kind：mud | soil | snow | path | ice。多边形点是 [x, z]，落到 y = region.z。
  *   平铺贴图按世界坐标对齐（TILE 个单位一块），亮面就是 spec 的亮面 hex。
+ *   暗面（即投影色）按 palette.SHADOW_TINT，逐种地面在回放帧里实测。
  *   path 是不规则软边贴花（外扩 0.6 的透明平面），带几块孤立小补丁。
  *   每条 layout.fences 两侧铺一条雪雾带（根部积雪），名字是 `drift:<fenceId>`。
  *
@@ -13,17 +14,17 @@
  */
 
 import * as THREE from 'three';
-import { HEX, SHADE_TINT } from '../../config/palette.js';
+import { HEX, SHADOW_TINT } from '../../config/palette.js';
 import { driftTexture, groundTexture, patchDecal } from '../../textures/env/ground.js';
 import { DIMS } from './dims.js';
-import { envMat, linearTint, shapeFromXZ, tintFromPair } from './_geo.js';
+import { envMat, linearTint, shapeFromXZ } from './_geo.js';
 
 const KIND_TINT = {
-  mud: () => tintFromPair(HEX.yardMudLit, HEX.yardMudShade),
-  soil: () => tintFromPair(HEX.yardMudLit, HEX.yardMudShade),
-  snow: () => tintFromPair(HEX.snowLit, HEX.snowShade),
-  path: () => linearTint(SHADE_TINT.default),
-  ice: () => linearTint(SHADE_TINT.snow),
+  mud: () => linearTint(SHADOW_TINT.mud),
+  soil: () => linearTint(SHADOW_TINT.mud),
+  snow: () => linearTint(SHADOW_TINT.snow),
+  path: () => linearTint(SHADOW_TINT.path),
+  ice: () => linearTint(SHADOW_TINT.ice),
 };
 
 const materials = new Map();
