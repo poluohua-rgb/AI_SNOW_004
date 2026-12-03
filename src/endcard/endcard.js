@@ -19,6 +19,18 @@ import { GLOVE } from './hand.js';
 import { DISCLAIMER, endcardPose } from './pose.js';
 import { makeQuad, placeQuad } from '../ui/overlay.js';
 
+/** 试玩的结算不跟片长时间走。旗帜亮了就用牌面、按钮都已稳住的那一帧。 */
+export function endcardClock(t, world) {
+  if (world?.mode === 'play' && world.flags?.endcard) return 76.5;
+  return t;
+}
+
+function endcardOpen(world) {
+  if (!world) return false;
+  if (world.mode === 'play') return world.flags.endcard === true;
+  return world.t >= 72.1;
+}
+
 const basic = (map) => new THREE.MeshBasicMaterial({
   map,
   transparent: true,
@@ -158,7 +170,7 @@ export function createEndcard(overlay) {
     quads: [root],
     update(t, world) {
       worldRef = world;
-      const pose = endcardPose(t, world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
+      const pose = endcardPose(endcardClock(t, world), world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
       root.visible = pose.on;
       if (!pose.on) return;
       if (!staticPainted) paintStatic();
@@ -261,9 +273,9 @@ export function createEndcard(overlay) {
   if (canvas) {
     canvas.addEventListener('pointerdown', (ev) => {
       const world = worldRef;
-      if (!world || world.t < 72.1) return;
+      if (!endcardOpen(world)) return;
       const pt = localPoint(canvas, ev);
-      const pose = endcardPose(world.t, world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
+      const pose = endcardPose(endcardClock(world.t, world), world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
       if (pose.cta.alpha > 0.8 && hit(pt, pose.cta)) {
         pointer = { kind: 'cta', x: pt.x, y: pt.y };
         return;
@@ -285,7 +297,11 @@ export function createEndcard(overlay) {
       const moved = Math.hypot(pt.x - pointer.x, pt.y - (pointer.y ?? pt.y)) > 8;
       if (pointer.kind === 'cta' && !moved && worldRef) {
         userIndex = null;
-        worldRef.seek(0);
+        if (worldRef.mode === 'play') {
+          worldRef.bus.emit('endcard:button', { t: worldRef.t });
+        } else {
+          worldRef.seek(0);
+        }
       }
       if (pointer.kind === 'drag' && userIndex != null) {
         userIndex = Math.max(0, Math.min(4, Math.round(userIndex)));
@@ -298,5 +314,10 @@ export function createEndcard(overlay) {
     });
   }
 
-  return { pose: (t, world) => endcardPose(t, world?.mode === 'play' && userIndex != null ? { center: userIndex } : {}) };
+  return {
+    pose: (t, world) => endcardPose(
+      endcardClock(t, world),
+      world?.mode === 'play' && userIndex != null ? { center: userIndex } : {},
+    ),
+  };
 }

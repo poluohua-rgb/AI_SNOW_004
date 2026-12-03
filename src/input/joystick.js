@@ -4,6 +4,13 @@
  * capture 模式不要创建，避免挡截图。
  */
 
+/** 摇杆行程短于这个值就当没推。app 的屏幕轴也用这一档。 */
+export const STICK_DEADZONE = 0.2;
+
+export function axisPastDeadzone(axis, deadzone = STICK_DEADZONE) {
+  return Math.hypot(axis?.[0] ?? 0, axis?.[1] ?? 0) > deadzone;
+}
+
 export function createJoystick(parent, { enabled = true } = {}) {
   if (!enabled || !parent) {
     return { sample: () => ({ active: false, axis: [0, 0] }), dispose() {} };

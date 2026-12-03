@@ -214,10 +214,10 @@ describe('simulation economy', { concurrency: false }, () => {
   test('play mode runs harvest, sell, hire, upgrade, expansion, then the end card', { timeout: 60_000 }, () => {
     const world = createWorld({ mode: 'play' });
     const hero = world.actor('hero');
-    const hire = world.pads.find((pad) => pad.icon === 'hire');
+    const hires = world.pads.filter((pad) => pad.icon === 'hire');
     const tool = world.pads.find((pad) => pad.icon === 'tool');
     const expand = world.pads.find((pad) => pad.icon === 'expand');
-    const need = hire.cost + tool.cost + expand.cost;
+    const need = hires.reduce((sum, pad) => sum + pad.cost, 0) + tool.cost + expand.cost;
     const sales = Math.ceil(need / world.orderPay);
     const bales = Math.ceil((sales * world.orderMilk) / GAMEPLAY.milkPerBale) + 4;
     const field = world.fields[0];
@@ -282,14 +282,16 @@ describe('simulation economy', { concurrency: false }, () => {
       'cash picked up',
     );
     assert.ok(stackCount(world, hero.stacks.cash) >= need, `hud cash ${stackCount(world, hero.stacks.cash)}`);
-    assert.notEqual(hire.state, 'hidden');
+    assert.notEqual(hires[0].state, 'hidden');
 
     const pay = (pad) => {
       place(hero, pad.pos[0], pad.pos[1]);
       stepUntil(world, () => pad.state === 'done', 4000, `pay ${pad.id}`);
     };
-    pay(hire);
+    pay(hires[0]);
     assert.ok(world.actor('helper1'));
+    pay(hires[1]);
+    assert.ok(world.actor('helper2'));
     assert.notEqual(tool.state, 'hidden');
     assert.notEqual(expand.state, 'hidden');
     pay(tool);

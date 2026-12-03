@@ -7,8 +7,8 @@
  * - 割麦碎屑：#F8D424 弯月碎片，每丛 10–14 片，约 0.45 s
  * - 4 刃刀光：贴刀盘的淡蓝紫环，透明度 0.26，没有实心霓虹带
  * - 出生光柱：十几条窄光丝，两侧 cos² 收到 0，顶底淡出，约 0.85 s
- * - 冰晶：70.30–70.85 沿二区新围栏、counter2 和 pool2 近缘，竖直闪丝加贴地碎雪。
- *   不放在 yardSE 上，中庭泥地不冒白烟。峰值在解锁后 0.20 秒（70.50）。
+ * - 冰晶：70.30–70.85 沿二区新围栏、counter2 和 pool2 近缘。闪丝往镜头偏 0.28，
+ *   离桩约 37px。雪地一侧铺一层粉雾，70.40 最浓，71.05 收干净。不放 yardSE。
  */
 
 import * as THREE from 'three';
@@ -25,7 +25,9 @@ import { filmedCutsSince } from '../../timeline/wheatTrack.js';
 const DEBRIS_CAP = 900;
 const PILLAR_SLOTS = 4;
 const PILLAR_LIFE = 0.85;
-const CURTAIN_LIFE = 0.56;
+const CURTAIN_LIFE = 0.82;
+/** 朝镜头的地面偏移。0.20+0.20 的长度是 0.28，投影下去大约 37px，对齐原片闪丝到桩的中位距离。 */
+const CURTAIN_SHIFT = 0.20;
 const FACE_YAW = -Math.PI / 4;
 
 const COL_VERT = /* glsl */ `
@@ -486,31 +488,52 @@ function makeCurtain(layout) {
       mat.depthTest = false;
       const h = 0.42 + (k % 6) * 0.1;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.07 + (k % 3) * 0.015, h), mat);
-      // 往镜头方向挪一点，闪丝立在围栏的雪地一侧，不压进中庭泥地。
-      const x = a[0] + (b[0] - a[0]) * u - 0.1;
-      const z = a[1] + (b[1] - a[1]) * u + 0.1;
+      // 往镜头方向偏 0.28，闪丝立在雪地一侧，不再贴着桩。
+      const x = a[0] + (b[0] - a[0]) * u - CURTAIN_SHIFT;
+      const z = a[1] + (b[1] - a[1]) * u + CURTAIN_SHIFT;
       mesh.position.set(x, h * 0.45, z);
       mesh.rotation.y = FACE_YAW;
       mesh.renderOrder = 8;
       root.add(mesh);
       crystals.push({ mesh, mat, phase: k * 0.7 + i, h });
     }
-    const puffsN = Math.max(1, Math.round(len / 0.42));
+    // 一条窄粉雾，整片都在围栏的雪地一侧，不跨回中庭泥地。
+    const alongX = (b[0] - a[0]) / len;
+    const alongZ = (b[1] - a[1]) / len;
+    let sideX = -alongZ;
+    let sideZ = alongX;
+    if (sideX * -1 + sideZ * 1 < 0) {
+      sideX = -sideX;
+      sideZ = -sideZ;
+    }
+    const depth = 0.75;
+    const off = 0.58;
+    const puffsN = Math.max(1, Math.round(len / 0.55));
+    const span = len / puffsN + 0.08;
     for (let k = 0; k < puffsN; k += 1) {
-      const u = (k + 0.35) / puffsN;
-      const mat = shaderMat(PUFF_FRAG, '#F7FBFF', 0.4);
-      mat.blending = THREE.AdditiveBlending;
-      mat.depthTest = false;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.26), mat);
+      const u = (k + 0.5) / puffsN;
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xE8A89A,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        depthTest: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(span, depth), mat);
       mesh.position.set(
-        a[0] + (b[0] - a[0]) * u - 0.22,
-        0.06,
-        a[1] + (b[1] - a[1]) * u + 0.22,
+        a[0] + (b[0] - a[0]) * u + sideX * off,
+        0.04,
+        a[1] + (b[1] - a[1]) * u + sideZ * off,
       );
-      mesh.rotation.y = FACE_YAW;
-      mesh.renderOrder = 5;
+      // 平面躺在雪上：宽沿围栏，深沿朝镜头的那一侧。
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+        new THREE.Vector3(alongX, 0, alongZ),
+        new THREE.Vector3(sideX, 0, sideZ),
+        new THREE.Vector3(0, 1, 0),
+      ));
+      mesh.renderOrder = 4;
       root.add(mesh);
-      puffs.push({ mesh, mat, phase: k * 0.5 + i });
+      puffs.push({ mesh, mat, strength: 0.42 });
     }
   }
   root.visible = false;
@@ -524,18 +547,23 @@ function syncCurtain(world, curtain) {
     curtain.root.visible = false;
     return;
   }
-  // 解锁那一帧（70.30）冰丝已经立起来，0.20 秒（70.50）最亮，70.85 收干净。
+  // 闪丝 70.30 立起，70.50 最亮，70.85 收干净。粉雾 70.40 最浓，一路淡到 71.08。
   const rise = clamp(0.75 + age / 0.1, 0, 1);
   const fade = age < 0.22 ? 1 : clamp(1 - (age - 0.22) / 0.30, 0, 1);
   const peak = Math.exp(-((age - 0.2) ** 2) / 0.03);
+  let mist = 0;
+  if (age < 0.08) mist = (age / 0.08) * 0.35;
+  else if (age < 0.12) mist = 0.35 + ((age - 0.08) / 0.04) * 0.65;
+  else if (age < 0.42) mist = 1;
+  else mist = clamp(1 - (age - 0.42) / 0.36, 0, 1);
   const cam = world.tracks?.camera ? sampleCameraTarget(world.tracks.camera, world.t) : null;
   const onFence = (mesh) => {
     if (!cam) return true;
     const px = projectWorld([mesh.position.x, mesh.position.y, mesh.position.z], cam);
     // 只要画面下半的新边界。中庭泥地在这条线上面，不放白烟。
-    return px[1] > 700 && px[1] < 1240 && px[0] > 40 && px[0] < 720;
+    return px[1] > 700 && px[1] < 1240 && px[0] > 0 && px[0] < 720;
   };
-  curtain.root.visible = fade > 0.02;
+  curtain.root.visible = fade > 0.02 || mist > 0.02;
   for (const crystal of curtain.crystals) {
     const flicker = 0.65 + 0.35 * Math.sin(crystal.phase + age * 28);
     crystal.mesh.visible = onFence(crystal.mesh);
@@ -544,10 +572,8 @@ function syncCurtain(world, curtain) {
     crystal.mat.uniforms.uOpacity.value = (0.55 + 0.45 * peak) * fade * flicker;
   }
   for (const puff of curtain.puffs) {
-    const bob = 0.8 + 0.2 * Math.sin(puff.phase + age * 6);
     puff.mesh.visible = onFence(puff.mesh);
-    puff.mesh.scale.set(rise, rise, 1);
-    puff.mat.uniforms.uOpacity.value = 0.42 * fade * bob * (0.55 + 0.45 * peak);
+    puff.mat.opacity = puff.strength * mist;
   }
 }
 

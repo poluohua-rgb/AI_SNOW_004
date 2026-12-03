@@ -25,7 +25,7 @@ import { createBubbles } from './ui/bubbles.js';
 import { loadFonts } from './ui/fonts.js';
 import { createEndcard } from './endcard/endcard.js';
 import { createKeyboard } from './input/keyboard.js';
-import { createJoystick } from './input/joystick.js';
+import { axisPastDeadzone, createJoystick } from './input/joystick.js';
 import { createAudioEngine } from './audio/engine.js';
 import { renderAudioWav } from './audio/offline.js';
 import { createDebugPanel } from './debug/panel.js';
@@ -97,7 +97,7 @@ export async function startApp(params) {
 
     function readScreenAxis() {
       const joy = joystick.sample();
-      if (joy.active && Math.hypot(joy.axis[0], joy.axis[1]) > 0.2) return joy.axis;
+      if (joy.active && axisPastDeadzone(joy.axis)) return joy.axis;
       return keyboard.screenAxis();
     }
 

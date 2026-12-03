@@ -92,7 +92,7 @@ export function ingest(state, name, payload = {}) {
     state.cues.push({ voice: 'cha', t });
     return;
   }
-  if (name === Events.PAD_PAY_TICK) {
+  if (name === Events.PAD_PAY_TICK || name === 'endcard:button') {
     if (t - state.lastClick < 0.09) return;
     state.lastClick = t;
     state.cues.push({ voice: 'click', t });

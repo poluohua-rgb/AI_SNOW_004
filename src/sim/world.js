@@ -17,6 +17,7 @@
  *   → counter → transfers → pads → expansion → guide → animation
  */
 
+import { Events } from '../contracts.js';
 import layoutData from '../../data/layout.json' with { type: 'json' };
 import scriptData from '../timeline/script.js';
 import { GAMEPLAY } from '../config/gameplay.js';
@@ -133,10 +134,17 @@ export function createWorld(options = {}) {
         body: 'stout',
         variant: 'hero',
         controller: world.mode === 'play' ? 'input' : 'scripted',
+        tool: world.mode === 'play' ? 'scythe3' : 'none',
+        toolDeployed: world.mode === 'play',
       }));
       bind(world);
       bus.resetLog();
       director.reset();
+      if (world.mode === 'play') {
+        bus.emit(Events.AUDIO_BGM, {
+          action: 'fadeIn', t0: 0, dur: 0.8, fromDb: -28.6, toDb: -19.9,
+        });
+      }
       if (world.mode !== 'play') {
         director.step(world);
         const hero = world.actor('hero');

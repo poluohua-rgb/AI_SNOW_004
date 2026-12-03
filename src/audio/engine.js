@@ -31,6 +31,7 @@ const NAMES = Object.freeze([
   'endcard:swipe1Tap',
   'endcard:swipe2',
   'endcard:swipe3',
+  'endcard:button',
   'video:end',
   Events.AUDIO_BGM,
 ]);
