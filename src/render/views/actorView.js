@@ -27,13 +27,15 @@ export function toolView(world, actor) {
   const moving = motion.speed > MOVING;
   let mode = actor.anim?.mode ?? 'idle';
   if (actor.id === 'hero' && (mode === 'run' || mode === 'harvest') && motion.speed < STANDING) mode = 'idle';
-  // 原片 46.2 秒人还在工具垫上，手里没有刀盘；46.5 秒进了麦田并且在走，四刃才转起来。
+  // 原片 f1374（45.8s）蓝光里还是空手，f1380（46.0s）人还站在垫上就已经握着四刃，离垫后也握着。
+  // 进麦田并且在走才转；站着或刚离垫时刀轮停在手里。
   if (kind === 'mower4') {
+    if (!actor.toolDeployed) return { tool: 'none', mode: moving ? 'run' : 'idle' };
     const [reach] = toolHeadOffset(kind, actor.body);
     const head = { pos: [actor.pos[0] + Math.sin(motion.facing) * reach, actor.pos[1] + Math.cos(motion.facing) * reach] };
     const inField = actorInField(world, actor) || actorInField(world, head);
-    if (actor.toolDeployed && inField && moving) return { tool: 'mower4', mode: 'harvest' };
-    return { tool: 'none', mode: moving ? 'run' : 'idle' };
+    if (inField && moving) return { tool: 'mower4', mode: 'harvest' };
+    return { tool: 'mower4', mode: moving ? 'run' : 'idle' };
   }
   const hasTool = actor.toolDeployed && (kind === 'scythe3' || kind === 'mower4');
   if (!hasTool) return { tool: 'none', mode: mode === 'harvest' ? (moving ? 'run' : 'idle') : mode };

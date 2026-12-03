@@ -108,6 +108,9 @@ export function poseFromAnim(anim, t, body = 'stout') {
     if (carrying) out.lean = 4 * DEG;
   }
 
+  // 四刃刀轮一旦掏出就握在手里。站在升级垫上（idle）和刚离垫时也要看见刀盘，
+  // 不能只在 harvest 里才 grip，否则蓝光和离垫那一拍是空手。
+  if (anim?.tool === 'mower4') out.grip = true;
   const rps = anim?.tool === 'mower4' ? PROP.mower.rps : PROP.scythe.rps;
   out.toolSpin = anim?.toolSpin ?? t * rps * Math.PI * 2;
   return out;

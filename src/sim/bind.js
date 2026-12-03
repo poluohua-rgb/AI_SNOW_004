@@ -8,7 +8,8 @@ import { STACK } from '../config/units.js';
 import customersData from '../timeline/data/customers.json' with { type: 'json' };
 import helperTracks from '../timeline/data/helper-tracks.json' with { type: 'json' };
 import { createActor } from './actors.js';
-import { orientToward, pointAtDistance, polylineLength, sampleInterior, xzOf } from './geom.js';
+import { resolveChute, chuteEndXZ, MOUTH_OFFSETS } from '../models/env/chutePlace.js';
+import { orientToward, pointAtDistance, pointInPoly, polylineLength, sampleInterior, xzOf } from './geom.js';
 import { createCarryStacks, addStack } from './stacks.js';
 import { buildField } from './wheat.js';
 
@@ -25,18 +26,62 @@ function palletDx(prop, nx) {
   return Math.min(baleW, Math.max(0.12, fitted));
 }
 
-/** 蓝篮左后方的筐底。柜台局部 +Z 朝顾客，篮心在台面偏前。 */
+/** 空蓝篮左后方的桌面。偏移相对柜台原点，柜台再挪也跟着走。 */
 function counterMilkPos(station) {
-  const length = 1.4;
+  const length = station.size?.[0] ?? 1.4;
   const height = 0.36;
-  const localX = length * 0.08 - 0.12;
-  const localZ = 0.08 - 0.12;
+  const localX = -length / 2 + 0.32;
+  const localZ = -0.1;
   const ry = station.rotY ?? 0;
   const c = Math.cos(ry);
   const s = Math.sin(ry);
   const x = station.pos[0] + localX * c + localZ * s;
   const z = (station.pos[2] ?? station.stand?.[1] ?? 0) - localX * s + localZ * c;
-  return [x, height + 0.04, z];
+  return [x, height + 0.02, z];
+}
+
+function scatterUnit(i) {
+  let x = Math.imul(i + 1, 0x9e3779b1);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+
+/** 池面平躺奶瓶。口部那几只相对滑道下端，其余在池多边形里散开。点是相对池心的 [x, z, yaw]。 */
+function poolScatter(poly, origin, stationId, layout) {
+  if (!poly?.length) return [];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const p of poly) {
+    if (p[0] < minX) minX = p[0];
+    if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minZ) minZ = p[1];
+    if (p[1] > maxZ) maxZ = p[1];
+  }
+  const points = [];
+  const end = chuteEndXZ(resolveChute(layout, stationId === 'pool2' ? 'pool2' : 'pool1'));
+  for (const mouth of MOUTH_OFFSETS[stationId] ?? []) {
+    points.push([end[0] + mouth[0] - origin[0], end[1] + mouth[1] - origin[2], mouth[2]]);
+  }
+  const placed = points.map((p) => [p[0] + origin[0], p[1] + origin[2]]);
+  for (let i = 0; points.length < 36 && i < 800; i += 1) {
+    const x = minX + scatterUnit(i) * (maxX - minX);
+    const z = minZ + scatterUnit(i + 91) * (maxZ - minZ);
+    if (!pointInPoly(x, z, poly)) continue;
+    let near = false;
+    for (const prev of placed) {
+      if (Math.hypot(x - prev[0], z - prev[1]) < 0.16) {
+        near = true;
+        break;
+      }
+    }
+    if (near) continue;
+    placed.push([x, z]);
+    points.push([x - origin[0], z - origin[2], scatterUnit(i + 17) * Math.PI]);
+  }
+  if (points.length === 0) points.push([0, 0, 0.4]);
+  return points;
 }
 
 function lockFrom(world, lists) {
@@ -164,6 +209,7 @@ export function bind(world) {
     for (const trough of station.troughs) {
       const n = trough.capacity ?? 8;
       const width = trough.size?.[0] ?? n * STACK.bale.size[0];
+      // 锚在食槽中心上，不是世界常数。牛棚和槽再挪，这摞跟着槽走。
       const center = trough.center ?? station.stand;
       // 槽底在台面之上。锚在 y=0 时麦束整捆埋进木台，画面上槽是空的。
       const floorY = trough.id.endsWith('upper') ? 0.45 : 0.31;
@@ -172,7 +218,8 @@ export function bind(world) {
         type: 'bale',
         stationId: station.id,
         anchor: { kind: 'world', pos: [center[0], floorY, center[1]], rotY: 0 },
-        layout: { kind: 'row', n, dx: width / n },
+        // 每层 n 捆，多出来的往上叠。单行把第 9 捆以后推到墙外。
+        layout: { kind: 'layers', n, dx: width / n, dy: STACK.bale.dy },
         capacity: n,
       });
     }
@@ -182,16 +229,17 @@ export function bind(world) {
       const az = poly.length
         ? poly.reduce((sum, p) => sum + p[1], 0) / poly.length
         : (station.pos[2] ?? station.stand[1]);
+      const origin = [ax, station.pos[1] ?? 0, az];
       addStack(world, {
         id: `pool:${station.id}`,
         type: 'milk',
         stationId: station.id,
         anchor: {
           kind: 'world',
-          pos: [ax, station.pos[1] ?? 0, az],
+          pos: origin,
           rotY: 0,
         },
-        layout: { kind: 'grid', nx: 6, nz: 4, dx: 0.26, dz: 0.32, dy: 0.06 },
+        layout: { kind: 'scatter', points: poolScatter(poly, origin, station.id, world.layout), dy: 0.02 },
       });
     }
     if (station.type === 'counter') {

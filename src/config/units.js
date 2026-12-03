@@ -49,12 +49,13 @@ export const BODY = Object.freeze({
 
 /**
  * 堆叠层距和占地。dy 是层距，size 是模型外形 [宽, 高, 深]。
- * 麦束 dy 0.193、外形 0.41×0.22×0.21；奶瓶 dy 0.254、dx 0.16、直径 0.14、高 0.32；
+ * 麦束 dy 0.193、外形 0.41×0.22×0.21；奶瓶 dy 0.187、dx 0.16、直径 0.14、高 0.236
+ * （t=10 背奶 16 层 445 px、t=14.5 柜台 5 层 212 px，旧层高 0.254/高 0.32 高出 1.35 倍）；
  * 钞票 dy 0.077、外形 0.31×0.077×0.178：t44.00 主角背 20 捆（state-tracks），原片塔高 232 px、塔宽 66 px（复刻机位下 0.083 量出 250 px，按像素对齐收到 0.077）。高比层距大的部分向上伸出。
  */
 export const STACK = Object.freeze({
   bale: Object.freeze({ dy: 0.193, size: Object.freeze([0.41, 0.22, 0.21]) }),
-  milk: Object.freeze({ dy: 0.254, dx: 0.16, diameter: 0.14, size: Object.freeze([0.14, 0.32, 0.14]) }),
+  milk: Object.freeze({ dy: 0.187, dx: 0.16, diameter: 0.14, size: Object.freeze([0.14, 0.236, 0.14]) }),
   cash: Object.freeze({ dy: 0.077, size: Object.freeze([0.31, 0.077, 0.178]) }),
 });
 

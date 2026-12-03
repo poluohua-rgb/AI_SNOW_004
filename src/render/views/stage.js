@@ -214,31 +214,46 @@ function makeItems() {
   return { group, views, dummy };
 }
 
+/** 正在收钱的扩建垫。拱的落点接在这张垫上。 */
+function payingExpandPoint(world) {
+  for (const pad of world.pads ?? []) {
+    if (pad.icon !== 'expand' || pad.state === 'hidden' || pad.state === 'done') continue;
+    return [pad.pos[0], 0.16, pad.pos[1]];
+  }
+  return null;
+}
+
 /**
- * t66.50 原片：竖直段从 y679 到 y76（604 px），按 10 px/捆数出 56 捆，
- * 剩下的沿屏幕右上方弯成拱，间距拉开，不再把整塔竖直送出画面顶。
+ * t66.50 原片：背上 65 捆，竖直段 56 捆（屏幕约 y743→y76），其余向右弯下，
+ * 落到扩建垫上。拱顶不再往上加，避免贴死画面顶边。
  */
 function cashArchPose(world, stack, item, p, rot) {
   if (stack.type !== 'cash' || stack.anchor?.kind !== 'actor') return null;
   const upright = 56;
   const i = item.slot ?? 0;
   if (i < upright) return null;
+  const pad = payingExpandPoint(world);
+  if (!pad) return null;
   const top = stackSlotPos(world, stack, upright - 1);
   const nArch = Math.max(1, stack.items.length - upright);
-  const u = (i - upright + 1) / (nArch + 0.15);
-  const ang = Math.min(u, 1) * Math.PI * 0.82;
-  const radius = 0.92;
+  const u = Math.min(1, (i - upright + 1) / (nArch + 0.15));
+  const omu = 1 - u;
   const rx = Math.SQRT1_2;
   const rz = Math.SQRT1_2;
+  // 拱顶只往屏幕右偏一截，几乎不加高度，然后落到垫上。
+  const crest = [top[0] + 0.48 * rx, top[1] + 0.06, top[2] + 0.48 * rz];
+  const w0 = omu * omu;
+  const w1 = 2 * omu * u;
+  const w2 = u * u;
   return {
     p: [
-      top[0] + radius * (1 - Math.cos(ang)) * rx,
-      top[1] + radius * Math.sin(ang) * 0.42,
-      top[2] + radius * (1 - Math.cos(ang)) * rz,
+      w0 * top[0] + w1 * crest[0] + w2 * pad[0],
+      w0 * top[1] + w1 * crest[1] + w2 * pad[1],
+      w0 * top[2] + w1 * crest[2] + w2 * pad[2],
     ],
     rot,
     rotX: 0,
-    roll: ang * 0.85,
+    roll: u * 1.4,
   };
 }
 
@@ -267,7 +282,9 @@ function itemPose(world, item, byId) {
       if (stack.stationId && String(stack.id).startsWith('pool:')) {
         const y = byId[stack.stationId]?.userData?.surfaceY;
         if (Number.isFinite(y)) p[1] = y + 0.02;
-        return { p, rot, rotX: Math.PI / 2 };
+        const pts = stack.layout?.points;
+        const yaw = pts?.length ? pts[(item.slot ?? 0) % pts.length][2] : rot;
+        return { p, rot: yaw ?? rot, rotX: Math.PI / 2 };
       }
       const carried = cashArchPose(world, stack, item, p, rot);
       if (carried) return carried;
@@ -484,7 +501,7 @@ export function createStage(scene, layout) {
       if (stack?.items?.length) {
         const top = stackSlotPos(world, stack, stack.items.length - 1);
         const sp = projectWorld([top[0], top[1] + 0.08, top[2]], cam);
-        launchOff = [sp[0] - padPx[0], sp[1] - padPx[1]];
+        launchOff = [sp[0] - padPx[0], Math.max(sp[1], 16) - padPx[1]];
       }
     }
     for (const item of world.items ?? []) {
@@ -500,7 +517,8 @@ export function createStage(scene, layout) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
         const [dx, dy] = archFromLaunch(u, launchOff);
         const [dx2, dy2] = archFromLaunch(Math.min(1, u + 0.04), launchOff);
-        p = unprojectScreen(padPx[0] + dx, padPx[1] + dy, 1.15, cam);
+        const sy = Math.max(16, padPx[1] + dy);
+        p = unprojectScreen(padPx[0] + dx, sy, 1.15, cam);
         const ang = Math.atan2(dy2 - dy, dx2 - dx);
         const wobble = (((item.flight.t0 * 13.7) % 1) - 0.5) * 0.35;
         rot = -Math.PI / 4;

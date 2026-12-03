@@ -20,6 +20,7 @@ import { createCowshed } from './cowshed.js';
 import { DIMS } from './dims.js';
 import { fencePoints, fencePostAsset } from './fence.js';
 import { createChute } from './chute.js';
+import { resolveChute } from './chutePlace.js';
 import { createPool } from './pool.js';
 import { createCrate, createPallet, createRock, createTree } from './props.js';
 import { buildTerrain } from './terrain.js';
@@ -141,16 +142,10 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
     root.add(object);
     if (station.id) byId[station.id] = object;
   }
-  const shedChute = placeChute('chute-pool1', [-0.45, 0, -3.15], Math.atan2(-0.70, 0.80), {
-    length: 1.05,
-    drop: 0.22,
-    topY: 0.34,
-  });
-  const coopChute = placeChute('chute-pool2', [-0.95, 0, 6.25], Math.atan2(-0.40, 0.70), {
-    length: 0.72,
-    drop: 0.16,
-    topY: 0.30,
-  });
+  const shedSpec = resolveChute(layout, 'pool1');
+  const coopSpec = resolveChute(layout, 'pool2');
+  const shedChute = placeChute('chute-pool1', shedSpec.origin, shedSpec.rotY, shedSpec);
+  const coopChute = placeChute('chute-pool2', coopSpec.origin, coopSpec.rotY, coopSpec);
   coopChute.userData.locked = true;
   root.add(shedChute, coopChute);
   byId[shedChute.name] = shedChute;
@@ -161,8 +156,8 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
 
 /**
  * 冰滑道。原点在上端地面投影，局部 +Z 沿斜坡向下。
- * chute-pool1：牛棚前右壁到 pool1 东北缘。
- * chute-pool2：pool2 靠鸡舍的一角到鸡舍后槽，扩建前藏起来。
+ * chute-pool1：牛棚左下前壁到 pool1 左上缺口。
+ * chute-pool2：pool2 北侧缺口到鸡舍后槽，扩建前藏起来。
  */
 function placeChute(name, origin, rotY, opts) {
   const chute = createChute(opts);

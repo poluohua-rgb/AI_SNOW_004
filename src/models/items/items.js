@@ -22,7 +22,7 @@ import { weldNormals } from './normals.js';
 
 export const ITEM_MODEL_SIZE = Object.freeze({
   bale: Object.freeze([0.41, 0.22, 0.21]),
-  milk: Object.freeze([0.14, 0.32, 0.14]),
+  milk: Object.freeze([0.14, 0.236, 0.14]),
   cash: Object.freeze([0.31, 0.077, 0.178]),
 });
 

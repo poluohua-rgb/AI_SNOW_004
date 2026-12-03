@@ -2026,8 +2026,8 @@
       "t": 30.0,
       "quantity": "pools.pool1.milk",
       "prevValue": 0,
-      "newValue": 2,
-      "delta": 2,
+      "newValue": 7,
+      "delta": 7,
       "from": "shed1.chute",
       "to": "pools.pool1",
       "flyStartFrame": 900,
@@ -6714,8 +6714,8 @@
       "t": 69.933,
       "quantity": "pads.expand.displayNumber",
       "prevValue": 75,
-      "newValue": 43,
-      "delta": -32,
+      "newValue": 21,
+      "delta": -54,
       "from": "hero.carry",
       "to": "pads.expand",
       "flyStartFrame": 2088,
@@ -6793,9 +6793,9 @@
       "frame": 2102,
       "t": 70.067,
       "quantity": "pads.expand.displayNumber",
-      "prevValue": 43,
+      "prevValue": 21,
       "newValue": 0,
-      "delta": -43,
+      "delta": -21,
       "from": "hero.carry",
       "to": "pads.expand",
       "flyStartFrame": 2092,
@@ -17017,7 +17017,7 @@
       },
       "pools": {
         "pool1": {
-          "count": 2,
+          "count": 7,
           "layout": "scattered_horizontal",
           "chuteActive": true,
           "confidence": "high"
@@ -22336,15 +22336,15 @@
         "visibleCount": 0,
         "clippedTop": false,
         "confidence": "exact",
-        "tool": "scythe3",
-        "mowerDeployed": false
+        "tool": "mower4",
+        "mowerDeployed": true
       },
       "helper1": {
         "spawned": true,
         "carryType": "none",
         "carryCount": 0,
-        "tool": "scythe3",
-        "mowerDeployed": false
+        "tool": "mower4",
+        "mowerDeployed": true
       },
       "helper2": {
         "spawned": true,
@@ -29346,7 +29346,7 @@
         },
         "expand": {
           "state": "paying_batch1",
-          "displayNumber": 98,
+          "displayNumber": 100,
           "paid": 10,
           "cost": 100,
           "progress": 0.1
@@ -30515,7 +30515,7 @@
         },
         "expand": {
           "state": "paying_batch2",
-          "displayNumber": 22,
+          "displayNumber": 21,
           "paid": 97,
           "cost": 100,
           "progress": 0.97

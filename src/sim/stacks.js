@@ -37,6 +37,19 @@ export function slotLocal(layout, slot) {
       const x = (i - (n - 1) / 2) * layout.dx;
       return [x, 0, 0];
     }
+    case 'layers': {
+      const n = Math.max(1, layout.n | 0);
+      const layer = Math.floor(i / n);
+      const j = i % n;
+      const x = (j - (n - 1) / 2) * layout.dx;
+      return [x, layer * layout.dy, 0];
+    }
+    case 'scatter': {
+      const pts = layout.points ?? [];
+      const p = pts.length ? pts[i % pts.length] : [0, 0, 0];
+      const layer = pts.length ? Math.floor(i / pts.length) : 0;
+      return [p[0], layer * (layout.dy ?? 0.02), p[1]];
+    }
     default:
       return [0, 0, 0];
   }

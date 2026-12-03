@@ -334,7 +334,8 @@ function stepCarryFlows(world) {
 }
 
 export function step(world, dt) {
-  stepCarryFlows(world);
+  // 回放的件数和飞行由状态轨道发射。可玩模式的自动吸取会在人站上钱垫时另造一批飞钞，贴在头肩上。
+  if (world.mode === 'play') stepCarryFlows(world);
   stepFlights(world);
   stepSway(world, dt);
 }

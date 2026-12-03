@@ -45,14 +45,16 @@ function performSale(world, stationId, pay, milk) {
     launchFromStack(world, milkId, { consume: true, point, context: 'sale' });
   }
   const cashId = `counter:${stationId}:cash`;
-  const p0 = [stand[0], 0.7, stand[1]];
+  const replay = world.mode !== 'play';
+  const p0 = [stand[0], replay ? 0.42 : 0.7, stand[1]];
   for (let i = 0; i < pay; i += 1) {
     spawnFlying(world, {
       type: 'cash',
       p0,
       toId: cashId,
       context: 'sale',
-      arc: GAMEPLAY.cashArcHeight,
+      dur: replay ? 0.18 : undefined,
+      arc: replay ? 0.12 : GAMEPLAY.cashArcHeight,
     });
   }
   if (head) {

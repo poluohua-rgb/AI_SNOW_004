@@ -6,7 +6,8 @@
 
 import { Events } from '../contracts.js';
 import { spawnHelper } from '../sim/spawn.js';
-import { addStacked, stackCount } from '../sim/stacks.js';
+import { resolveChute } from '../models/env/chutePlace.js';
+import { addStacked, stackCount, stackSlotPos } from '../sim/stacks.js';
 import { spawnFlying } from '../sim/transfers.js';
 import tracks from './data/state-tracks.json' with { type: 'json' };
 
@@ -269,11 +270,11 @@ function pointOf(world, name) {
   const pool = station('pool1');
   const counter = station('counter1');
   const table = {
-    wheatField: hero ? [hero.pos[0], 0.4, hero.pos[1]] : [2, 0.4, 0],
-    'hero.carry': hero ? [hero.pos[0], 1.3, hero.pos[1]] : [0, 1.3, 0],
-    'hero.cash': hero ? [hero.pos[0], 1.3, hero.pos[1]] : [0, 1.3, 0],
-    helper1: helper1 ? [helper1.pos[0], 1.1, helper1.pos[1]] : [2, 1, 0],
-    'helper2.carry': helper2 ? [helper2.pos[0], 1.2, helper2.pos[1]] : [0, 1.2, 0],
+    wheatField: hero ? [hero.pos[0], 0.35, hero.pos[1]] : [2, 0.35, 0],
+    'hero.carry': carryPoint(world, 'hero'),
+    'hero.cash': carryPoint(world, 'hero'),
+    helper1: carryPoint(world, 'helper1'),
+    'helper2.carry': carryPoint(world, 'helper2'),
     'troughs.shed1': shed ? [shed.pos[0], 0.45, shed.pos[2]] : [-1.2, 0.45, -4],
     'shed1.chute': [-1.45, 0.55, -3.3],
     'shed1.cows': shed ? [shed.pos[0], 0.6, shed.pos[2]] : [-1.2, 0.6, -4],
@@ -281,7 +282,7 @@ function pointOf(world, name) {
     'counters.counter1': counter ? [counter.pos[0], 0.85, counter.pos[2]] : [-2.5, 0.85, -0.4],
     cashPad1: [-2.2, 0.15, 1.0],
     'cashPads.cashPad1': [-2.2, 0.15, 1.0],
-    'customers.queue1': [-2.6, 1.1, 0.4],
+    'customers.queue1': [-2.6, 0.55, 0.4],
     'pallets.pallet1': [1.1, 0.2, -2.7],
     'pads.expand': pad('expand') ? [pad('expand')[0], 0.2, pad('expand')[1]] : [-0.6, 0.2, 2.3],
     'pads.hire1': pad('hire1') ? [pad('hire1')[0], 0.2, pad('hire1')[1]] : [0, 0.2, 0],
@@ -304,13 +305,77 @@ function chutePoints(origin, rotY, length, drop, topY) {
   return [at(0.08), at(run * 0.5), at(run)];
 }
 
-/** 牛棚前右壁那条滑道，落到 pool1 东北缘附近，再散进池面。和 assemble 里的 chute-pool1 同一组数。 */
-function poolSlidePath(i) {
-  const slide = chutePoints([-0.45, 0, -3.15], Math.atan2(-0.70, 0.80), 1.05, 0.22, 0.34);
-  const col = i % 4;
-  const row = Math.floor(i / 4) % 3;
-  slide.push([-1.85 + col * 0.24, 0.08, -2.05 + row * 0.3]);
+/** 牛棚左下前壁滑道，和 assemble 的 chute-pool1 同一组角点偏移。落点散在池面，不排成直阵。 */
+function poolSlidePath(world, i) {
+  const spec = resolveChute(world.layout, 'pool1');
+  const slide = chutePoints(spec.origin, spec.rotY, spec.length, spec.drop, spec.topY);
+  const end = slide[slide.length - 1];
+  const jx = ((i * 17) % 7) - 3;
+  const jz = ((i * 13) % 5) - 2;
+  slide.push([end[0] - 0.15 + jx * 0.06, 0.06, end[2] + 0.2 + jz * 0.07]);
   return slide;
+}
+
+/**
+ * 原片单件飞行。短事件的 flyStart/land 中位，再对照画面：
+ * 麦捆拾取约 0.16s、弧高 0.42，t=50 同时在空中 1 件；
+ * 麦捆放下 0.22s、弧高 0.70；
+ * 奶瓶拾取 0.28s、弧高 0.62，t=61 同时约 5 件；放下 0.22s；滑道 0.42s 贴槽；
+ * 钞票拾取 0.12s、普通付款 0.14s、顾客落垫 0.20s，弧高 0.32–0.40。
+ * 长跨度事件只把发射时刻铺开，单件不再飞完整段窗口。
+ */
+const FLIGHT = {
+  balePickup: { dur: 0.16, arc: 0.42 },
+  baleDrop: { dur: 0.22, arc: 0.7 },
+  milkPickup: { dur: 0.28, arc: 0.62 },
+  milkDrop: { dur: 0.22, arc: 0.4 },
+  milkChute: { dur: 0.42, arc: 0.04 },
+  cashPickup: { dur: 0.12, arc: 0.32 },
+  cashPay: { dur: 0.14, arc: 0.4 },
+  cashSale: { dur: 0.2, arc: 0.1 },
+  cashExpand: { dur: 0.3, arc: 0.2 },
+};
+
+function flightProfile(ev) {
+  const q = ev.quantity;
+  const to = String(ev.to || '');
+  if (q === 'pools.pool1.milk' && ev.delta > 0) return { ...FLIGHT.milkChute, chute: true };
+  if (q.includes('milk')) {
+    return to.includes('hero') || to.includes('helper') ? FLIGHT.milkPickup : FLIGHT.milkDrop;
+  }
+  if (q.includes('cash') || q.includes('hud')) {
+    if (to.includes('expand')) return { ...FLIGHT.cashExpand, expand: true };
+    if (to.includes('pads')) return FLIGHT.cashPay;
+    if (to.includes('hero') || to.includes('helper')) return FLIGHT.cashPickup;
+    return FLIGHT.cashSale;
+  }
+  if (to.includes('hero') || to.includes('helper')) return FLIGHT.balePickup;
+  return FLIGHT.baleDrop;
+}
+
+function expandFlying(world) {
+  let n = 0;
+  for (const id of world.flights ?? []) {
+    const item = world.itemById.get(id);
+    if (item?.type === 'cash' && item.state === 'flying') n += 1;
+  }
+  return n;
+}
+
+/** 背上的堆顶。没有堆时落在肩后，不落在脸上。 */
+function carryPoint(world, actorId) {
+  const actor = world.actor(actorId);
+  if (!actor) return [0, 0.8, 0];
+  const facing = actor.facing ?? 0;
+  const backX = actor.pos[0] - Math.sin(facing) * 0.26;
+  const backZ = actor.pos[1] - Math.cos(facing) * 0.26;
+  for (const id of [actor.stacks?.cash, actor.stacks?.milk, actor.stacks?.bale]) {
+    const stack = id ? world.stack(id) : null;
+    if (!stack?.items?.length) continue;
+    const top = stackSlotPos(world, stack, stack.items.length - 1);
+    return [top[0], top[1] + 0.04, top[2]];
+  }
+  return [backX, 0.7, backZ];
 }
 
 function flightType(quantity) {
@@ -343,26 +408,46 @@ function launchDue(world) {
     if (world.t + 1e-9 < start) continue;
     const launched = world.trackFlown.get(ev.id) ?? 0;
     if (launched >= n) continue;
-    const u = Math.min(1, (world.t - start) / (end - start));
-    const due = world.t + 1e-9 >= end ? n : Math.min(n, Math.floor(u * n + 1e-9));
+    const profile = flightProfile(ev);
+    // 扩建垫的拱是背上的那摞。空中同时只留 3 张，多出来的不再补成一条桥。
+    if (profile.expand && expandFlying(world) >= 3) {
+      world.trackFlown.set(ev.id, n);
+      continue;
+    }
+    const span = end - start;
+    const u = Math.min(1, (world.t - start) / span);
+    const closed = world.t + 1e-9 >= end;
+    let due = closed ? n : Math.min(n, Math.floor(u * n + 1e-9));
+    let dropRest = false;
+    if (closed && due - launched > 3) {
+      due = launched + 3;
+      dropRest = true;
+    }
     const type = flightType(ev.quantity);
     const from = pointOf(world, ev.from);
     const to = pointOf(world, ev.to);
-    const alongChute = ev.quantity === 'pools.pool1.milk' && ev.delta > 0;
+    let cursor = launched;
     for (let i = launched; i < due; i += 1) {
-      const path = alongChute ? poolSlidePath(i) : null;
-      spawnFlying(world, {
+      if (profile.expand && expandFlying(world) >= 3) {
+        dropRest = true;
+        break;
+      }
+      const path = profile.chute ? poolSlidePath(world, i) : null;
+      const spawned = spawnFlying(world, {
         type,
         p0: path ? path[0] : from,
         point: path ? path[path.length - 1] : to,
         path,
         consume: true,
-        context: ev.quantity.includes('cash') || ev.quantity.includes('hud') ? 'pay' : 'track',
-        dur: Math.max(end - start, 0.12),
-        arc: type === 'cash' ? 0.9 : 0.15,
+        context: type === 'cash' ? 'pay' : 'track',
+        dur: profile.dur,
+        arc: profile.arc,
       });
+      if (!spawned) break;
+      cursor = i + 1;
     }
-    world.trackFlown.set(ev.id, due);
+    if (dropRest) cursor = n;
+    world.trackFlown.set(ev.id, cursor);
     if (type === 'bale' && due > launched) {
       world.bus.emit(Events.BALE_SPAWN, { t: world.t, context: 'feed' });
     }
