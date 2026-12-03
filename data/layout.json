@@ -1,0 +1,72 @@
+{
+  "units": "H",
+  "axes": "+X=NE(屏幕右上) +Z=SE(屏幕右下) Y up",
+  "version": 1,
+  "note": "WP00 rough placeholder. WP02 replaces this file with the measured layout. Keep the schema in architecture section 4.8.",
+  "bounds": { "min": [-30, -30], "max": [30, 30] },
+  "regions": [
+    { "id": "snow", "kind": "snow", "polygon": [[-16, -16], [16, -16], [16, 16], [-16, 16]], "z": -0.03 },
+    { "id": "path", "kind": "path", "polygon": [[-7.5, 0.2], [-3.2, -0.6], [-1.6, 1.2], [-6.2, 2.4]], "z": 0.001 },
+    { "id": "yard", "kind": "mud", "polygon": [[-3.2, -2.4], [2.4, -2.8], [3.2, 1.6], [-0.6, 3.0], [-3.6, 1.2]], "z": 0 },
+    { "id": "field1", "kind": "soil", "polygon": [[1.4, -1.2], [8.6, -2.4], [10.0, 3.2], [2.6, 4.0]], "z": 0 },
+    { "id": "pool1", "kind": "ice", "polygon": [[-1.6, -4.6], [1.4, -4.3], [1.1, -1.7], [-1.9, -1.9]], "z": 0.002 }
+  ],
+  "fences": [
+    {
+      "id": "yard",
+      "polyline": [[-3.2, -2.4], [2.4, -2.8], [3.2, 1.6], [-0.6, 3.0], [-3.6, 1.2], [-3.2, -2.4]],
+      "step": 0.45,
+      "group": "static"
+    }
+  ],
+  "wheatFields": [
+    { "id": "field1", "polygon": [[1.8, -0.6], [7.6, -1.6], [8.6, 2.6], [2.8, 3.2]], "step": 0.38, "jitter": 0.06 }
+  ],
+  "props": [
+    { "type": "crate", "id": "crate1", "pos": [-2.4, 0, 1.5], "rotY": 0.3, "variant": 0, "locked": false },
+    { "type": "crate", "id": "crate2", "pos": [-2.4, 0.55, 1.5], "rotY": 0.1, "variant": 1, "locked": false },
+    { "type": "pallet", "id": "pallet1", "pos": [-0.2, 0, -1.5], "rotY": 0.5, "variant": 0, "locked": false },
+    { "type": "tree", "id": "tree1", "pos": [-4.6, 0, 2.4], "rotY": 0, "variant": 1, "locked": false },
+    { "type": "rock", "id": "rock1", "pos": [2.6, 0, 3.6], "rotY": 0.4, "variant": 2, "locked": false }
+  ],
+  "stations": [
+    { "type": "cowshed", "id": "shed1", "pos": [-1.0, 0, -3.8], "rotY": 0.8, "polygon": [], "locked": false },
+    { "type": "counter", "id": "counter1", "pos": [-2.8, 0, 0.2], "rotY": -0.7, "polygon": [], "locked": false },
+    { "type": "pool", "id": "pool1", "pos": [0, 0, -3.0], "rotY": 0, "polygon": [[-1.6, -4.6], [1.4, -4.3], [1.1, -1.7], [-1.9, -1.9]], "locked": false },
+    { "type": "coop", "id": "coop1", "pos": [4.2, 0, 4.6], "rotY": 2.4, "polygon": [], "locked": true }
+  ],
+  "zones": [
+    { "id": "feed1", "kind": "feed", "shape": { "kind": "rect", "center": [-0.2, -3.2], "size": [1.4, 0.9], "rotY": 0.4 }, "station": "shed1" },
+    { "id": "sell1", "kind": "sellStand", "shape": { "kind": "circle", "center": [-2.2, 0.15], "r": 0.53 }, "station": "counter1" },
+    { "id": "cash1", "kind": "cashPickup", "shape": { "kind": "rect", "center": [-1.4, 1.1], "size": [0.9, 0.7], "rotY": 0.2 }, "station": "counter1" }
+  ],
+  "pads": [
+    { "id": "hire1", "icon": "hire", "cost": 20, "pos": [0.9, 1.3] },
+    { "id": "hire2", "icon": "hire", "cost": 25, "pos": [1.7, 0.5] },
+    { "id": "tool", "icon": "tool", "cost": 20, "nextCost": 30, "pos": [-0.8, 1.9] },
+    { "id": "expand", "icon": "expand", "cost": 100, "pos": [2.2, 2.4] }
+  ],
+  "queues": [
+    {
+      "id": "queue1",
+      "station": "counter1",
+      "polyline": [[-5.2, 1.8], [-4.2, 1.2], [-3.3, 0.7]],
+      "spacing": 0.55,
+      "exit": [[-5.6, 2.4], [-6.4, 3.2]]
+    }
+  ],
+  "guideTargets": {
+    "fieldEntrance": [1.5, 0, 0.1],
+    "feed1": [-0.2, 0, -3.2],
+    "pool1": [0.0, 0, -3.0],
+    "sell1": [-2.2, 0, 0.15],
+    "cash1": [-1.4, 0, 1.1],
+    "hire1": [0.9, 0, 1.3]
+  },
+  "expansion": {
+    "id": "exp1",
+    "reveal": ["counter2", "pool2", "coop1", "cash2", "feed2", "pallet2"],
+    "sinkFences": ["yardSE"],
+    "curtain": [[3.2, 1.6], [6.5, 2.2], [6.0, 6.2], [2.2, 5.4]]
+  }
+}

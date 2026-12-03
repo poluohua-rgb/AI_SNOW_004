@@ -1,0 +1,19 @@
+# WP01 video measurement. Python 3.9+.
+# Install: pip install -r tools/analysis/requirements.txt
+opencv-python-headless>=4.8
+numpy>=1.23
+
+# Scripts (run from the repository root, or pass absolute paths):
+#   python tools/analysis/extract_frames.py VIDEO.mp4 frames/
+#   python tools/analysis/track_camera.py --frames frames/ --out camera-screen.json
+#   python tools/analysis/track_hero.py --frames frames/ --out hero-screen.json
+#   python tools/analysis/mosaic.py --frames frames/ --camera camera-screen.json --out mosaic.png --meta mosaic-meta.json
+#   python tools/analysis/px2world.py export --camera camera-screen.json --hero hero-screen.json \
+#       --pitch-deg 48.2 --px-per-unit 177.0 --out-camera src/timeline/data/camera-track.json \
+#       --out-hero src/timeline/data/hero-track.json
+#   python tools/analysis/draw_layout.py --layout data/layout.json --mosaic mosaic.png --meta mosaic-meta.json --out layout-overlay.png
+#   python tools/analysis/offset.py frameA.png frameB.png
+#   python tools/analysis/onsets.py VIDEO.mp4
+#
+# Coordinate system, units and JSON fields: internal/video-analysis/tracks/calibration.md
+# (Store copy). Do not commit video frames.

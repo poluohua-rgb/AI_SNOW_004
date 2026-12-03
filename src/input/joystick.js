@@ -1,0 +1,60 @@
+/**
+ * OWNER: WP08 — 整文件替换。
+ * 左下角虚拟摇杆。sample() -> { active, axis: [右, 上] }，axis 是屏幕空间 -1..1。
+ * capture 模式不要创建，避免挡截图。
+ */
+
+export function createJoystick(parent, { enabled = true } = {}) {
+  if (!enabled || !parent) {
+    return { sample: () => ({ active: false, axis: [0, 0] }), dispose() {} };
+  }
+  const root = document.createElement('div');
+  root.id = 'joystick';
+  const knob = document.createElement('div');
+  root.append(knob);
+  const css = document.createElement('style');
+  css.textContent = `
+    #joystick { position: fixed; left: 24px; bottom: 24px; width: 120px; height: 120px;
+      border: 2px solid rgba(255,255,255,.55); border-radius: 50%; touch-action: none; z-index: 5; }
+    #joystick div { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px;
+      border-radius: 50%; background: rgba(255,255,255,.8); }
+  `;
+  document.head.append(css);
+  parent.append(root);
+  const state = { active: false, axis: [0, 0] };
+  const center = () => {
+    const rect = root.getBoundingClientRect();
+    return [rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width / 2];
+  };
+  const move = (clientX, clientY) => {
+    const [cx, cy, radius] = center();
+    const dx = (clientX - cx) / radius;
+    const dy = (cy - clientY) / radius;
+    const len = Math.hypot(dx, dy) || 1;
+    const scale = Math.min(1, len);
+    state.axis = [(dx / len) * scale, (dy / len) * scale];
+    knob.style.transform = `translate(${state.axis[0] * 32}px, ${-state.axis[1] * 32}px)`;
+  };
+  const start = (event) => {
+    state.active = true;
+    const point = event.touches ? event.touches[0] : event;
+    move(point.clientX, point.clientY);
+  };
+  const end = () => {
+    state.active = false;
+    state.axis = [0, 0];
+    knob.style.transform = '';
+  };
+  root.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', (event) => {
+    if (state.active) move(event.clientX, event.clientY);
+  });
+  window.addEventListener('pointerup', end);
+  return {
+    sample: () => ({ active: state.active, axis: state.axis.slice() }),
+    dispose() {
+      root.remove();
+      css.remove();
+    },
+  };
+}

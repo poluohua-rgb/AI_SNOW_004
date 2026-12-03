@@ -1,0 +1,4 @@
+{
+  "queue1": { "initial": 0, "spawn": [], "walkSpeed": 1.6 },
+  "yellow": { "t": 70.8, "path": [] }
+}

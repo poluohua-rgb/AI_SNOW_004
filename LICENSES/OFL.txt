@@ -1,0 +1,1 @@
+WP10 adds the OFL texts for Lilita One and Montserrat when those fonts land in assets/fonts/.
