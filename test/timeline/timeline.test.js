@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import layout from '../../data/layout.json' with { type: 'json' };
+import cameraTrack from '../../src/timeline/data/camera-track.json' with { type: 'json' };
+import checkpoints from '../../src/timeline/data/checkpoints.json' with { type: 'json' };
+import customers from '../../src/timeline/data/customers.json' with { type: 'json' };
+import heroTrack from '../../src/timeline/data/hero-track.json' with { type: 'json' };
+import { replayTracks } from '../../src/timeline/loaders.js';
+import script from '../../src/timeline/script.js';
+import { createWorld } from '../../src/sim/world.js';
+
+test('the timeline follows checkpoints, customers, and layout ids', () => {
+  assert.equal(script.options.padQuirk, false);
+  assert.match(script.tracks.helpers, /helper-tracks\.json$/);
+  assert.match(script.tracks.customers, /customers\.json$/);
+  const types = new Set(script.events.map((event) => event.type));
+  for (const type of [
+    'guide.target', 'watermark', 'watermark.swap', 'harvest.quota', 'production.quota',
+    'counter.sales', 'pad.pay', 'pad.spawn', 'hire', 'tool.upgrade', 'expansion.unlock',
+    'endcard:blurStart', 'bgm', 'carry', 'count.lock',
+  ]) {
+    assert.ok(types.has(type), type);
+  }
+  assert.equal(script.sales.length, customers.queue1.sales.length);
+  assert.equal(script.sales.reduce((sum, sale) => sum + sale.pay, 0), 100);
+  const hire = layout.pads.find((pad) => pad.icon === 'hire');
+  const pay = script.events.find((event) => event.type === 'pad.pay' && event.pad === hire.id);
+  assert.equal(pay.count, hire.cost);
+  for (const event of script.events) {
+    assert.equal(event.pos, undefined);
+    assert.equal(event.x, undefined);
+    assert.equal(event.z, undefined);
+  }
+  const snap = (t) => Math.round(t * 60) / 60;
+  for (const item of checkpoints.items) {
+    if (item.kind !== 'hud') continue;
+    const carry = script.events.find((event) => event.type === 'carry' && event.t === snap(item.t));
+    assert.equal(carry?.cash, item.expect, item.id);
+  }
+});
+
+test('padQuirk switches the expand pad between the filmed label and the remainder', () => {
+  const tracks = replayTracks(cameraTrack, heroTrack);
+  const filmed = createWorld({ padQuirk: true, tracks });
+  filmed.seek(68);
+  const quirk = filmed.pads.find((pad) => pad.icon === 'expand');
+  assert.equal(quirk.paid, 75);
+  assert.equal(quirk.display, 75);
+  const plain = createWorld({ tracks });
+  plain.seek(68);
+  const normal = plain.pads.find((pad) => pad.icon === 'expand');
+  assert.equal(normal.paid, 75);
+  assert.equal(normal.display, 25);
+});

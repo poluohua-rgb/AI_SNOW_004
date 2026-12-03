@@ -95,6 +95,11 @@ async function fetchJson(url) {
  * 文件在的时候回放相机用 camera.target，不要改成假轨迹。
  * @param {{ tracks: { camera: string, hero: string } }} script
  */
+/** Node 回放把已经 import 进来的测量轨迹装上，不走 fetch。 */
+export function replayTracks(camera, hero) {
+  return { camera, hero, fallback: false };
+}
+
 export async function loadTracks(script) {
   try {
     const camera = await fetchJson(script.tracks.camera);
