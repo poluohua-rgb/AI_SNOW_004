@@ -6,7 +6,7 @@
  * 逐像素反算到表面点再取阈值。同一个场画在柱面展开的牛身、盒投影的牛头六个面上，
  * 所以跨接缝、跨面都连续。之后叠一层顺毛方向的短笔触，斑块边缘被毛刷得毛茸茸。
  *
- * 配色（spec §5.2 / architecture 6.2）：底 #202026，斑 #E1E2EC，鼻吻 #DDB7C6（鼻孔 #5A3A44），
+ * 配色（spec §5.2 / architecture 6.2，detail-5 按原片 4× 复核）：底 #1B1E25，斑 #E1E2EC，鼻吻 #E3B2C7（鼻孔 #5A3A44），
  * 角 #E8DCC0，蹄 #2A2A30。对照 t06.50、t56.00：身子白底，黑斑大而圆、占身体三到四成；脸以白为主，
  * 头顶和耳根黑，一只眼常落在黑斑里；大白眼、黑瞳、上眼皮半垂；粉色大鼻吻。
  */
@@ -49,7 +49,9 @@ export const COW_SHAPE = Object.freeze({
   headRound: 0.11,
 });
 
-const BLACK = HEX.cowBase;
+// 原片 t30.00 / t08.50 4×：黑毛偏蓝 (26,30,36)，受光处泛蓝灰 (74,82,94)；鼻吻 (224,182,201)，下沿 (201,137,161)。
+const BLACK = '#1B1E25';
+const NOSE = '#E3B2C7';
 const WHITE = HEX.cowSpot;
 const NOSTRIL = '#5A3A44';
 
@@ -141,7 +143,7 @@ function headBlobs(rng) {
     { x: 0, y: h * 0.4, z: l * 0.55, rx: w * (0.14 + rng() * 0.1), ry: h * 0.5, rz: l * 0.4 },
   ];
   const eyeSide = rng() < 0.5 ? -1 : 1;
-  const both = rng() < 0.25;
+  const both = rng() < 0.5;
   return { blobs, darkEye: both ? [1, -1] : [eyeSide], noseStripe: rng() < 0.4 };
 }
 
@@ -203,7 +205,7 @@ function gloss(ctx, r) {
   for (const u of [0.38, 0.62]) {
     const g = ctx.createLinearGradient(r.x + r.w * (u - 0.08), 0, r.x + r.w * (u + 0.08), 0);
     g.addColorStop(0, 'rgba(170,185,220,0)');
-    g.addColorStop(0.5, 'rgba(170,185,220,0.16)');
+    g.addColorStop(0.5, 'rgba(160,178,215,0.26)');
     g.addColorStop(1, 'rgba(170,185,220,0)');
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -230,7 +232,7 @@ function paintBody(ctx, rng, noise) {
   const r = COW_REGION.BODY;
   const { w, h, l } = COW_SHAPE.body;
   // 视频的黑斑边缘是锯齿状的花斑，不是圆斑：加一层细噪声把边缘咬碎。
-  const field = spotField(bodyBlobs(rng), noise, 0.16, 0.09);
+  const field = spotField(bodyBlobs(rng), noise, 0.16, 0.04);
   paintField(ctx, r, (u, v) => {
     const th = (u - 0.5) * Math.PI * 2;
     // 圆角方截面：|sin|、|cos| 取 0.6 次方，把椭圆鼓成方块感。
@@ -239,7 +241,7 @@ function paintBody(ctx, rng, noise) {
     return [sx * w / 2, sy * h / 2, -l / 2 + v * l];
   }, field, { soft: 0.018, invert: true });
   // 毛向：沿身体从胸往尾（图里从上往下），两侧略向下。
-  hair(ctx, rng, r, { dir: Math.PI / 2, spread: 0.3, density: 0.025, len: 6, width: 1.1 });
+  hair(ctx, rng, r, { dir: Math.PI / 2, spread: 0.3, density: 0.012, len: 6, width: 1.1 });
   gloss(ctx, r);
   // 肚皮（u≈0/1）压暗，背脊（u=0.5）一道柔光。
   hShade(ctx, r, [
@@ -403,7 +405,7 @@ function paintEyes(ctx, faces, darkEyes) {
 }
 
 function paintMuzzle(ctx, rng) {
-  const nose = HEX.cowNose;
+  const nose = NOSE;
   for (const r of [COW_REGION.MUZZLE_PZ, COW_REGION.MUZZLE]) {
     ctx.fillStyle = nose;
     ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -416,24 +418,27 @@ function paintMuzzle(ctx, rng) {
     }
   }
   const f = COW_REGION.MUZZLE_PZ;
-  // 鼻孔：两个斜椭圆，外圈暗粉、内里鼻孔色、上沿一点高光。
+  // 原片鼻吻是圆鼓的：上半中间一团亮粉，四周压暗一圈。
+  softBlob(ctx, f.x + f.w / 2, f.y + f.h * 0.3, f.w * 0.36, f.h * 0.24, 'rgba(255,236,244,0.55)');
+  for (const s of [-1, 1]) softBlob(ctx, f.x + f.w / 2 + s * f.w * 0.48, f.y + f.h * 0.6, f.w * 0.16, f.h * 0.5, tone(nose, 0.78, 0.5));
+  // 鼻孔：两个小斜椭圆，外圈暗粉、内里鼻孔色、上沿一点高光。
   for (const s of [-1, 1]) {
     const cx = f.x + f.w / 2 + s * f.w * 0.22;
     const cy = f.y + f.h * 0.38;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(s * 0.35);
-    softBlob(ctx, 0, 1, 17, 13, tone(nose, 0.7, 0.7));
+    softBlob(ctx, 0, 1, 12, 10, tone(nose, 0.7, 0.6));
     ctx.beginPath();
-    ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 7, 5.5, 0, 0, Math.PI * 2);
     ctx.fillStyle = NOSTRIL;
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(0, 1, 6, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 1, 4, 3, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#2E1C22';
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(-s * 2, -6, 7, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(-s * 1.5, -4.5, 5, 1.8, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fill();
     ctx.restore();
