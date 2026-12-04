@@ -224,6 +224,8 @@ function applyLocks(world, zone2) {
   }
   world.flags.expanded = open;
   world.flags.chuteActive = Boolean(world.trackState?.pools?.pool1?.chuteActive);
+  // 鸡的落位从鸡舍入画算起。扩建在 70.3 s，鸡舍要到 71.4 s 才进画面。
+  if (zone2?.coopUnlocked && world.flags.coopAt == null) world.flags.coopAt = world.t;
 }
 
 const TWO_CRATE_UNTIL = [36.467, 38.467, 41.733];

@@ -4,7 +4,8 @@
  *
  * 牛：所在牛舍任一槽里有麦捆、或这头牛刚吃过一捆（eatNext 还在本次进食间隔里）就算在吃；
  *     点头相位按 GAMEPLAY.eatInterval（0.5 s）走，相邻两头错 0.17。
- * 鸡：鸡舍锁着时 reveal = 0（整只藏起）；expansion:unlock 之后逐只错 0.06 s 落位，0.5 s 落完。
+ * 鸡：鸡舍锁着时 reveal = 0（整只藏起）；鸡舍入画（回放 flags.coopAt，试玩仍用 expansion:unlock）
+ * 前 0.15 s 起逐只错 0.06 s 落位，0.5 s 落完。
  *     平时卧着（t72.00 里看不见腿），各自 0.6–1.0 s 一拍错相拍翅，偶尔顺带小跳。
  */
 
@@ -62,7 +63,10 @@ export function chickenPeriod(index) {
  */
 export function chickenView(world, entry) {
   const locked = Boolean(world.locked?.has(entry.stationId));
-  const t0 = lastEventTime(world, Events.EXPANSION_UNLOCK);
+  // 回放以鸡舍解锁为落位起点，并提前 0.15 s，让入画那一拍已经有前几只。
+  const t0 = Number.isFinite(world.flags?.coopAt)
+    ? world.flags.coopAt - 0.15
+    : lastEventTime(world, Events.EXPANSION_UNLOCK);
   let reveal = locked ? 0 : 1;
   if (!locked && t0 != null) {
     const u = (world.t - t0 - entry.index * REVEAL_STAGGER) / REVEAL_TIME;

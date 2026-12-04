@@ -10,6 +10,7 @@ import script from '../../src/timeline/script.js';
 import { createWorld } from '../../src/sim/world.js';
 import { padShown } from '../../src/render/views/stage.js';
 import { BUBBLE_DONE_FRAMES } from '../../src/ui/bubbles.js';
+import { chickenView } from '../../src/render/views/animalView.js';
 
 test('the timeline follows checkpoints, customers, and layout ids', () => {
   assert.equal(script.options.padQuirk, false);
@@ -95,4 +96,18 @@ test('a checkmark that the track ends after 3 frames still shows the fourth deal
   assert.equal(queueHead(world).bubble, 'done');
   world.seek(376 / 30);
   assert.notEqual(queueHead(world)?.bubble, 'done');
+});
+
+test('chickens start landing as the coop enters, not at the zone unlock', () => {
+  const world = createWorld();
+  const bird = (index) => chickenView(world, { stationId: 'coop1', index });
+  world.seek(70.5);
+  assert.equal(bird(0).reveal, 0);
+  world.seek(71.4);
+  const first = bird(0).reveal;
+  assert.ok(first > 0.2 && first < 0.5, `first bird partly down at 71.4, reveal=${first}`);
+  assert.equal(bird(6).reveal, 0);
+  world.seek(72);
+  assert.equal(bird(0).reveal, 1);
+  assert.ok(bird(7).reveal > 0.5, `last bird mostly down at 72, reveal=${bird(7).reveal}`);
 });
