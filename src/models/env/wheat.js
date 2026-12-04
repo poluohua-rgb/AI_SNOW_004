@@ -56,12 +56,13 @@ const BLADES = (() => {
   for (let k = 0; k < n; k += 1) {
     const back = k % 2 === 0;
     const bx = -0.16 + (0.32 * (k + 0.5)) / n + (random() - 0.5) * 0.03;
-    const bz = (back ? -0.07 : 0.12) + (random() - 0.5) * 0.04;
+    const bz = (back ? -0.08 : 0.075) + (random() - 0.5) * 0.04;
     // 最高的几片集中在中线偏左 0.03：原片一丛的奶白尖是一簇，峰略偏左
     const bell = Math.exp(-(((bx + 0.03) / 0.1) ** 2));
     const len = (back ? 0.52 + 0.28 * bell : 0.4 + 0.2 * bell) * (0.95 + random() * 0.1);
     const tilt = -bx * 95 + (random() - 0.5) * 8;
-    const wide = 0.078 + random() * 0.014;
+    // 前排窄一档：原片丛的下半截稀，麦色集中在中上段
+    const wide = (0.078 + random() * 0.014) * (back ? 1.25 : 0.9375);
     out.push([bx, bz, len, tilt, wide, back]);
   }
   return out;
@@ -69,6 +70,8 @@ const BLADES = (() => {
 
 /** 整丛往画面右挪：原片丛尖比丛根的检测位置偏右约 6 px（三个景深段一致）。 */
 const SHIFT_X = 0.034;
+/** 叶根一段往画面左收（叶尖不动）：原片的叶扇主要向丛尖左侧展开。 */
+const ROOT_LEFT = -0.03;
 const RINGS = [0, 0.18, 0.22, 0.24, 0.28, 0.36, 0.4, 0.5, 0.54, 0.62, 0.66, 0.7, 0.74, 0.76, 0.79, 0.8, 0.84, 0.86, 0.9, 0.95, 1];
 
 function srgb(hex) {
@@ -113,14 +116,15 @@ function tuftGeometry() {
     // 叶面朝镜头，往后仰一点；z 稍错开，免得同一平面上打架
     const ring = RINGS.map((u) => {
       const bend = tilt * (0.8 + 0.3 * u);
-      const x = bx + SHIFT_X - Math.sin(bend) * len * u * 0.9;
+      const x = bx + SHIFT_X + ROOT_LEFT * (1 - u) - Math.sin(bend) * len * u * 0.9;
       const y = Math.cos(tilt * 0.6) * len * u;
       const z = bz - 0.04 * u * u + b * 0.0005;
-      const w = wide * (u < 0.62 ? 0.82 + 0.18 * (u / 0.62) : ((1 - u) / 0.38) ** 0.75) / 2;
+      // 叶根只有最宽处的 0.35，到 0.82 叶长才最宽：丛的像素质量往上提，叶尖和丛根不动
+      const w = wide * (u < 0.82 ? 0.35 + 0.65 * (u / 0.82) : ((1 - u) / 0.18) ** 0.75) / 2;
       const across = new THREE.Vector3(Math.cos(bend), Math.sin(bend), 0);
       const c = new THREE.Vector3(x, y, z);
       // 色档一半按叶长、一半按离地高度：两侧短叶到不了奶白，丛尖亮点只落在中间，和原片一丛一个尖峰一致
-      const k = 0.5 * u + 0.5 * Math.min(1, y / 0.8);
+      const k = 0.5 * u ** 1.12 + 0.5 * Math.min(1, y / 0.8) ** 1.12;
       return {
         l: c.clone().addScaledVector(across, -w),
         c,
