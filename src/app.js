@@ -129,8 +129,30 @@ export async function startApp(params) {
       if (world.mode !== 'play') rig.snap(world);
       lighting.update({ x: rig.target.x, z: rig.target.z });
       stage.sync(world);
+      if (params.static) {
+        scene.traverse((obj) => {
+          const n = obj.name || '';
+          if (n.startsWith('actor:') || n === 'items' || n.startsWith('wheat:') || n.startsWith('vfx')) obj.visible = false;
+        });
+      }
+      if (params.only) {
+        const names = new Set(params.only.split(','));
+        const keep = new Set([scene]);
+        scene.traverse((obj) => {
+          if (obj.isLight || names.has(obj.name)) {
+            let p = obj;
+            while (p) { keep.add(p); p = p.parent; }
+            obj.traverse((child) => keep.add(child));
+          }
+        });
+        scene.traverse((obj) => {
+          if (!keep.has(obj)) obj.visible = false;
+          const n = obj.name || '';
+          if (n.startsWith('cow-') || n.startsWith('chicken-')) obj.visible = false;
+        });
+      }
       overlay.update(world.t, world, rig.camera);
-      view.render(scene, rig.camera, overlay);
+      view.render(scene, rig.camera, params.static ? null : overlay);
     }
 
     async function seek(time) {

@@ -25,4 +25,6 @@ startApp({
   mute: params.get('mute') === '1' || mode === 'capture',
   debug: params.get('debug') === '1',
   ref: params.get('ref') || '',
+  static: params.get('static') === '1',
+  only: params.get('only') || '',
 });
