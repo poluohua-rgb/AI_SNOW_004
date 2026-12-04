@@ -49,23 +49,37 @@ export const WHEAT_TIERS = Object.freeze({
  * 顶宽约 105 px）。前后两排交错：后排高、整片偏橙金（被前排挡光），前排矮、亮面柠檬黄；
  * 最高的几片在中线（奶白尖成一簇）。色档一半按叶长、一半按离地高度，两侧短叶到不了奶白。
  */
+const P = globalThis.__WHEAT_P ?? {};
+const g = (k, d) => P[k] ?? d;
 const BLADES = (() => {
   const random = rng('wheat.tuft');
   const out = [];
   const n = 16;
   for (let k = 0; k < n; k += 1) {
     const back = k % 2 === 0;
-    const bx = -0.16 + (0.32 * (k + 0.5)) / n + (random() - 0.5) * 0.03;
-    const bz = (back ? -0.07 : 0.12) + (random() - 0.5) * 0.04;
-    // 最高的几片集中在中线偏左 0.03：原片一丛的奶白尖是一簇，峰略偏左
-    const bell = Math.exp(-(((bx + 0.03) / 0.1) ** 2));
-    const len = (back ? 0.52 + 0.28 * bell : 0.4 + 0.2 * bell) * (0.95 + random() * 0.1);
-    const tilt = -bx * 95 + (random() - 0.5) * 8;
-    const wide = 0.078 + random() * 0.014;
-    out.push([bx, bz, len, tilt, wide, back]);
+    const bx = g('c0', 0) + g('spread', 0.32) * ((k + 0.5) / n - 0.5) + (random() - 0.5) * 0.03;
+    const bz = (back ? g('zb', -0.07) : g('zf', 0.12)) + (random() - 0.5) * 0.04;
+    const bell = Math.exp(-(((bx - g('bc', -0.03)) / g('bw', 0.1)) ** 2));
+    const bellB = Math.exp(-(((bx - g('bc', -0.03)) / g('bwB', 0.1)) ** 2));
+    const left = bx < g('bc', -0.03);
+    const side = (left ? g('lenL', 1) : g('lenR', 1)) * (1 - bell) + bell;
+    const len = side * (back ? g('bl0', 0.52) + g('bl1', 0.28) * bellB : g('fl0', 0.4) + g('fl1', 0.2) * bell) * (0.95 + random() * 0.1);
+    const tilt = -(bx - g('tc', 0)) * g('tilt', 95) * (left ? g('tiltL', 1) : g('tiltR', 1)) + g('lean', 0) + (random() - 0.5) * 8;
+    const wide = (0.078 + random() * 0.014) * g('wide', 1) * (back ? 1 : g('fwide', 1));
+    out.push([bx, bz, len, tilt, wide, back, bell]);
   }
   return out;
 })();
+const ROOT_X = g('rootX', 0);
+const KEEP = g('keep', 0);
+const CAP = g('cap', 1);
+const C1 = g('c1', 0.8);
+const C2 = g('c2', 0.3);
+const TAPER = g('taper', 0.62);
+const BASE_W = g('baseW', 0.82);
+const GX = g('gx', 0);
+const PS = g('ps', 0);
+const CS = g('cs', 0);
 
 /** 整丛往画面右挪：原片丛尖比丛根的检测位置偏右约 6 px（三个景深段一致）。 */
 const SHIFT_X = 0.034;
@@ -86,8 +100,8 @@ function tierColor(u, shade) {
     blend: srgb(WHEAT_TIERS.blend),
   };
   const stops = shade
-    ? [[0, T.root], [0.27, T.root], [0.3, T.gold], [0.46, T.gold], [0.5, T.blend], [0.56, T.blend], [0.6, T.lemon], [0.67, T.lemon], [0.7, T.pale], [0.76, T.pale], [0.79, T.cream], [1, T.cream]]
-    : [[0, T.root], [0.21, T.root], [0.24, T.gold], [0.34, T.gold], [0.37, T.lemon], [0.6, T.lemon], [0.63, T.pale], [0.69, T.pale], [0.72, T.cream], [1, T.cream]];
+    ? [[0, T.root], [0.27, T.root], [0.3, T.gold], [0.46 + GX, T.gold], [0.5 + GX, T.blend], [0.56 + GX, T.blend], [0.6 + GX, T.lemon], [0.67 + PS, T.lemon], [0.7 + PS, T.pale], [0.76 + CS, T.pale], [0.79 + CS, T.cream], [1, T.cream]]
+    : [[0, T.root], [0.21, T.root], [0.24, T.gold], [0.34 + GX, T.gold], [0.37 + GX, T.lemon], [0.6 + PS, T.lemon], [0.63 + PS, T.pale], [0.69 + CS, T.pale], [0.72 + CS, T.cream], [1, T.cream]];
   for (let i = 1; i < stops.length; i += 1) {
     if (u <= stops[i][0]) {
       const [u0, c0] = stops[i - 1];
@@ -108,19 +122,20 @@ function tuftGeometry() {
     col.push(c.r, c.g, c.b);
     nor.push(light.x, light.y, light.z);
   };
-  BLADES.forEach(([bx, bz, len, tiltDeg, wide, back], b) => {
+  BLADES.forEach(([bx, bz, len, tiltDeg, wide, back, bell], b) => {
     const tilt = (tiltDeg * Math.PI) / 180;
     // 叶面朝镜头，往后仰一点；z 稍错开，免得同一平面上打架
     const ring = RINGS.map((u) => {
-      const bend = tilt * (0.8 + 0.3 * u);
-      const x = bx + SHIFT_X - Math.sin(bend) * len * u * 0.9;
+      const bend = tilt * (C1 + C2 * u);
+      const x = bx + SHIFT_X + ROOT_X * (1 - KEEP * bell * u) + g('rootL', 0) * (1 - u) - Math.sin(bend) * len * u * 0.9;
       const y = Math.cos(tilt * 0.6) * len * u;
       const z = bz - 0.04 * u * u + b * 0.0005;
-      const w = wide * (u < 0.62 ? 0.82 + 0.18 * (u / 0.62) : ((1 - u) / 0.38) ** 0.75) / 2;
+      const bw0 = BASE_W + (0.82 - BASE_W) * (1 - bell) * g('bk', 0);
+      const w = wide * (u < TAPER ? bw0 + (1 - bw0) * (u / TAPER) : ((1 - u) / (1 - TAPER)) ** g('tp', 0.75)) / 2;
       const across = new THREE.Vector3(Math.cos(bend), Math.sin(bend), 0);
       const c = new THREE.Vector3(x, y, z);
       // 色档一半按叶长、一半按离地高度：两侧短叶到不了奶白，丛尖亮点只落在中间，和原片一丛一个尖峰一致
-      const k = 0.5 * u + 0.5 * Math.min(1, y / 0.8);
+      const k = Math.min(0.5 * u ** g('kp', 1) + 0.5 * Math.min(1, y / 0.8) ** g('kp', 1), CAP + (1 - CAP) * bell);
       return {
         l: c.clone().addScaledVector(across, -w),
         c,
