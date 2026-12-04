@@ -227,6 +227,19 @@ function applyLocks(world, zone2) {
 }
 
 const TWO_CRATE_UNTIL = [36.467, 38.467, 41.733];
+// 原片成交对勾是 4 帧（60×41 → 45×33 → 35×23 → 20×15）。
+// 轨道里有几笔只把 checkmark 记了 3 帧，第 4 帧要继续显示 done，不改对勾开始的时间。
+const DEAL_FRAMES = 4;
+
+function latestCheckmarkStart(t) {
+  let start = null;
+  for (const ev of EVENTS) {
+    if (ev.t > t + 1e-3) break;
+    if (ev.quantity !== 'customers.queue1.activeBubble' || ev.newValue !== 'checkmark') continue;
+    start = ev.t;
+  }
+  return start;
+}
 
 function cratesFor(t, bubble) {
   if (!bubble || !String(bubble).startsWith('milk')) return 1;
@@ -250,12 +263,14 @@ function applyCustomers(world, customers) {
   }
   const bubble = customers?.queue1?.activeBubble ?? 'none';
   const crates = cratesFor(world.t, bubble);
+  const dealStart = latestCheckmarkStart(world.t);
+  const dealHolding = dealStart != null && world.t + 1e-4 < dealStart + DEAL_FRAMES / 30;
   queue.forEach((record, index) => {
     record.trackBubble = index === 0 ? bubble : 'none';
     record.crates = index === 0 ? crates : 1;
     if (index > 0 && bubble === 'none') return;
     if (index !== 0) return;
-    if (bubble === 'checkmark') record.bubble = 'done';
+    if (bubble === 'checkmark' || dealHolding) record.bubble = 'done';
     else if (bubble && bubble !== 'none') record.bubble = 'want';
     else record.bubble = null;
   });

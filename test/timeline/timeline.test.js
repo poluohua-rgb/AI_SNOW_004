@@ -9,6 +9,7 @@ import { replayTracks } from '../../src/timeline/loaders.js';
 import script from '../../src/timeline/script.js';
 import { createWorld } from '../../src/sim/world.js';
 import { padShown } from '../../src/render/views/stage.js';
+import { BUBBLE_DONE_FRAMES } from '../../src/ui/bubbles.js';
 
 test('the timeline follows checkpoints, customers, and layout ids', () => {
   assert.equal(script.options.padQuirk, false);
@@ -62,4 +63,36 @@ test('padQuirk switches the expand pad between the filmed label and the remainde
   const tool = plain.pads.find((pad) => pad.icon === 'tool');
   assert.equal(tool.display, 30);
   assert.equal(padShown(tool), true);
+});
+
+function queueHead(world) {
+  return world.customers.find((record) => record.queueId === 'queue1' && record.trackBubble !== 'none' && record.state !== 'leaving')
+    ?? world.customers.find((record) => record.bubble === 'done');
+}
+
+test('a checkmark that the track ends after 3 frames still shows the fourth deal pose', () => {
+  const world = createWorld();
+  world.seek(1000 / 30);
+  assert.notEqual(queueHead(world)?.bubble, 'done');
+  world.seek(1001 / 30);
+  const born = world.t;
+  const head = queueHead(world);
+  assert.equal(head.bubble, 'done');
+  assert.equal(head.trackBubble, 'checkmark');
+  world.seek(1004 / 30);
+  const fourth = queueHead(world);
+  assert.equal(fourth.bubble, 'done');
+  assert.notEqual(fourth.trackBubble, 'checkmark');
+  const pose = Math.floor((world.t - born) * 30 + 1e-6);
+  assert.equal(pose, 3);
+  assert.equal(BUBBLE_DONE_FRAMES[pose].scale, 0.37);
+  world.seek(1005 / 30);
+  assert.notEqual(queueHead(world)?.bubble, 'done');
+  world.seek(372 / 30);
+  assert.equal(queueHead(world).bubble, 'done');
+  assert.equal(queueHead(world).trackBubble, 'checkmark');
+  world.seek(375 / 30);
+  assert.equal(queueHead(world).bubble, 'done');
+  world.seek(376 / 30);
+  assert.notEqual(queueHead(world)?.bubble, 'done');
 });
