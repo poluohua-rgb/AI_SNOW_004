@@ -49,7 +49,7 @@ npm start
 
 <http://127.0.0.1:5173/gallery.html?model=hero>
 
-左边按组列出 `src/models/index.js` 里 `GALLERY` 的每一项。替换自己的 builder 文件后刷新即可，相机和游戏相同（正交，俯仰 48.2°，177 px/单位，不变焦）。常用 id：`hero`、`helper1`、`cow`、`terrain`、`wheatTuft`、`cowshed`、`bale`、`arrow`。
+左边按组列出 `src/models/index.js` 里 `GALLERY` 的每一项。替换自己的 builder 文件后刷新即可，相机和游戏相同（透视，俯仰 47.68°，偏航 45°，焦距 6295 px，目标点处横向 177 px/单位，不变焦）。常用 id：`hero`、`helper1`、`cow`、`terrain`、`wheatTuft`、`cowshed`、`bale`、`arrow`。
 
 回放和 capture 的相机目标直接读 `src/timeline/data/camera-track.json`。t=0 的目标大约是 `[0.170, -0.210]`，脚在原点，不在画面正中。70.30–72.10 秒的推镜是这条轨迹里的平移，不要再乘一个缩放。轨迹 JSON 里多出来的 `screen`、`zoom`、`detected` 字段加载时保留、回放不读。
 
@@ -100,6 +100,6 @@ GitHub Pages 的工作流是 `.github/workflows/pages.yml`。它只负责在推�
 - `src/ui/overlay.js` 的 `createOverlay` / `makeQuad` / `placeQuad` / `addLayer`
 - `window.__replica`：`ready()`、`seek(t)`、`stepFrames(n)`、`state()`、`renderAudioWav()`
 
-每个占位 builder 单独一个文件，文件头有 `OWNER: WPxx`。整文件替换即可，保持导出的函数名。不要创建 `tools/analysis/**`，也不要创建 `src/timeline/data/camera-track.json` 和 `hero-track.json`（那是 WP01）。缺这两个文件时，`loadTracks()` 用确定性假轨迹，回放照样能播完。
+每个占位 builder 单独一个文件，文件头有 `OWNER: WPxx`。整文件替换即可，保持导出的函数名。不要创建 `tools/analysis/**`。测量轨迹在 `src/timeline/data/camera-track.json` 和 `hero-track.json`，回放读这两个文件。缺文件时 `loadTracks()` 才退回确定性假轨迹。
 
 Node 里 `import 'three'` 要先 `--import ./tools/register-three.mjs`。浏览器走 `index.html` 的 import map，不经过这个文件。
