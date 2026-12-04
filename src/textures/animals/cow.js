@@ -44,7 +44,8 @@ export const COW_REGION = Object.freeze({
 /** 牛身、牛头的局部尺寸，几何和贴图共用（cow.js 从这里取）。 */
 export const COW_SHAPE = Object.freeze({
   body: Object.freeze({ w: 0.38, h: 0.42, l: 0.58, y: 0.54, z: -0.05 }),
-  head: Object.freeze({ w: 0.4, h: 0.36, l: 0.32 }),
+  // 原片 t08.50 / t30.00 4×：牛头是往前伸的长圆头，鼻吻在最前端
+  head: Object.freeze({ w: 0.4, h: 0.36, l: 0.37 }),
   /** 圆角半径：牛头的眼睛画在正面和侧面交界的圆角上。 */
   headRound: 0.11,
 });

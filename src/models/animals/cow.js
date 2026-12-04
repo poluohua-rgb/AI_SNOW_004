@@ -4,7 +4,7 @@
  *
  * 尺寸：几何按宽 0.48 × 高 0.85 × 长 1.05 搭，整体缩到 PROP.cow（长 0.84、高 0.68，背高 0.62；review-b B11 要原尺寸的 0.8 倍），
  * 按 t56.00 牛舍栏位和牛的并排比例定。
- * 方块感：圆角方盒身子、方头、宽大的粉鼻吻、短粗腿。原点在脚底中心，面向 +Z（槽的方向）。
+ * 方块感：圆角方盒身子、往前伸的长圆头、圆鼓的粉鼻吻、细腿（detail-6 对原片 4×）。原点在脚底中心，面向 +Z（槽的方向）。
  *
  *   root
  *   └─ body            root.children[0]（呼吸只缩放这里）
@@ -15,7 +15,7 @@
  *      └─ tail         尾根枢轴：甩尾
  *
  * update 是纯函数：姿态只由 (eating, phase, t, seedIndex) 决定，不读上一帧。
- *   eating：头基本平视（低 4°，t56.00 牛头平伸在槽上），点头幅度 7°，每个 phase 周期（stage 按 0.5 s 给）点一下头，点头里咀嚼两下；
+ *   eating：头低 12°（原片 t08.50 / t30.00 / t56.00 牛头都往下探向槽），点头幅度 7°，每个 phase 周期（stage 按 0.5 s 给）点一下头，点头里咀嚼两下；
  *   不吃：头微抬、慢慢左右看，1.2% 呼吸。
  *   甩尾周期 1.3–1.9 s，甩耳每 2.6–4 s 一次，都按种子错相。
  */
@@ -39,8 +39,8 @@ const B = COW_SHAPE.body;
 const H = COW_SHAPE.head;
 const LEG_H = 0.34;
 const NECK = [0, 0.62, B.z + B.l / 2 - 0.04];
-const HEAD_Z = 0.15;
-const EAT_PITCH = 4 * DEG;
+const HEAD_Z = 0.175;
+const EAT_PITCH = 12 * DEG;
 const NOD = 7 * DEG;
 
 const HEAD_FACES = {
@@ -85,7 +85,7 @@ function legsGeometry(socks) {
   let i = 0;
   for (const z of zs) {
     for (const s of [1, -1]) {
-      const g = roundedBox(0.11, LEG_H, 0.12, 0.053, 3);
+      const g = roundedBox(0.085, LEG_H, 0.095, 0.04, 3);
       const rect = socks[i] ? RG.LEG_B : RG.LEG_A;
       parts.push(place(boxUV(g, { rest: rect }, COW_ATLAS), { pos: [s * xs, LEG_H / 2, z] }));
       i += 1;
@@ -109,9 +109,10 @@ function earGeometry(side) {
   return place(g, { pos: [side * 0.06, 0, 0] });
 }
 
+/** 圆鼓的鼻吻：比头窄一圈，圆角接近半高，像一颗粉色的圆头接在长脸最前端（原片 t08.50 / t30.00 4×）。 */
 function muzzleGeometry() {
-  const g = boxUV(roundedBox(0.34, 0.18, 0.15, 0.072, 3), { pz: RG.MUZZLE_PZ, rest: RG.MUZZLE }, COW_ATLAS);
-  return place(g, { pos: [0, -0.025, 0.045] });
+  const g = boxUV(roundedBox(0.28, 0.17, 0.17, 0.08, 4), { pz: RG.MUZZLE_PZ, rest: RG.MUZZLE }, COW_ATLAS);
+  return place(g, { pos: [0, -0.03, 0.05] });
 }
 
 function tailGeometry() {
