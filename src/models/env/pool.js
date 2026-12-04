@@ -27,7 +27,7 @@ import {
 } from './_geo.js';
 
 const DEFAULT = [[-0.78, -1.035], [0.78, -1.035], [0.78, 1.035], [-0.78, 1.035]];
-const ICE_Y = 0.03;
+const ICE_Y = DIMS.pool.iceY;
 const LINE = '#553A26';
 /**
  * 池沿横截面颜色（sRGB 字节，受光面的成片颜色），量自原片 f900 / f1830 池沿横切。

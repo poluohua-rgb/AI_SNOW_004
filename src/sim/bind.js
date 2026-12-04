@@ -5,11 +5,12 @@
 
 import { GAMEPLAY } from '../config/gameplay.js';
 import { STACK } from '../config/units.js';
+import { counterSize, DIMS } from '../models/env/dims.js';
 import customersData from '../timeline/data/customers.json' with { type: 'json' };
 import helperTracks from '../timeline/data/helper-tracks.json' with { type: 'json' };
 import { createActor } from './actors.js';
 import { orientToward, pointAtDistance, polylineLength, sampleInterior, xzOf } from './geom.js';
-import { poolScatter } from './poolScatter.js';
+import { playPoolScatter, poolScatter } from './poolScatter.js';
 import { createCarryStacks, addStack } from './stacks.js';
 import { buildField } from './wheat.js';
 
@@ -28,7 +29,7 @@ function palletDx(prop, nx) {
 
 /** 空蓝篮左后方的桌面。偏移相对柜台原点，柜台再挪也跟着走。 */
 function counterMilkPos(station) {
-  const length = station.size?.[0] ?? 1.4;
+  const { length } = counterSize(station);
   const height = 0.36;
   const localX = -length / 2 + 0.32;
   const localZ = -0.1;
@@ -96,11 +97,13 @@ export function bind(world) {
   world.wheatCuts = 0;
   world.flowNext = {};
   world.eatNext = {};
+  world.cowMeals = new Map();
   world.saleNext = {};
+  world.milkChute = null;
+  world.saleBatches = new Map();
   world.payJobs = [];
   world.overrides = {};
   world.quotas = { harvest: null, production: null };
-  world.endcardAt = null;
   world.troughCursor = {};
   world.saleCursor = 0;
   world.locked = new Set();
@@ -122,6 +125,7 @@ export function bind(world) {
       id: station.id,
       type: station.type,
       pos: station.pos ?? [stand[0], 0, stand[1]],
+      rotY: station.rotY ?? 0,
       polygon: station.polygon,
       animalCount: station.animalCount ?? 0,
       troughs: station.troughs ?? [],
@@ -168,14 +172,19 @@ export function bind(world) {
       // 锚在食槽中心上，不是世界常数。牛棚和槽再挪，这摞跟着槽走。
       const center = trough.center ?? station.stand;
       // 槽底在台面之上。锚在 y=0 时麦束整捆埋进木台，画面上槽是空的。
-      const floorY = trough.id.endsWith('upper') ? 0.45 : 0.31;
+      const upper = trough.id.endsWith('upper');
+      const floorY = station.type === 'cowshed'
+        ? station.pos[1] + DIMS.cowshed.deckY[upper ? 0 : 1] + DIMS.cowshed.troughLedge + DIMS.trough.height * 0.45 + 0.01
+        : upper ? 0.45 : 0.31;
+      const layout = world.mode === 'play' && station.type === 'cowshed'
+        ? { kind: 'scatter', points: [[0, 0], [width * 0.30, 0], [-width * 0.30, 0]], dy: STACK.bale.dy }
+        : { kind: 'layers', n, dx: width / n, dy: STACK.bale.dy };
       addStack(world, {
         id: `trough:${trough.id}`,
         type: 'bale',
         stationId: station.id,
         anchor: { kind: 'world', pos: [center[0], floorY, center[1]], rotY: 0 },
-        // 每层 n 捆，多出来的往上叠。单行把第 9 捆以后推到墙外。
-        layout: { kind: 'layers', n, dx: width / n, dy: STACK.bale.dy },
+        layout,
         capacity: n,
       });
     }
@@ -186,6 +195,9 @@ export function bind(world) {
         ? poly.reduce((sum, p) => sum + p[1], 0) / poly.length
         : (station.pos[2] ?? station.stand[1]);
       const origin = [ax, station.pos[1] ?? 0, az];
+      const points = world.mode === 'play'
+        ? playPoolScatter(poly, origin)
+        : poolScatter(poly, origin, station.id);
       addStack(world, {
         id: `pool:${station.id}`,
         type: 'milk',
@@ -195,7 +207,7 @@ export function bind(world) {
           pos: origin,
           rotY: 0,
         },
-        layout: { kind: 'scatter', points: poolScatter(poly, origin, station.id), dy: 0.02 },
+        layout: { kind: 'scatter', points, dy: 0.02 },
       });
     }
     if (station.type === 'counter') {
@@ -206,7 +218,7 @@ export function bind(world) {
         anchor: {
           kind: 'world',
           pos: counterMilkPos(station),
-          rotY: station.rotY ?? 0,
+          rotY: station.rotY,
         },
         layout: { kind: 'grid', nx: 2, nz: 2, dx: STACK.milk.dx, dz: STACK.milk.dx, dy: STACK.milk.dy },
       });
@@ -235,6 +247,7 @@ export function bind(world) {
     if (prop.type !== 'pallet') continue;
     const nx = GAMEPLAY.palletNx;
     const nz = GAMEPLAY.palletNz;
+    const layers = world.mode === 'play' ? GAMEPLAY.playPalletLayers : GAMEPLAY.palletLayers;
     const pos = prop.pos ?? [0, 0, 0];
     addStack(world, {
       id: `pallet:${prop.id}`,
@@ -249,7 +262,7 @@ export function bind(world) {
         dz: STACK.bale.size[2],
         dy: STACK.bale.dy,
       },
-      capacity: nx * nz * GAMEPLAY.palletLayers,
+      capacity: nx * nz * layers,
     });
   }
 

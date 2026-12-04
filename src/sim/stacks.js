@@ -7,6 +7,41 @@
 import { BODY, STACK } from '../config/units.js';
 import { damp } from '../core/math.js';
 
+const BACK_CLEARANCE = 0.07;
+const STACK_CLEARANCE = 0.075;
+
+function markCarryArrival(world, stack, at) {
+  if (stack.anchor.kind !== 'actor') return;
+  const actor = world.actor(stack.anchor.actorId);
+  if (!actor) return;
+  actor.carrySequence = (actor.carrySequence ?? 0) + 1;
+  stack.carryOrder = actor.carrySequence;
+  stack.carryAt = at;
+}
+
+export function reserveStackSlot(world, stack, arrival) {
+  const slot = stack.items.length + stack.reserved;
+  // 已预约但未到背上的同类物品，以最早落地的那件排序。
+  if (!stack.items.length && (!stack.reserved || arrival < stack.carryAt)) {
+    markCarryArrival(world, stack, arrival);
+  }
+  stack.reserved += 1;
+  return slot;
+}
+
+function carryDepth(world, actor, stack) {
+  let depth = BACK_CLEARANCE + STACK[stack.type].size[2] / 2;
+  for (const id of Object.values(actor.stacks)) {
+    if (id === stack.id) continue;
+    const other = world.stack(id);
+    if (!other || (!other.items.length && !other.reserved)) continue;
+    const precedes = other.carryAt < stack.carryAt
+      || (other.carryAt === stack.carryAt && other.carryOrder < stack.carryOrder);
+    if (precedes) depth += STACK[other.type].size[2] + STACK_CLEARANCE;
+  }
+  return depth;
+}
+
 /**
  * @param {import('../contracts.js').Stack['layout']} layout
  * @param {number} slot
@@ -80,16 +115,19 @@ export function anchorWorld(world, stack) {
   const fz = Math.cos(facing);
   const rx = Math.cos(facing);
   const rz = -Math.sin(facing);
+  const back = world.mode === 'play' ? oz - carryDepth(world, actor, stack) : oz;
   return [
-    actor.pos[0] + rx * ox + fx * oz,
+    actor.pos[0] + rx * ox + fx * back,
     oy,
-    actor.pos[1] + rz * ox + fz * oz,
+    actor.pos[1] + rz * ox + fz * back,
   ];
 }
 
 export function stackSlotPos(world, stack, slot) {
   if (stack.anchor.kind === 'world') {
-    return slotWorld(stack.anchor.pos, stack.anchor.rotY ?? 0, stack.layout, slot);
+    const pos = slotWorld(stack.anchor.pos, stack.anchor.rotY ?? 0, stack.layout, slot);
+    pos[1] += stack.anchor.offsetY ?? 0;
+    return pos;
   }
   const actor = world.actor(stack.anchor.actorId);
   return slotWorld(anchorWorld(world, stack), actor ? actor.facing : 0, stack.layout, slot);
@@ -143,6 +181,7 @@ export function addStacked(world, stackId, type, n = 1) {
   for (let i = 0; i < n; i += 1) {
     if (stack.capacity != null && stack.items.length >= stack.capacity) break;
     const slot = stack.items.length;
+    if (slot === 0) markCarryArrival(world, stack, world.t);
     const item = makeItem(world, type, stackSlotPos(world, stack, slot));
     item.state = 'stacked';
     item.stackId = stack.id;
@@ -180,8 +219,9 @@ export function createCarryStacks(world, actor) {
   return actor.stacks;
 }
 
-/** 背着的堆随速度轻轻滞后。只动演员锚点，地面堆不动。 */
+/** 回放的背负物保留摆动。试玩的堆固定在角色后方。 */
 export function step(world, dt) {
+  if (world.mode === 'play') return;
   for (const stack of world.stacks) {
     if (stack.anchor.kind !== 'actor') continue;
     const actor = world.actor(stack.anchor.actorId);

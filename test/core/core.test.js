@@ -98,7 +98,7 @@ test('event bus keeps a log', () => {
 test('system order matches the architecture', () => {
   assert.deepEqual(SYSTEM_ORDER, [
     'director', 'controllers', 'movement', 'zones', 'harvest', 'production',
-    'counter', 'transfers', 'pads', 'expansion', 'guide', 'animation',
+    'counter', 'transfers', 'pads', 'guide', 'animation',
   ]);
 });
 

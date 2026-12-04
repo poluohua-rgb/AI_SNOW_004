@@ -4,8 +4,11 @@
  */
 
 import { GAMEPLAY } from '../config/gameplay.js';
+import { resolveChute } from '../models/env/chutePlace.js';
+import { DIMS } from '../models/env/dims.js';
 import { pumpQuota } from './quota.js';
 import { openStation } from './query.js';
+import { slotLocal } from './stacks.js';
 import { spawnFlying } from './transfers.js';
 
 function poolId(world) {
@@ -30,8 +33,95 @@ function spawnMilk(world, p0) {
   }));
 }
 
+function rollMilk(world, pool, chute) {
+  const [x, , z] = chute.origin;
+  const [endX, endZ] = chute.end;
+  const y = chute.topY;
+  const [dx, dz] = [endX - x, endZ - z];
+  const path = [
+    [x + dx * 0.10, y + 0.028, z + dz * 0.10],
+    [x + dx * 0.52, y - chute.drop * 0.52 + 0.025, z + dz * 0.52],
+    [endX, y - chute.drop + 0.025, endZ],
+    [endX + dx * 0.35, y - chute.drop + 0.06, endZ + dz * 0.35],
+  ];
+  const key = `milkRoll:${pool.id}`;
+  const startsAt = Math.max(world.t, world.flowNext[key] ?? 0);
+  world.flowNext[key] = startsAt + 0.085;
+  const item = spawnFlying(world, {
+    type: 'milk',
+    p0: path[0],
+    toId: `pool:${pool.id}`,
+    context: 'milkRoll',
+    dur: 0.82,
+    path,
+    delay: startsAt - world.t,
+  });
+  if (item) item.rotY = chute.rotY + Math.PI / 2;
+}
+
+function fillCowMeals(world, station) {
+  const troughs = station.troughs;
+  if (!troughs.length || !station.animalCount) return;
+  const rowSize = Math.ceil(station.animalCount / troughs.length);
+  for (const [row, trough] of troughs.entries()) {
+    const stack = world.stack(`trough:${trough.id}`);
+    if (!stack?.items.length) continue;
+    for (const id of stack.items) {
+      const bale = world.itemById.get(id);
+      if (!bale || bale.cowMealKey) continue;
+      const [x] = slotLocal(stack.layout, bale.slot);
+      let best = null;
+      for (let column = 0; column < rowSize; column += 1) {
+        const index = row * rowSize + column;
+        const cowX = DIMS.cowshed.animalX[column] ?? 0;
+        const dx = x - cowX;
+        const key = `${station.id}:${index}`;
+        if (index >= station.animalCount || world.cowMeals.has(key)) continue;
+        if (best == null || Math.abs(dx) < Math.abs(best.dx)) best = { key, dx };
+      }
+      if (!best) continue;
+      const startsAt = world.t + GAMEPLAY.cowMeal.settle;
+      const finishAt = startsAt + GAMEPLAY.cowMeal.chew;
+      const meal = { bale, stack, startsAt, finishAt, milkAt: finishAt + GAMEPLAY.cowMeal.milkDelay, mouthOffset: best.dx };
+      bale.cowMealKey = best.key;
+      world.cowMeals.set(best.key, meal);
+    }
+  }
+}
+
+function stepPlayProduction(world) {
+  const pool = openStation(world, 'pool');
+  for (const [key, meal] of world.cowMeals) {
+    const { bale, stack } = meal;
+    if (world.t + 1e-9 >= meal.finishAt && bale.state === 'stacked') {
+      const slot = stack.items.indexOf(bale.id);
+      if (slot >= 0) {
+        stack.items.splice(slot, 1);
+        for (let i = slot; i < stack.items.length; i += 1) {
+          world.itemById.get(stack.items[i]).slot = i;
+        }
+      }
+      bale.state = 'consumed';
+      bale.stackId = undefined;
+      delete bale.cowMealKey;
+    }
+    if (!pool || world.t + 1e-9 < meal.milkAt) continue;
+    const chute = world.milkChute ??= resolveChute(world.layout, pool.id);
+    for (let m = 0; m < GAMEPLAY.milkPerBale; m += 1) rollMilk(world, pool, chute);
+    world.cowMeals.delete(key);
+  }
+
+  for (const station of world.stations) {
+    if (station.type === 'cowshed' && world.stationOpen(station.id)) fillCowMeals(world, station);
+  }
+}
+
 export function step(world) {
-  const quotaOn = world.mode !== 'play' && world.quotas?.production;
+  if (world.mode === 'play') {
+    stepPlayProduction(world);
+    return;
+  }
+  const quotaOn = world.quotas?.production;
   for (const station of world.stations) {
     if (station.type !== 'cowshed' || !world.stationOpen(station.id)) continue;
     const troughs = station.troughs ?? [];

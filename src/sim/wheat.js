@@ -114,12 +114,20 @@ function cutRadius(actor) {
 function spawnBale(world, actor, x, z) {
   const dest = baleDestination(world, actor);
   if (!dest) return false;
+  const play = world.mode === 'play';
+  const key = `baleHarvest:${actor.id}`;
+  const launchAt = play ? Math.max(world.t, world.flowNext[key] ?? world.t) : world.t;
   const item = spawnFlying(world, {
     type: 'bale',
+    actorId: actor.id,
     p0: [x, 0.35, z],
     toId: dest,
-    context: 'pickup',
+    context: play ? 'carryPickup' : 'pickup',
+    dur: play ? GAMEPLAY.carryPickup.dur : undefined,
+    arc: play ? GAMEPLAY.carryPickup.arc : undefined,
+    delay: launchAt - world.t,
   });
+  if (item && play) world.flowNext[key] = launchAt + GAMEPLAY.carryPickup.gap;
   return Boolean(item);
 }
 
@@ -159,8 +167,11 @@ function cutNear(world, field, actor) {
       field.growth[i] = 0;
       field.cuts += 1;
       world.wheatCuts += 1;
+      actor.lastWheatCutT = world.t;
       world.bus.emit(Events.WHEAT_CUT, {
         fieldId: field.id,
+        actorId: actor.id,
+        tool: actor.tool,
         index: i,
         pos: [cx, 0, cz],
         t: world.t,
@@ -188,6 +199,7 @@ function quotaPos(world, quota) {
 export function step(world) {
   for (const actor of world.actors) {
     if (actor.tool === 'none') continue;
+    if (world.mode === 'play' && actor.id === 'hero' && (!actor.toolDeployed || !actorInField(world, actor))) continue;
     for (const field of world.fields) cutNear(world, field, actor);
   }
   if (world.mode === 'play') return;

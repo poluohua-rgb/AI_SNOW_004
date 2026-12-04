@@ -2,12 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { GAMEPLAY } from '../../src/config/gameplay.js';
-import { END_TICK } from '../../src/config/units.js';
+import { END_TICK, STACK } from '../../src/config/units.js';
 import cameraTrack from '../../src/timeline/data/camera-track.json' with { type: 'json' };
 import heroTrack from '../../src/timeline/data/hero-track.json' with { type: 'json' };
-import { distToPolyline, pointOnPad } from '../../src/sim/geom.js';
-import { addStacked, countItems, stackCount } from '../../src/sim/stacks.js';
-import { launchFromStack } from '../../src/sim/transfers.js';
+import { distToPolyline, pointInPoly, pointOnPad } from '../../src/sim/geom.js';
+import { addStacked, anchorWorld, countItems, stackCount, stackSlotPos } from '../../src/sim/stacks.js';
+import { resolveChute } from '../../src/models/env/chutePlace.js';
+import { padProgressPaid, showPads } from '../../src/sim/pads.js';
+import { poolBottlePose } from '../../src/sim/poolScatter.js';
+import { cowView } from '../../src/render/views/animalView.js';
+import { spawnHelper } from '../../src/sim/spawn.js';
+import { launchFromStack, spawnFlying } from '../../src/sim/transfers.js';
 import { cellXZ, growthOf } from '../../src/sim/wheat.js';
 import { createWorld } from '../../src/sim/world.js';
 
@@ -119,7 +124,18 @@ describe('simulation economy', { concurrency: false }, () => {
     const hero = world.actor('hero');
     place(hero, sell.shape.center[0], sell.shape.center[1]);
     addStacked(world, `counter:${sell.stationId}:milk`, 'milk', world.orderMilk * 3);
-    for (let i = 0; i < 200; i += 1) world.step();
+    const basketId = `counter:${sell.stationId}:basket`;
+    stepUntil(world, () => stackCount(world, basketId) === 4, 60, 'four bottles in the basket');
+    assert.equal(countItems(world, 'cash'), 0);
+    const contacts = world.bus.log.filter(({ name, payload }) => name === 'item:land' && payload.context === 'basket');
+    assert.deepEqual(contacts.map(({ payload }) => payload.slot), [0, 1, 2, 3]);
+    assert.ok(contacts.every(({ payload }, i) => i === 0 || payload.t > contacts[i - 1].payload.t));
+    place(hero, 0, 0);
+    stepUntil(world, () => world.bus.log.some(({ name }) => name === 'sale'), 60, 'basket handoff');
+    assert.equal(stackCount(world, basketId), 0);
+    assert.equal(countItems(world, 'cash'), world.orderPay);
+    place(hero, sell.shape.center[0], sell.shape.center[1]);
+    while (world.tick < 200) world.step();
     const sales = world.bus.log.filter((event) => event.name === 'sale');
     assert.equal(sales.length, 3);
     assert.equal(sales[0].payload.amount, world.orderPay);
@@ -127,6 +143,263 @@ describe('simulation economy', { concurrency: false }, () => {
     assert.ok(Math.abs(gap - world.saleInterval) <= 1 / world.hz + 1e-9);
     assert.equal(countItems(world, 'cash'), world.orderPay * 3);
     assert.equal(stackCount(world, `counter:${sell.stationId}:milk`), 0);
+  });
+
+  test('a delivered bale stays in the trough through chewing before milk rolls out', () => {
+    const world = createWorld({ mode: 'play' });
+    const shed = world.stations.find((station) => station.type === 'cowshed');
+    const pool = world.stations.find((station) => station.id === 'pool1');
+    const chute = resolveChute(world.layout, pool.id);
+    assert.ok(chute.integrated && chute.length > 0.9);
+    assert.ok(pointInPoly(chute.origin[0], chute.origin[2], shed.polygon));
+    const poolBoundary = [...pool.polygon, pool.polygon[0]];
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = chute.origin[0] + (chute.end[0] - chute.origin[0]) * u;
+      const z = chute.origin[2] + (chute.end[1] - chute.origin[2]) * u;
+      assert.ok(pointInPoly(x, z, pool.polygon));
+      assert.ok(distToPolyline(x, z, poolBoundary) > 0.13);
+    }
+    const hero = world.actor('hero');
+    const feed = world.zones.find(({ id }) => id === 'feed1');
+    const troughId = `trough:${shed.troughs[0].id}`;
+    place(hero, ...feed.shape.center);
+    const [bale] = addStacked(world, hero.stacks.bale, 'bale');
+    stepUntil(world, () => stackCount(world, troughId) === 1, 70, 'bale lands in the trough');
+    const landedAt = world.t;
+    assert.equal(bale.stackId, troughId);
+    assert.deepEqual(bale.pos, stackSlotPos(world, world.stack(troughId), 0));
+    assert.equal(countItems(world, 'milk'), 0);
+
+    world.step();
+    const [[cowKey, meal]] = world.cowMeals;
+    const cow = { stationId: shed.id, index: Number(cowKey.split(':').at(-1)) };
+    assert.ok(cow.index < 3, 'a cow at the fed trough');
+    assert.ok(meal.startsAt - landedAt >= GAMEPLAY.cowMeal.settle);
+    assert.equal(cowView(world, cow).eating, false);
+    stepUntil(world, () => (cowView(world, cow).mealProgress ?? 0) >= 0.48, 70, 'cow chews');
+    assert.equal(bale.state, 'stacked');
+    assert.equal(countItems(world, 'milk'), 0);
+    stepUntil(world, () => bale.state === 'consumed', 70, 'cow finishes chewing');
+    assert.equal(cowView(world, cow).eating, false);
+    assert.equal(countItems(world, 'milk'), 0);
+    stepUntil(world, () => countItems(world, 'milk') > 0, 70, 'milk starts below the stall');
+    assert.ok(world.t >= meal.milkAt);
+    const bottles = world.items.filter((item) => item.type === 'milk');
+    assert.equal(bottles.length, GAMEPLAY.milkPerBale);
+    assert.ok(bottles.every((item) => item.flight.context === 'milkRoll' && item.flight.path.length > 3));
+    assert.ok(bottles[1].flight.t0 > bottles[0].flight.t0);
+    const initial = [...bottles[0].pos];
+    for (let i = 0; i < 12; i += 1) world.step();
+    assert.notDeepEqual(bottles[0].pos, initial);
+    stepUntil(world, () => stackCount(world, 'pool:pool1') === bottles.length, 60, 'all bottles in the pool');
+    assert.equal(world.bus.log.filter(({ name, payload }) => name === 'item:land' && payload.context === 'milkRoll').length, bottles.length);
+  });
+
+  test('bottles rise from the pool in staggered flights and follow a moving carrier', () => {
+    const world = createWorld({ mode: 'play' });
+    const pool = world.stations.find(({ id }) => id === 'pool1');
+    const hero = world.actor('hero');
+    const carry = world.stack(hero.stacks.milk);
+    place(hero, pool.stand[0], pool.stand[1]);
+    addStacked(world, `pool:${pool.id}`, 'milk', 4);
+    for (let i = 0; i < 12; i += 1) world.step();
+    const flights = world.items.filter(({ flight }) => flight?.context === 'carryPickup')
+      .sort((a, b) => a.flight.t0 - b.flight.t0);
+    assert.ok(flights.length >= 2 && flights.length < 4);
+    assert.equal(carry.items.length, 0);
+    assert.ok(flights[0].pos[1] > flights[0].flight.p0[1]);
+    assert.ok(flights[1].flight.t0 - flights[0].flight.t0 >= GAMEPLAY.carryPickup.gap - 1 / world.hz);
+    assert.ok(flights.every(({ flight }) => flight.dur === GAMEPLAY.carryPickup.dur));
+    const previousTarget = [...flights[0].flight.p2];
+    place(hero, pool.stand[0] + 2, pool.stand[1]);
+    world.step();
+    assert.notDeepEqual(flights[0].flight.p2, previousTarget);
+    stepUntil(world, () => carry.items.length === flights.length, 60, 'bottles reach the moving carrier');
+    assert.deepEqual(flights[0].pos, stackSlotPos(world, carry, 0));
+  });
+
+  test('market cash and pallet bales use the same carry flight as milk', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const cash = world.zones.find(({ id }) => id === 'cash1');
+    const pallet = world.stacks.find(({ propId }) => propId === 'pallet1');
+    for (const [type, source, x, z] of [
+      ['cash', 'counter:counter1:cash', ...cash.shape.center],
+      ['bale', pallet.id, pallet.anchor.pos[0], pallet.anchor.pos[2]],
+    ]) {
+      place(hero, x, z);
+      const stock = addStacked(world, source, type, 4);
+      world.step();
+      const flights = stock.filter(({ flight }) => flight?.context === 'carryPickup');
+      assert.equal(flights.length, 1);
+      assert.equal(flights[0].flight.dur, GAMEPLAY.carryPickup.dur);
+      assert.equal(flights[0].flight.toStackId, hero.stacks[type]);
+      stepUntil(world, () => stackCount(world, hero.stacks[type]) === 4, 90, `carried ${type}`);
+    }
+  });
+
+  test('feeding sends separate bales from the player into the two troughs', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const feed = world.zones.find(({ id }) => id === 'feed1');
+    place(hero, ...feed.shape.center);
+    const stock = addStacked(world, hero.stacks.bale, 'bale', 4);
+    world.step();
+    assert.equal(stock.filter(({ flight }) => flight?.context === 'feed').length, 1);
+    for (let i = 0; i < 12; i += 1) world.step();
+    const flights = stock.filter(({ flight }) => flight?.context === 'feed')
+      .sort((a, b) => a.flight.t0 - b.flight.t0);
+    assert.equal(flights.length, 2);
+    assert.equal(flights[0].flight.dur, GAMEPLAY.baleFeed.dur);
+    assert.ok(flights[1].flight.t0 - flights[0].flight.t0 >= GAMEPLAY.baleFeed.gap - 1 / world.hz);
+    assert.notEqual(flights[0].flight.toStackId, flights[1].flight.toStackId);
+  });
+
+  test('the milk porter completes each trip and waits through unloading at the counter', () => {
+    const world = createWorld({ mode: 'play' });
+    const helper = spawnHelper(world, 'helper2');
+    const poolId = 'pool:pool1';
+    const milkId = helper.stacks.milk;
+    addStacked(world, poolId, 'milk', GAMEPLAY.porterMilkCapacity + 4);
+    stepUntil(world, () => helper.porterTask === 'deliver', 400, 'porter leaves the pool');
+    assert.equal(stackCount(world, milkId), GAMEPLAY.porterMilkCapacity);
+    assert.equal(world.stack(milkId).reserved, 0);
+    stepUntil(world, () => helper.porterTask === 'serve', 300, 'porter stops at the counter');
+    const position = [...helper.pos];
+    const facing = helper.facing;
+    while (stackCount(world, milkId) > 0) {
+      assert.equal(helper.porterTask, 'serve');
+      world.step();
+      assert.deepEqual(helper.pos, position);
+      assert.equal(helper.facing, facing);
+      assert.equal(helper.anim.mode, 'serve');
+    }
+    assert.ok(helper.porterUnloadUntil > world.t);
+    stepUntil(world, () => helper.porterTask === 'collect', 400, 'porter starts a new trip');
+    assert.ok(world.t >= helper.porterUnloadUntil);
+    assert.equal(world.bus.log.filter(({ name }) => name === 'sale').length, 3);
+  });
+
+  test('the hire pad waits for the last animated bill before spawning the porter', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const pad = world.pads.find(({ id }) => id === 'hire2');
+    place(hero, ...pad.pos);
+    addStacked(world, hero.stacks.cash, 'cash', pad.cost + 30);
+    stepUntil(world, () => pad.paid > 0, 90, 'payment starts');
+    const bill = world.items.find(({ flight }) => flight?.animatedPayment && flight.padId === pad.id);
+    assert.equal(bill.flight.dur, GAMEPLAY.hirePayment.dur);
+    assert.equal(bill.flight.p2[1], 0.05);
+    assert.ok(bill.flight.p0[1] <= 2.25);
+    stepUntil(world, () => pad.paid === pad.cost, 120, 'last bill sent');
+    assert.ok(pad.paymentsFlying > 0);
+    assert.equal(pad.state, 'paying');
+    assert.equal(world.actor('helper2'), null);
+    stepUntil(world, () => Boolean(world.actor('helper2')), 100, 'porter hired after arrival');
+    assert.equal(pad.paymentsFlying, 0);
+    assert.ok(world.t >= pad.lastPaymentT + GAMEPLAY.hirePayment.settle);
+    assert.equal(stackCount(world, hero.stacks.cash), 30);
+  });
+
+  test('the blade upgrade counts landed bills, charges, then changes the tool once', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const pad = world.pads.find(({ icon }) => icon === 'tool');
+    showPads(world, [pad.id]);
+    addStacked(world, hero.stacks.cash, 'cash', pad.cost);
+    place(hero, ...pad.pos);
+    stepUntil(world, () => pad.paid > 0, 50, 'first bill sent');
+    const bill = world.items.find(({ flight }) => flight?.animatedPayment && flight.padId === pad.id);
+    assert.equal(bill.flight.dur, GAMEPLAY.toolPayment.dur);
+    assert.equal(padProgressPaid(world, pad), 0);
+    stepUntil(world, () => pad.paid === pad.cost, 150, 'final bill sent');
+    assert.equal(hero.tool, 'scythe3');
+    place(hero, pad.pos[0] + pad.size[0], pad.pos[1]);
+    stepUntil(world, () => padProgressPaid(world, pad) === pad.cost, 50, 'final bill landed');
+    assert.equal(hero.tool, 'scythe3');
+    assert.equal(pad.state, 'paying');
+    stepUntil(world, () => hero.tool === 'mower4', 60, 'upgrade complete');
+    assert.ok(world.t >= pad.lastPaymentT + GAMEPLAY.toolPayment.settle);
+    assert.equal(world.bus.log.filter(({ name }) => name === 'tool:upgrade').length, 1);
+    assert.equal(stackCount(world, hero.stacks.cash), 0);
+  });
+
+  test('playable pallets hold 64 bales and both pools spread and layer bottles', () => {
+    const world = createWorld({ mode: 'play' });
+    const pallet = world.stack('pallet:pallet1');
+    assert.equal(pallet.capacity, 64);
+    assert.equal(addStacked(world, pallet.id, 'bale', 65).length, 64);
+    for (const station of world.stations.filter(({ type }) => type === 'pool')) {
+      const pool = world.stack(`pool:${station.id}`);
+      const [cx, , cz] = pool.anchor.pos;
+      const early = pool.layout.points.slice(0, 12);
+      for (const axis of [0, 1]) {
+        const coordinates = early.map((point) => point[axis]);
+        assert.ok(Math.max(...coordinates) - Math.min(...coordinates) > 0.9, `${station.id} spread`);
+      }
+      if (station.id === 'pool1') assert.ok(early.some(([x, z]) => x > 0.2 && z > 0.2));
+      assert.ok(pool.layout.points.every(([x, z]) => pointInPoly(cx + x, cz + z, station.polygon)));
+      assert.ok(pool.layout.points.slice(0, 32).some(([, , , lift]) => lift > 0));
+      assert.ok(poolBottlePose(world, pool, pool.layout.points.length).lift > 0);
+    }
+  });
+
+  test('a mixed load keeps pickup order along the back when moving or turning', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const types = ['cash', 'milk', 'bale'];
+    for (const type of types) addStacked(world, hero.stacks[type], type, 8);
+    const depthOf = (type) => {
+      const [x, , z] = anchorWorld(world, world.stack(hero.stacks[type]));
+      const dx = x - hero.pos[0];
+      const dz = z - hero.pos[1];
+      assert.ok(Math.abs(dx * Math.cos(hero.facing) - dz * Math.sin(hero.facing)) < 1e-8);
+      return -dx * Math.sin(hero.facing) - dz * Math.cos(hero.facing);
+    };
+    const original = types.map(depthOf);
+    for (const facing of [0, Math.PI / 4, Math.PI, -Math.PI / 2]) {
+      place(hero, 3, -2);
+      hero.facing = facing;
+      const depths = types.map(depthOf);
+      assert.ok(depths.every((depth, i) => Math.abs(depth - original[i]) < 1e-8));
+      assert.ok(depths[1] - depths[0] > (STACK.cash.size[2] + STACK.milk.size[2]) / 2);
+      assert.ok(depths[2] - depths[1] > (STACK.milk.size[2] + STACK.bale.size[2]) / 2);
+    }
+    const cash = world.stack(hero.stacks.cash);
+    for (let i = 0; i < 8; i += 1) launchFromStack(world, cash.id, { consume: true });
+    assert.ok(depthOf('milk') < depthOf('bale'));
+    addStacked(world, cash.id, 'cash');
+    assert.ok(depthOf('bale') < depthOf('cash'));
+  });
+
+  test('an item that lands first stays closest even if a delayed pickup was queued earlier', () => {
+    const world = createWorld({ mode: 'play' });
+    const hero = world.actor('hero');
+    const cash = world.stack(hero.stacks.cash);
+    const bale = world.stack(hero.stacks.bale);
+    spawnFlying(world, {
+      type: 'bale', p0: [0, 0, 0], toId: bale.id, context: 'carryPickup', delay: 0.6,
+    });
+    spawnFlying(world, {
+      type: 'cash', p0: [0, 0, 0], toId: cash.id, context: 'carryPickup',
+    });
+    stepUntil(world, () => cash.items.length > 0 && bale.items.length > 0, 90, 'the two pickups land');
+    assert.ok(anchorWorld(world, cash)[2] > anchorWorld(world, bale)[2]);
+  });
+
+  test('the first cash pickup and all its bill slots clear the fence', () => {
+    const world = createWorld({ mode: 'play' });
+    const zone = world.zones.find(({ id }) => id === 'cash1');
+    const { center: [x, z], size: [width, depth] } = zone.shape;
+    const stack = world.stack('counter:counter1:cash');
+    assert.deepEqual(stack.anchor.pos, [x, 0, z]);
+    assert.ok(stack.layout.dx * 2 <= width && stack.layout.dz * 2 <= depth);
+    const fences = world.layout.fences.filter((fence) => !fence.locked);
+    for (const dx of [-width / 2, width / 2]) {
+      for (const dz of [-depth / 2, depth / 2]) {
+        assert.ok(fences.every(({ polyline }) => distToPolyline(x + dx, z + dz, polyline) > 0.08));
+      }
+    }
   });
 
   test('pad.pay easeInOut spends the stack monotonically down to zero', () => {
@@ -223,7 +496,7 @@ describe('simulation economy', { concurrency: false }, () => {
     assert.ok(growthOf(field, index, world.t) > 0.99);
   });
 
-  test('play mode runs harvest, sell, hire, upgrade, expansion, then the end card', { timeout: 60_000 }, () => {
+  test('play mode runs harvest, sell, hire, upgrade, and continues after expansion', { timeout: 60_000 }, () => {
     const world = createWorld({ mode: 'play' });
     const hero = world.actor('hero');
     const hires = world.pads.filter((pad) => pad.icon === 'hire');
@@ -316,7 +589,11 @@ describe('simulation economy', { concurrency: false }, () => {
     assert.ok(revealed);
     assert.equal(world.stationOpen(revealed.id), true);
     assert.equal(world.flags.expanded, true);
-    stepUntil(world, () => world.flags.endcard === true, 300, 'endcard');
+    const startX = hero.pos[0];
+    world.command.axis = [GAMEPLAY.moveSpeed, 0];
+    for (let i = 0; i < 5 * world.hz; i += 1) world.step();
+    assert.ok(hero.pos[0] > startX);
+    assert.equal(world.flags.endcard, false);
   });
 
   test('seeking the full timeline stays under 0.5s and matches a second run', () => {

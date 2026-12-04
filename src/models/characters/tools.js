@@ -6,7 +6,7 @@
  *   grips = [左手, 右手] 两个握点（root 局部），rig 用它让双手握杆。
  *
  * 尺寸对照比例表（PROP 里的杆长 / 刀盘径是 sim 收割用的，不改）：
- *   scythe3  刀盘径 0.50，杆从握点前伸 0.32、下压 22°，刀头稍微随杆前倾；总伸出 ~0.97 H，
+ *   scythe3  刀盘径 0.50，杆从握点前伸 0.60、下压 16°，刀头稍微随杆前倾，
  *            刀盘离地 ~0.23（t02.50：膝盖高）。
  *   mower4   刀盘径 0.82（原片四片暗弯月，屏幕直径约 105 px），杆前伸 0.36、下压 12°，刀盘水平、在膝盖高
  *            （t48.00 原片刀盘浮在割茬上方，四刃都露在麦茬和主角身体外）。
@@ -23,7 +23,7 @@ import { bladeOutline, bladeTexture, hubTexture, poleTexture } from '../../textu
 import { CAN_PAINT, merge } from './_parts.js';
 
 export const TOOL_POSE = Object.freeze({
-  scythe3: Object.freeze({ pitch: 22 * Math.PI / 180, length: 0.32, tail: 0.2, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.2, hubR: 0.045, headTilt: 0.45 }),
+  scythe3: Object.freeze({ pitch: 16 * Math.PI / 180, length: 0.60, tail: 0.2, poleR: 0.017, disk: 0.5, blades: 3, rootR: 0.035, width: 0.2, hubR: 0.045, headTilt: 0.45 }),
   mower4: Object.freeze({ pitch: 12 * Math.PI / 180, length: 0.36, tail: 0.16, poleR: 0.02, disk: 0.82, blades: 4, rootR: 0.05, width: 0.38, hubR: 0.06, headTilt: 0 }),
 });
 
@@ -32,7 +32,7 @@ export const STOUT_FIT = Object.freeze({ xz: 0.9, y: 0.92 });
 
 /**
  * 收割姿态（前倾 HARVEST_LEAN、不算侧倾）下刀盘中心相对角色脚底的位置：[前方距离, 高度]。
- * worldFx 的刀光拖尾用它。
+ * actorView 用它判断刀盘是否伸进麦田。
  * @param {'scythe3'|'mower4'} kind
  * @param {'stout'|'slim'} [body]
  */
@@ -135,5 +135,5 @@ export function createTool(kind) {
   const along = (z, x) => new THREE.Vector3(x, -Math.sin(p.pitch) * z, Math.cos(p.pitch) * z);
   const grips = [along(0.0, 0.014), along(-0.14, -0.014)];
 
-  return { root, spinPivot, radius: p.disk / 2, grips, materials: [poleMat, hubMat, bladeMat] };
+  return { root, spinPivot, blades, radius: p.disk / 2, grips, materials: [poleMat, hubMat, bladeMat] };
 }

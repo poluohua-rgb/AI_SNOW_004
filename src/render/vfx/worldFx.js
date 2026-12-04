@@ -17,9 +17,7 @@ import { Events } from '../../contracts.js';
 import { clamp } from '../../core/math.js';
 import { rng } from '../../core/rng.js';
 import { projectWorld } from '../../config/camera.js';
-import { toolHeadOffset } from '../../models/characters/tools.js';
 import { sampleCameraTarget } from '../../timeline/loaders.js';
-import { toolView } from '../views/actorView.js';
 import { filmedCutsSince } from '../../timeline/wheatTrack.js';
 
 const DEBRIS_CAP = 900;
@@ -290,78 +288,37 @@ function makeArc(radius, tube, color, opacity, sweep) {
   return mesh;
 }
 
-function makeTrail() {
-  const root = new THREE.Group();
-  root.name = 'vfx-mower-trail';
-  const ring = makeArc(0.42, 0.016, '#8A7CFF', 0.24, Math.PI * 2);
-  const cyan = makeArc(0.44, 0.01, '#54D2FF', 0.14, Math.PI * 2);
-  for (const mesh of [ring, cyan]) {
-    mesh.material.blending = THREE.NormalBlending;
-    mesh.material.depthTest = false;
-  }
-  root.add(ring, cyan);
-  root.visible = false;
-  return root;
-}
+const toolTrails = new Map();
 
-function makeSlash() {
-  const root = new THREE.Group();
-  root.name = 'vfx-scythe-slash';
-  const mesh = makeArc(0.3, 0.01, '#D5E2EE', 0.22, Math.PI * 0.65);
-  mesh.material.blending = THREE.NormalBlending;
-  mesh.material.depthTest = false;
-  root.add(mesh);
-  root.visible = false;
-  return root;
-}
-
-function syncTrails(world, trails) {
-  const mowers = [];
-  const scythes = [];
-  for (const actor of world.actors ?? []) {
-    const shown = toolView(world, actor);
-    if (actor.tool === 'mower4' && shown.tool === 'mower4') mowers.push(actor);
-    else if (shown.tool === 'scythe3' && shown.mode === 'harvest') scythes.push(actor);
-  }
-  while (trails.mowers.length < mowers.length) {
-    const root = makeTrail();
-    trails.group.add(root);
-    trails.mowers.push(root);
-  }
-  while (trails.slashes.length < scythes.length) {
-    const root = makeSlash();
-    trails.group.add(root);
-    trails.slashes.push(root);
-  }
-  trails.mowers.forEach((root, index) => {
-    const actor = mowers[index];
-    if (!actor) {
-      root.visible = false;
-      return;
+export function mountToolTrail(tool) {
+  const kind = tool.root.name;
+  let template = toolTrails.get(kind);
+  if (!template) {
+    const geometry = tool.blades.geometry;
+    const positions = geometry.getAttribute('position');
+    let radius = 0;
+    for (let i = 0; i < positions.count; i += 1) {
+      radius = Math.max(radius, Math.hypot(positions.getX(i), positions.getZ(i)));
     }
-    const [reach, height] = toolHeadOffset('mower4', actor.body);
-    const fx = Math.sin(actor.facing);
-    const fz = Math.cos(actor.facing);
-    root.visible = true;
-    root.position.set(actor.pos[0] + fx * reach, Math.max(0.08, height), actor.pos[1] + fz * reach);
-    root.rotation.y = actor.toolSpin;
-  });
-  trails.slashes.forEach((root, index) => {
-    const actor = scythes[index];
-    if (!actor) {
-      root.visible = false;
-      return;
+    geometry.computeBoundingBox();
+    template = new THREE.Group();
+    template.position.y = (geometry.boundingBox.min.y + geometry.boundingBox.max.y) / 2;
+    if (kind === 'mower4') {
+      template.name = 'vfx-mower-trail';
+      template.add(
+        makeArc(radius, 0.012, '#8A7CFF', 0.24, Math.PI * 2),
+        makeArc(radius + 0.012, 0.006, '#54D2FF', 0.14, Math.PI * 2),
+      );
+    } else {
+      template.name = 'vfx-scythe-slash';
+      template.add(makeArc(radius, 0.01, '#D5E2EE', 0.22, Math.PI * 0.65));
     }
-    const [reach, height] = toolHeadOffset('scythe3', actor.body);
-    const fx = Math.sin(actor.facing);
-    const fz = Math.cos(actor.facing);
-    root.visible = true;
-    root.position.set(actor.pos[0] + fx * reach, Math.max(0.2, height), actor.pos[1] + fz * reach);
-    root.rotation.y = actor.toolSpin;
-    root.scale.setScalar(1);
-    const mat = root.children[0]?.material;
-    if (mat) mat.opacity = 0.22;
-  });
+    for (const mesh of template.children) mesh.material.blending = THREE.NormalBlending;
+    toolTrails.set(kind, template);
+  }
+  const trail = template.clone();
+  tool.spinPivot.add(trail);
+  return trail;
 }
 
 /**
@@ -650,19 +607,16 @@ function syncCurtain(world, curtain) {
  */
 export function createWorldFx(scene, layout) {
   const debris = makeDebris();
-  const trails = { group: new THREE.Group(), mowers: [], slashes: [] };
-  trails.group.name = 'vfx-trails';
   const pillars = Array.from({ length: PILLAR_SLOTS }, () => makePillarSlot());
   const pillarRoot = new THREE.Group();
   pillarRoot.name = 'vfx-pillars';
   for (const slot of pillars) pillarRoot.add(slot.root);
   const curtain = makeCurtain(layout);
-  scene.add(debris.mesh, trails.group, pillarRoot, curtain.root);
+  scene.add(debris.mesh, pillarRoot, curtain.root);
 
   return {
     sync(world) {
       syncDebris(world, debris);
-      syncTrails(world, trails);
       const events = activePillars(world);
       pillars.forEach((slot, index) => {
         if (!events[index]) slot.root.visible = false;

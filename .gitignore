@@ -10,4 +10,5 @@ out/
 *.webp
 *.gif
 *.wav
+!/assets/audio/*.wav
 .playwright/

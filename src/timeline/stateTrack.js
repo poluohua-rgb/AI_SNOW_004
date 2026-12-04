@@ -323,7 +323,7 @@ function chutePoints(origin, rotY, length, drop, topY) {
   return [at(0.08), at(run * 0.5), at(run)];
 }
 
-/** 牛棚左下前壁滑道，和 assemble 的 chute-pool1 同一组角点偏移。落点散在池面，不排成直阵。 */
+/** 牛棚底部到集奶池一体成形的进奶口。落点散在池面，不排成直阵。 */
 function poolSlidePath(world, i) {
   const spec = resolveChute(world.layout, 'pool1');
   const slide = chutePoints(spec.origin, spec.rotY, spec.length, spec.drop, spec.topY);

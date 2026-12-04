@@ -7,10 +7,10 @@ import { GAMEPLAY } from '../config/gameplay.js';
 import { Events } from '../contracts.js';
 import { easing } from '../core/math.js';
 import { pointOnPad } from './geom.js';
-import { scheduleEndcard, openExpansion } from './expansion.js';
+import { openExpansion } from './expansion.js';
 import { spawnHelper } from './spawn.js';
 import { stackCount } from './stacks.js';
-import { launchCashToPad, takeLaunch } from './transfers.js';
+import { animatedPadPayment, launchCashToPad, takeLaunch, takePacedLaunch } from './transfers.js';
 
 export function showPads(world, ids) {
   const want = new Set(ids);
@@ -53,8 +53,14 @@ export function refreshDisplay(world, pad) {
   pad.display = displayValue(world, pad);
 }
 
+export function padProgressPaid(world, pad) {
+  return world.mode === 'play' && pad.icon === 'tool'
+    ? pad.paid - (pad.paymentsFlying ?? 0)
+    : pad.paid;
+}
+
 function displayValue(world, pad) {
-  const remaining = Math.max(0, pad.cost - pad.paid);
+  const remaining = Math.max(0, pad.cost - padProgressPaid(world, pad));
   if (!(world.options.padQuirk && pad.icon === 'expand' && pad.cost === 100)) return remaining;
   const paid = pad.paid;
   if (paid <= 0) return 100;
@@ -101,7 +107,6 @@ function resolvePad(world, pad) {
       world.bus.emit(Events.TOOL_UPGRADE, { actorIds, kind: 'mower4', t: world.t });
     }
   } else if (pad.icon === 'expand') {
-    scheduleEndcard(world);
     openExpansion(world);
     world.bus.emit(Events.EXPANSION_UNLOCK, {
       id: world.layout.expansion?.id ?? null,
@@ -116,6 +121,13 @@ function resolvePad(world, pad) {
 function payGap(pad) {
   if (pad.cost >= 50) return 1 / GAMEPLAY.expandPayRate;
   return 1 / Math.max(1, pad.cost);
+}
+
+function finishPlayPayment(world, pad) {
+  const payment = animatedPadPayment(world, pad);
+  if (payment && ((pad.paymentsFlying ?? 0) > 0
+    || world.t < (pad.lastPaymentT ?? -Infinity) + payment.settle)) return;
+  resolvePad(world, pad);
 }
 
 export function step(world) {
@@ -142,7 +154,10 @@ export function step(world) {
       if (pad.state !== 'done') pad.state = 'paying';
       world.bus.emit(Events.PAD_PAY_TICK, { padId: pad.id, paid: pad.paid, t: world.t });
     }
-    if (pad.paid >= pad.cost) resolvePad(world, pad);
+    if (pad.paid >= pad.cost) {
+      if (world.mode === 'play') finishPlayPayment(world, pad);
+      else resolvePad(world, pad);
+    }
     if (world.t + 1e-9 >= job.until) job.done = true;
     refreshDisplay(world, pad);
   }
@@ -155,19 +170,22 @@ export function step(world) {
   }
   for (const pad of world.pads) {
     if (pad.state === 'hidden' || pad.state === 'done') continue;
+    if (pad.state === 'paying') refreshDisplay(world, pad);
     if (pad.paid >= pad.cost) {
-      resolvePad(world, pad);
+      finishPlayPayment(world, pad);
       continue;
     }
     if (!pointOnPad(pad, hero.pos[0], hero.pos[1])) continue;
-    const n = takeLaunch(world, `pay:${pad.id}`, payGap(pad));
+    const payment = animatedPadPayment(world, pad);
+    const launch = payment ? takePacedLaunch : takeLaunch;
+    const n = launch(world, `pay:${pad.id}`, payment?.gap ?? payGap(pad));
     for (let i = 0; i < n && pad.paid < pad.cost; i += 1) {
       if (!launchCashToPad(world, hero, pad)) break;
       pad.paid += 1;
       pad.state = 'paying';
       world.bus.emit(Events.PAD_PAY_TICK, { padId: pad.id, paid: pad.paid, t: world.t });
     }
-    if (pad.paid >= pad.cost) resolvePad(world, pad);
+    if (pad.paid >= pad.cost) finishPlayPayment(world, pad);
     refreshDisplay(world, pad);
   }
 }

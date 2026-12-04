@@ -20,7 +20,7 @@ import {
   registerKeypadTexture,
 } from '../../textures/env/counter.js';
 import { plankTexture } from '../../textures/env/wood.js';
-import { DIMS } from './dims.js';
+import { counterBasketOffset, DIMS } from './dims.js';
 import { addMesh, envMat, linearTint, WOOD_TINT } from './_geo.js';
 
 const PLASTIC_TINT = linearTint(SHADE_TINT.default);
@@ -139,8 +139,7 @@ export function createCounter({ length = DIMS.counter.length, depth = DIMS.count
   addMesh(root, new THREE.BoxGeometry(0.04, 0.05, depth - 0.14), leg, { x: lx, y: 0.1 });
 
   const basket = createBasket();
-  const basketX = length * 0.08;
-  const basketZ = Math.min(0.08, depth / 2 - DIMS.basket.size[2] / 2);
+  const [basketX, , basketZ] = counterBasketOffset({ length, depth });
   basket.position.set(basketX, H, basketZ);
   root.add(basket);
 
@@ -156,6 +155,7 @@ export function createCounter({ length = DIMS.counter.length, depth = DIMS.count
     register: new THREE.Vector3(regX, H, -0.04),
   };
   root.userData.register = register;
+  root.userData.basket = basket;
   root.userData.size = new THREE.Vector3(length, H + DIMS.register.size[1], depth);
   return root;
 }

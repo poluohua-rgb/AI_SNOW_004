@@ -8,6 +8,7 @@ export function expandPad(world) {
 
 export function billAimsAtExpand(item, pad) {
   if (!pad || item?.type !== 'cash' || item.state !== 'flying' || !item.flight?.p2) return false;
+  if (item.flight.animatedPayment) return false;
   const p2 = item.flight.p2;
   return Math.hypot(p2[0] - pad.pos[0], p2[2] - pad.pos[1]) < 0.9;
 }

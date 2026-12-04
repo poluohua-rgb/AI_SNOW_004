@@ -26,6 +26,11 @@ export function toolView(world, actor) {
   const motion = heroMotion(world, actor);
   const moving = motion.speed > MOVING;
   let mode = actor.anim?.mode ?? 'idle';
+  if (world.mode === 'play' && actor.id === 'hero') {
+    const inField = actor.toolDeployed && kind !== 'none' && actorInField(world, actor);
+    if (!inField) return { tool: 'none', mode: moving ? 'run' : 'idle' };
+    return { tool: kind, mode: moving ? 'harvest' : 'idle' };
+  }
   if (actor.id === 'hero' && (mode === 'run' || mode === 'harvest') && motion.speed < STANDING) mode = 'idle';
   // 原片 f1374（45.8s）蓝光里还是空手，f1380（46.0s）人还站在垫上就已经握着四刃，离垫后也握着。
   // 进麦田并且在走才转；站着或刚离垫时刀轮停在手里。

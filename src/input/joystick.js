@@ -22,13 +22,16 @@ export function createJoystick(parent, { enabled = true } = {}) {
   const css = document.createElement('style');
   css.textContent = `
     #joystick { position: fixed; left: 24px; bottom: 24px; width: 120px; height: 120px;
-      border: 2px solid rgba(255,255,255,.55); border-radius: 50%; touch-action: none; z-index: 5; }
+      border: 2px solid rgba(255,255,255,.55); border-radius: 50%; touch-action: none; user-select: none; z-index: 5; }
     #joystick div { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px;
       border-radius: 50%; background: rgba(255,255,255,.8); }
   `;
   document.head.append(css);
   parent.append(root);
   const state = { active: false, axis: [0, 0] };
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  let pointerId = null;
   const center = () => {
     const rect = root.getBoundingClientRect();
     return [rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width / 2];
@@ -43,23 +46,49 @@ export function createJoystick(parent, { enabled = true } = {}) {
     knob.style.transform = `translate(${state.axis[0] * 32}px, ${-state.axis[1] * 32}px)`;
   };
   const start = (event) => {
+    if (pointerId !== null || event.button !== 0) return;
+    event.preventDefault();
+    pointerId = event.pointerId;
     state.active = true;
-    const point = event.touches ? event.touches[0] : event;
-    move(point.clientX, point.clientY);
+    try {
+      root.setPointerCapture(pointerId);
+    } catch {
+      // Embedded browsers can deny capture. Window events still reset the stick.
+    }
+    move(event.clientX, event.clientY);
   };
   const end = () => {
+    const captured = pointerId;
+    pointerId = null;
     state.active = false;
     state.axis = [0, 0];
     knob.style.transform = '';
+    if (captured !== null && root.hasPointerCapture(captured)) root.releasePointerCapture(captured);
   };
-  root.addEventListener('pointerdown', start);
+  const endPointer = (event) => {
+    if (event.pointerId === pointerId) end();
+  };
+  root.addEventListener('pointerdown', start, options);
+  root.addEventListener('lostpointercapture', endPointer, options);
   window.addEventListener('pointermove', (event) => {
-    if (state.active) move(event.clientX, event.clientY);
-  });
-  window.addEventListener('pointerup', end);
+    if (event.pointerId !== pointerId) return;
+    if (event.pointerType !== 'touch' && !(event.buttons & 1)) end();
+    else move(event.clientX, event.clientY);
+  }, options);
+  window.addEventListener('pointerup', endPointer, options);
+  window.addEventListener('pointercancel', endPointer, options);
+  window.addEventListener('pointerout', (event) => {
+    if (!event.relatedTarget && event.pointerId === pointerId && !root.hasPointerCapture(pointerId)) end();
+  }, options);
+  window.addEventListener('blur', end, options);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) end();
+  }, options);
   return {
     sample: () => ({ active: state.active, axis: state.axis.slice() }),
     dispose() {
+      listeners.abort();
+      end();
       root.remove();
       css.remove();
     },

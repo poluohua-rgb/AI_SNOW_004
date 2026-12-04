@@ -14,7 +14,7 @@
  *
  * 每 tick 的顺序（架构 §4.1）：
  * director → controllers → movement → zones → harvest → production
- *   → counter → transfers → pads → expansion → guide → animation
+ *   → counter → transfers → pads → guide → animation
  */
 
 import { Events } from '../contracts.js';
@@ -38,7 +38,6 @@ import { step as stepProduction } from './production.js';
 import { step as stepCounter } from './counter.js';
 import { step as stepTransfers } from './transfers.js';
 import { step as stepPads } from './pads.js';
-import { step as stepExpansion } from './expansion.js';
 import { step as stepGuide } from './guide.js';
 import { attachEconomy } from './listen.js';
 import { stackCount } from './stacks.js';
@@ -53,7 +52,6 @@ export const SYSTEM_ORDER = Object.freeze([
   'counter',
   'transfers',
   'pads',
-  'expansion',
   'guide',
   'animation',
 ]);
@@ -120,6 +118,18 @@ export function createWorld(options = {}) {
 
     actor(id) {
       return actors.find((a) => a.id === id) ?? null;
+    },
+
+    enterPlayMode() {
+      world.mode = 'play';
+      world.flags.endcard = false;
+      const hero = world.actor('hero');
+      if (hero) hero.controller = 'input';
+      for (const actor of actors) {
+        if (actor.kind !== 'helper1' && actor.kind !== 'helper2') continue;
+        actor.controller = 'ai';
+        actor.trackHidden = false;
+      }
     },
 
     reset() {
@@ -247,7 +257,6 @@ export function createWorld(options = {}) {
     counter: stepCounter,
     transfers: stepTransfers,
     pads: stepPads,
-    expansion: stepExpansion,
     guide: stepGuide,
     animation: stepAnimation,
   };

@@ -72,17 +72,71 @@ function edgeDistance(x, z, poly) {
   return best;
 }
 
+function bottleFits(x, z, yaw, poly) {
+  const ux = Math.sin(yaw) * HALF;
+  const uz = Math.cos(yaw) * HALF;
+  return pointInPoly(x, z, poly) && edgeDistance(x, z, poly) >= EDGE
+    && [1, -1].every((s) => pointInPoly(x + s * ux, z + s * uz, poly)
+      && edgeDistance(x + s * ux, z + s * uz, poly) >= END);
+}
+
+/** Give each visible part of the basin bottles before filling in the gaps. */
+export function playPoolScatter(poly, origin) {
+  if (!poly?.length) return [[0, 0, 0.4, 0]];
+  const xs = poly.map(([x]) => x);
+  const zs = poly.map(([, z]) => z);
+  const minX = Math.min(...xs);
+  const minZ = Math.min(...zs);
+  const maxX = Math.max(...xs);
+  const maxZ = Math.max(...zs);
+  const gap = 0.22;
+  const candidates = [];
+  for (let row = 0, z = minZ + EDGE; z <= maxZ - EDGE; row += 1, z += gap) {
+    for (let col = 0, x = minX + EDGE; x <= maxX - EDGE; col += 1, x += gap) {
+      const px = x + (row % 2) * 0.09 + 0.025 * Math.sin(row * 4 + col * 2);
+      const pz = z + 0.027 * Math.sin(col * 3 + row * 5);
+      const yaw = (row * 2.17 + col * 3.31) % (2 * Math.PI);
+      if (bottleFits(px, pz, yaw, poly)) candidates.push([px, pz, yaw, 0]);
+    }
+  }
+  const placed = [];
+  while (candidates.length) {
+    let best = 0;
+    let bestScore = -Infinity;
+    for (const [i, [x, z]] of candidates.entries()) {
+      const score = placed.length
+        ? Math.min(...placed.map(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2))
+        : -((x - origin[0]) ** 2 + (z - origin[2]) ** 2);
+      if (score > bestScore) {
+        best = i;
+        bestScore = score;
+      }
+    }
+    placed.push(candidates.splice(best, 1)[0]);
+  }
+  if (!placed.length) return poolScatter(poly, origin);
+  return placed.flatMap(([x, z, yaw], index) => {
+    const point = [x - origin[0], z - origin[2], yaw, 0];
+    const crossed = yaw + 1.15;
+    if (index < 10 || index % 6 !== 4 || !bottleFits(x, z, crossed, poly)) return [point];
+    return [point, [point[0], point[1], crossed, 0.075]];
+  });
+}
+
+export function poolBottlePose(world, stack, slot) {
+  const points = stack.layout.points;
+  if (!points?.length) return { yaw: 0, lift: 0 };
+  const [, , yaw, lift] = points[slot % points.length];
+  const layer = world.mode === 'play' ? Math.min(3, Math.floor(slot / points.length)) : 0;
+  return { yaw: yaw + layer * Math.PI, lift: lift + layer * 0.15 };
+}
+
 /**
  * 落在池外或贴着池沿的点挪到最近的合格位置，按 0.02 的步长一圈圈往外找；找不到就放池心。
  * 池的位置和形状跟 layout 走，表是按原片量的，两边差一点时靠这里兜住。
  */
 function settle(x, z, yaw, poly, origin, placed) {
-  const ux = Math.sin(yaw) * HALF;
-  const uz = Math.cos(yaw) * HALF;
-  const inside = (px, pz) =>
-    pointInPoly(px, pz, poly) &&
-    edgeDistance(px, pz, poly) >= EDGE &&
-    [1, -1].every((s) => pointInPoly(px + s * ux, pz + s * uz, poly) && edgeDistance(px + s * ux, pz + s * uz, poly) >= END);
+  const inside = (px, pz) => bottleFits(px, pz, yaw, poly);
   if (inside(x, z)) return [x, z];
   const ok = (px, pz) => inside(px, pz) && placed.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) >= GAP);
   for (let ring = 1; ring <= 40; ring += 1) {

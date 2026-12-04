@@ -65,19 +65,40 @@ function stepHarvester(world, actor) {
 function stepPorter(world, actor) {
   const pool = openStation(world, 'pool');
   const sell = openZone(world, 'sell') ?? openZone(world, 'sellStand');
-  const carried = stackCount(world, actor.stacks?.milk);
+  const sack = world.stack(actor.stacks?.milk);
+  const carried = sack?.items.length ?? 0;
+  const incoming = sack?.reserved ?? 0;
   const pooled = pool ? stackCount(world, `pool:${pool.id}`) : 0;
-  let target = null;
-  if (carried <= 0 && pooled > 0 && pool) target = pool.stand;
-  else if (sell) target = zoneCenter(sell);
+  actor.porterTask ??= 'serve';
+  if (actor.porterTask === 'collect' && incoming === 0 && (
+    carried >= GAMEPLAY.porterMilkCapacity || pooled === 0
+  )) {
+    actor.porterTask = carried > 0 ? 'deliver' : 'serve';
+  }
+  if (actor.porterTask === 'serve' && carried === 0 && incoming === 0 && pooled > 0
+    && world.t >= (actor.porterUnloadUntil ?? 0) && !world.saleBatches?.has(sell?.stationId)
+    && stackCount(world, `counter:${sell?.stationId}:milk`) < world.orderMilk) {
+    actor.porterTask = 'collect';
+  }
+  const target = actor.porterTask === 'collect' ? pool?.stand : zoneCenter(sell);
   if (!target) {
     actor.vel[0] = 0;
     actor.vel[1] = 0;
+    actor.anim.speed = 0;
     actor.anim.mode = 'idle';
     return;
   }
   moveToward(actor, target[0], target[1], GAMEPLAY.moveSpeed);
-  actor.anim.mode = actor.anim.speed > HOLD ? 'run' : 'serve';
+  if (actor.anim.speed > HOLD) {
+    actor.anim.mode = 'run';
+  } else if (actor.porterTask === 'collect') {
+    actor.anim.mode = 'idle';
+  } else {
+    const counter = world.stations.find(({ id }) => id === sell.stationId);
+    if (counter) actor.facing = Math.atan2(counter.stand[0] - target[0], counter.stand[1] - target[1]);
+    actor.porterTask = 'serve';
+    actor.anim.mode = 'serve';
+  }
 }
 
 function recycle(world, record, actor) {

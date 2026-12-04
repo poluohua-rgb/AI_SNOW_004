@@ -20,13 +20,13 @@ import { createLighting } from './render/lighting.js';
 import { createStage } from './render/views/stage.js';
 import { createOverlay } from './ui/overlay.js';
 import { createHud } from './ui/hud.js';
-import { createWatermark } from './ui/watermark.js';
 import { createBubbles } from './ui/bubbles.js';
 import { loadFonts } from './ui/fonts.js';
 import { createEndcard } from './endcard/endcard.js';
 import { createKeyboard } from './input/keyboard.js';
 import { axisPastDeadzone, createJoystick } from './input/joystick.js';
 import { createAudioEngine } from './audio/engine.js';
+import { toolView } from './render/views/actorView.js';
 import { renderAudioWav } from './audio/offline.js';
 import { createDebugPanel } from './debug/panel.js';
 
@@ -65,7 +65,6 @@ export async function startApp(params) {
     const overlay = createOverlay();
     overlay.setProjector((worldPos) => rig.project(worldPos));
     createHud(overlay);
-    createWatermark(overlay);
     createBubbles(overlay);
     createEndcard(overlay);
 
@@ -75,7 +74,8 @@ export async function startApp(params) {
       muted: params.mute || mode === 'capture',
       scheduled: mode !== 'play',
     });
-    audio.attach(world.bus);
+    audio.attach(world);
+    const soundAssets = audio.muted ? null : audio.preload();
     audio.seek(world.t);
     if (!audio.muted) {
       const bed = [...world.bus.log].reverse().find((entry) => entry.name === 'audio:bgm');
@@ -84,6 +84,9 @@ export async function startApp(params) {
     const unlockAudio = () => audio.unlock();
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) audio.updateSpatial();
+    });
     const clock = new FixedClock(world.hz);
     clock.mirror(world.tick);
 
@@ -107,9 +110,7 @@ export async function startApp(params) {
       if (mode === 'replay' && playing && !takenOver && mag > 0.4) {
         takenOver = true;
         playing = false;
-        world.mode = 'play';
-        const hero = world.actor('hero');
-        if (hero) hero.controller = 'input';
+        world.enterPlayMode();
         showEnd(false);
       }
       if (world.mode === 'play') {
@@ -189,14 +190,12 @@ export async function startApp(params) {
     document.querySelector('#btn-play')?.addEventListener('click', () => {
       takenOver = true;
       playing = false;
-      world.mode = 'play';
-      const hero = world.actor('hero');
-      if (hero) hero.controller = 'input';
+      world.enterPlayMode();
       showEnd(false);
       view.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     });
 
-    await loadFonts();
+    await Promise.all([loadFonts(), soundAssets]);
     audio.setMuted(params.mute || mode === 'capture');
     draw();
     await nextFrame();
@@ -216,17 +215,26 @@ export async function startApp(params) {
         for (let i = 0; i < steps; i += 1) {
           if (playing && world.mode !== 'play' && world.tick >= END_TICK) break;
           applyInput();
+          audio.setScheduled(world.mode !== 'play');
           world.step();
           if (world.mode === 'play') rig.followTick(world);
         }
         clock.mirror(world.tick);
-        audio.setScheduled(world.mode !== 'play');
         audio.sync(world.t);
         if (playing && world.mode !== 'play' && world.tick >= END_TICK) {
           playing = false;
           showEnd(true);
         }
       }
+      const mowing = !document.hidden && world.mode === 'play'
+        ? world.actors.filter((actor) => {
+          if (actor.tool !== 'mower4' || actor.trackHidden) return false;
+          const shown = toolView(world, actor);
+          return shown.tool === 'mower4'
+            && (shown.mode === 'harvest' || world.t - (actor.lastWheatCutT ?? -Infinity) < 0.16);
+        })
+        : [];
+      audio.updateSpatial(mowing);
       draw();
       panel?.update();
       requestAnimationFrame(loop);

@@ -1,8 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import { createHero } from '../../src/models/characters/hero.js';
 import { snowflake, snowStyle } from '../../src/render/vfx/snow.js';
+import { mountToolTrail } from '../../src/render/vfx/worldFx.js';
 import { tintFromPair } from '../../src/models/env/_geo.js';
 import { PROP } from '../../src/config/units.js';
+
+test('the mower halo follows the blade pivot and traces the swept blade tips', () => {
+  const rig = createHero();
+  const tool = rig.setTool('mower4');
+  const trail = mountToolTrail(tool);
+  const vertices = tool.blades.geometry.getAttribute('position');
+  let bladeRadius = 0;
+  for (let i = 0; i < vertices.count; i += 1) {
+    bladeRadius = Math.max(bladeRadius, Math.hypot(vertices.getX(i), vertices.getZ(i)));
+  }
+  assert.equal(trail.children[0].geometry.parameters.radius, bladeRadius);
+  assert.equal(trail.parent, tool.spinPivot);
+  for (const facing of [0, Math.PI / 2, -Math.PI / 3]) {
+    rig.root.position.set(2, 0, -3);
+    rig.root.rotation.y = facing;
+    rig.update({ mode: 'harvest', speed: 2, phase: 0.3, tool: 'mower4' }, 1.25);
+    const bladeCenter = tool.spinPivot.localToWorld(new Vector3(0, trail.position.y, 0));
+    assert.ok(trail.getWorldPosition(new Vector3()).distanceTo(bladeCenter) < 1e-9);
+  }
+});
 
 test('snowflakes are a pure function of index and time', () => {
   const a = snowflake(2, 3.25);

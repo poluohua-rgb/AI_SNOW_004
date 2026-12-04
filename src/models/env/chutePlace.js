@@ -1,33 +1,21 @@
 /**
  * 冰滑道摆位。不引 three，模拟和组装都能读。
- * 两端都是所属站点多边形角点加偏移，牛棚、冰池、鸡舍再挪，滑道跟着走。
- * pool1：牛棚左下前角外侧，接到 pool1 最左（左上）缺口。
+ * pool1：奶瓶沿集奶池一体成形的进奶口滚出，池沿由整个池的多边形生成。
  * pool2：缺口尖偏向鸡舍原点，下端落在缺口根部。扩建前由组装把节点标成 locked。
  */
+
+import { DIMS } from './dims.js';
 
 function stationById(layout, id) {
   return (layout?.stations ?? []).find((item) => item.id === id) ?? null;
 }
 
-/** 左下前角：x 最小，同一条左边上取 z 较大的那只。 */
-function frontLeft(station) {
-  const poly = station?.polygon ?? [];
-  let best = null;
-  for (const p of poly) {
-    if (!best || p[0] < best[0] - 1e-6 || (Math.abs(p[0] - best[0]) <= 1e-6 && p[1] > best[1])) best = p;
-  }
-  const pos = station?.pos ?? [0, 0, 0];
-  return best ?? [pos[0], pos[2] ?? 0];
-}
-
-function minXVertex(station) {
-  const poly = station?.polygon ?? [];
-  let best = null;
-  for (const p of poly) {
-    if (!best || p[0] < best[0]) best = p;
-  }
-  const pos = station?.pos ?? [0, 0, 0];
-  return best ?? [pos[0], pos[2] ?? 0];
+function underCowshed(station) {
+  const [x, , z] = station?.pos ?? [0, 0, 0];
+  const yaw = station?.rotY ?? 0;
+  const localX = DIMS.cowshed.outletX - 0.08;
+  const localZ = DIMS.cowshed.zBack + DIMS.cowshed.depth - 0.43;
+  return [x + localX * Math.cos(yaw) + localZ * Math.sin(yaw), z - localX * Math.sin(yaw) + localZ * Math.cos(yaw)];
 }
 
 /** 北侧缺口尖：z 最大的两只顶点的中点。 */
@@ -59,11 +47,11 @@ function add2(p, d) {
 }
 
 const SPECS = {
-  pool1: { drop: 0.14, topY: 0.22, fromOffset: [0.388, -0.208], toOffset: [0.18, -0.042] },
+  pool1: { drop: 0, topY: DIMS.pool.iceY, integrated: true },
   pool2: { drop: 0.14, topY: 0.26, fromOffset: [0, 0.08], toOffset: [0, -0.04] },
 };
 
-/** @returns {{ origin: number[], rotY: number, length: number, drop: number, topY: number }} */
+/** @returns {{ origin: number[], end: number[], rotY: number, length: number, drop: number, topY: number, integrated?: boolean }} */
 export function resolveChute(layout, key) {
   const spec = SPECS[key] ?? SPECS.pool1;
   let from;
@@ -76,8 +64,9 @@ export function resolveChute(layout, key) {
     from = [tip[0] * 0.75 + coopXz[0] * 0.25, tip[1] * 0.75 + coopXz[1] * 0.25];
     to = add2(notchBase(pool), spec.toOffset);
   } else {
-    from = add2(frontLeft(stationById(layout, 'shed1')), spec.fromOffset);
-    to = add2(minXVertex(stationById(layout, 'pool1')), spec.toOffset);
+    const pool = stationById(layout, 'pool1');
+    from = underCowshed(stationById(layout, 'shed1'));
+    to = pool?.inletExit ?? (pool ? [pool.pos[0], pool.pos[2]] : from);
   }
   const dx = to[0] - from[0];
   const dz = to[1] - from[1];
@@ -87,6 +76,7 @@ export function resolveChute(layout, key) {
     length: Math.max(0.2, Math.hypot(dx, dz)),
     drop: spec.drop,
     topY: spec.topY,
+    integrated: spec.integrated,
     end: [to[0], to[1]],
   };
 }

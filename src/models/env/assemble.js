@@ -17,7 +17,7 @@ import { addInstancedOutline } from './_geo.js';
 import { createCoop } from './coop.js';
 import { createCounter } from './counter.js';
 import { createCowshed } from './cowshed.js';
-import { DIMS } from './dims.js';
+import { counterSize, DIMS } from './dims.js';
 import { fencePoints, fencePostAsset } from './fence.js';
 import { createChute } from './chute.js';
 import { resolveChute } from './chutePlace.js';
@@ -142,13 +142,10 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
     root.add(object);
     if (station.id) byId[station.id] = object;
   }
-  const shedSpec = resolveChute(layout, 'pool1');
   const coopSpec = resolveChute(layout, 'pool2');
-  const shedChute = placeChute('chute-pool1', shedSpec.origin, shedSpec.rotY, shedSpec);
   const coopChute = placeChute('chute-pool2', coopSpec.origin, coopSpec.rotY, coopSpec);
   coopChute.userData.locked = true;
-  root.add(shedChute, coopChute);
-  byId[shedChute.name] = shedChute;
+  root.add(coopChute);
   byId[coopChute.name] = coopChute;
   root.userData.byId = byId;
   return { root, terrain, fences, wheat, byId };
@@ -156,7 +153,6 @@ export function assembleEnvironment(layout, { wheatPositions } = {}) {
 
 /**
  * 冰滑道。原点在上端地面投影，局部 +Z 沿斜坡向下。
- * chute-pool1：牛棚左下前壁到 pool1 左上缺口。
  * chute-pool2：pool2 北侧缺口到鸡舍后槽，扩建前藏起来。
  */
 function placeChute(name, origin, rotY, opts) {
@@ -209,15 +205,4 @@ function hashName(name = '') {
 function palletSize(id) {
   if (id === 'pallet2') return DIMS.pallet.alt;
   return DIMS.pallet.size;
-}
-
-/** 柜台多边形的长边是 length、短边是 depth（与 rotY 无关）。 */
-function counterSize(station) {
-  const poly = station.polygon;
-  if (!poly || poly.length < 3) return undefined;
-  const xs = poly.map((p) => p[0]);
-  const zs = poly.map((p) => p[1]);
-  const a = Math.max(...xs) - Math.min(...xs);
-  const b = Math.max(...zs) - Math.min(...zs);
-  return { length: Math.max(a, b), depth: Math.min(a, b) };
 }

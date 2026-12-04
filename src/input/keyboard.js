@@ -12,8 +12,10 @@ export function createKeyboard(target = window) {
   const onUp = (event) => {
     down.delete(event.code);
   };
+  const clear = () => down.clear();
   target.addEventListener('keydown', onDown);
   target.addEventListener('keyup', onUp);
+  target.addEventListener('blur', clear);
   return {
     screenAxis() {
       const right = (down.has('ArrowRight') || down.has('KeyD') ? 1 : 0) - (down.has('ArrowLeft') || down.has('KeyA') ? 1 : 0);
@@ -23,6 +25,7 @@ export function createKeyboard(target = window) {
     dispose() {
       target.removeEventListener('keydown', onDown);
       target.removeEventListener('keyup', onUp);
+      target.removeEventListener('blur', clear);
     },
   };
 }

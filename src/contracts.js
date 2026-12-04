@@ -54,6 +54,7 @@ export const Events = Object.freeze({
   SALE: 'sale',
   PAD_SPAWN: 'pad:spawn',
   PAD_PAY_TICK: 'pad:payTick',
+  PAD_PAY_LAND: 'pad:payLand',
   PAD_COMPLETE: 'pad:complete',
   PAD_RELABEL: 'pad:relabel',
   HIRE: 'hire',
@@ -93,6 +94,10 @@ export const Events = Object.freeze({
  * @property {AnimState} anim
  * @property {number} glow 0..1，诞生后的青色余晖
  * @property {ControllerKind} controller
+ * @property {'collect'|'deliver'|'serve'} [porterTask]
+ * @property {number} [porterUnloadUntil]
+ * @property {number} [carrySequence]
+ * @property {number} [lastWheatCutT]
  */
 
 /**
@@ -122,11 +127,13 @@ export const Events = Object.freeze({
  * @property {string} id
  * @property {ItemType} type
  * @property {{ kind: 'actor', actorId: string, offset: [number, number, number] }
- *   | { kind: 'world', pos: [number, number, number], rotY: number }} anchor
+ *   | { kind: 'world', pos: [number, number, number], rotY: number, offsetY?: number }} anchor
  * @property {StackLayoutColumn|StackLayoutColumns|StackLayoutGrid|StackLayoutRow} layout
  * @property {string[]} items
  * @property {number} reserved 已预订、尚在飞行的落点数
  * @property {{ k: number, damping: number, lag: number[] }} sway
+ * @property {number} [carryAt] 同类物品首次上背的时间
+ * @property {number} [carryOrder] 同时落地时的先后顺序
  */
 
 /**
@@ -138,6 +145,9 @@ export const Events = Object.freeze({
  * @property {number} dur
  * @property {string} toStackId
  * @property {number} toSlot
+ * @property {boolean} [animatedPayment]
+ * @property {string} [padId]
+ * @property {string} [actorId]
  */
 
 /**
@@ -150,6 +160,7 @@ export const Events = Object.freeze({
  * @property {[number, number, number]} pos
  * @property {number} rotY
  * @property {Flight} [flight]
+ * @property {string} [cowMealKey]
  */
 
 /**

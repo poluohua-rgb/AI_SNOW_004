@@ -40,11 +40,22 @@ function troughFed(world, stationId) {
 /**
  * @param {any} world
  * @param {{ stationId: string, index: number }} entry
- * @returns {{ eating: boolean, phase: number }}
+ * @returns {{ eating: boolean, phase: number, mealProgress?: number, mouthOffset?: number }}
  */
 export function cowView(world, entry) {
+  const key = `${entry.stationId}:${entry.index}`;
+  if (world.mode === 'play') {
+    const meal = world.cowMeals.get(key);
+    if (!meal || world.t < meal.startsAt || world.t >= meal.finishAt) return { eating: false, phase: 0 };
+    return {
+      eating: true,
+      phase: 0,
+      mealProgress: (world.t - meal.startsAt) / (meal.finishAt - meal.startsAt),
+      mouthOffset: meal.mouthOffset,
+    };
+  }
   const interval = GAMEPLAY.eatInterval || 0.5;
-  const next = world.eatNext?.[`${entry.stationId}:${entry.index}`];
+  const next = world.eatNext?.[key];
   const justAte = Number.isFinite(next) && next < 1e8 && world.t < next;
   const eating = justAte || troughFed(world, entry.stationId);
   const phase = (((world.t / interval + entry.index * COW_STAGGER) % 1) + 1) % 1;

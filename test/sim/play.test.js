@@ -3,10 +3,11 @@ import { describe, test } from 'node:test';
 import { createSfxState, ingest } from '../../src/audio/sfx.js';
 import { CAMERA } from '../../src/config/camera.js';
 import { GAMEPLAY } from '../../src/config/gameplay.js';
-import { endcardClock } from '../../src/endcard/endcard.js';
 import { STICK_DEADZONE, axisPastDeadzone } from '../../src/input/joystick.js';
+import { TOOL_POSE, toolHeadOffset } from '../../src/models/characters/tools.js';
 import { cellXZ, growthOf } from '../../src/sim/wheat.js';
 import { createWorld } from '../../src/sim/world.js';
+import { toolView } from '../../src/render/views/actorView.js';
 
 describe('play mode', () => {
   test('starts with the filmed scythe, speeds, and a fade-in', () => {
@@ -15,6 +16,9 @@ describe('play mode', () => {
     assert.equal(hero.controller, 'input');
     assert.equal(hero.tool, 'scythe3');
     assert.equal(hero.toolDeployed, true);
+    assert.ok(TOOL_POSE.scythe3.length >= 0.6);
+    assert.ok(TOOL_POSE.scythe3.disk < TOOL_POSE.mower4.disk);
+    assert.ok(toolHeadOffset('scythe3')[0] > 0.7);
     assert.equal(GAMEPLAY.moveSpeed, 2.2);
     assert.equal(GAMEPLAY.harvestSpeedScale, 0.65);
     assert.equal(GAMEPLAY.followHalfLife, 0.17);
@@ -56,12 +60,52 @@ describe('play mode', () => {
     assert.equal(cut, true);
   });
 
-  test('the end card settles when the flag is up, and the button clicks', () => {
-    const world = createWorld({ mode: 'play' });
-    assert.equal(endcardClock(3, world), 3);
-    world.flags.endcard = true;
-    assert.equal(endcardClock(3, world), 76.5);
-    assert.equal(endcardClock(80, { mode: 'replay', flags: { endcard: true } }), 80);
+  test('both hero tools stay stowed and cannot cut from outside the wheat field', () => {
+    for (const tool of ['scythe3', 'mower4']) {
+      const world = createWorld({ mode: 'play' });
+      const hero = world.actor('hero');
+      const field = world.fields[0];
+      const left = Math.min(...field.polygon.map(([x]) => x));
+      hero.tool = tool;
+      hero.facing = Math.PI / 2;
+      hero.pos = [left - 0.03, 0];
+      hero.anim.speed = GAMEPLAY.moveSpeed;
+      assert.equal(toolView(world, hero).tool, 'none', tool);
+      world.command.axis = [0, GAMEPLAY.moveSpeed];
+      world.step();
+      assert.equal(world.wheatCuts, 0, tool);
+
+      const cell = field.polygonMask.findIndex((occupied) => occupied === 1);
+      hero.pos = cellXZ(field, cell);
+      world.command.axis = [0, 0];
+      world.step();
+      assert.equal(toolView(world, hero).tool, tool);
+      assert.ok(world.wheatCuts > 0, tool);
+
+      const count = world.wheatCuts;
+      hero.pos = [left - 0.03, 1];
+      world.command.axis = [0, GAMEPLAY.moveSpeed];
+      world.step();
+      assert.equal(toolView(world, hero).tool, 'none', tool);
+      assert.equal(world.wheatCuts, count, tool);
+      assert.equal(hero.tool, tool);
+    }
+  });
+
+  test('taking over the replay dismisses the end card and restores movement', () => {
+    const world = createWorld({ mode: 'replay' });
+    world.seek(77.667);
+    assert.equal(world.flags.endcard, true);
+    const hero = world.actor('hero');
+    const startX = hero.pos[0];
+    world.enterPlayMode();
+    world.command.axis = [GAMEPLAY.moveSpeed, 0];
+    world.step();
+    assert.equal(world.flags.endcard, false);
+    assert.ok(hero.pos[0] > startX);
+  });
+
+  test('the end card button sound is a click', () => {
     const state = createSfxState();
     ingest(state, 'endcard:button', { t: 12 });
     assert.equal(state.cues.at(-1).voice, 'click');

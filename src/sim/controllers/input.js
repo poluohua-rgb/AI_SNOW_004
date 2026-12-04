@@ -15,7 +15,7 @@ const HOLD_SPEED = 0.05;
  */
 export function stepActor(world, actor) {
   const axis = world.command?.axis ?? [0, 0];
-  const harvesting = actor.tool !== 'none' && actorInField(world, actor);
+  const harvesting = actor.toolDeployed && actor.tool !== 'none' && actorInField(world, actor);
   const scale = harvesting ? GAMEPLAY.harvestSpeedScale : 1;
   actor.vel[0] = axis[0] * scale;
   actor.vel[1] = axis[1] * scale;

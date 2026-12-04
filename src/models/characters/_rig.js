@@ -107,6 +107,7 @@ export function buildRig(def) {
       handAnchor.add(tool.root);
       grips = tool.grips;
       setGlowOn(tool.materials, glow);
+      return tool;
     },
     setGlow(v) {
       glow = v;

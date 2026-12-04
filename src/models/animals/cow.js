@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { HEX } from '../../config/palette.js';
 import { PROP } from '../../config/units.js';
+import { smoothstep } from '../../core/math.js';
 import { toonMaterial } from '../../render/materials/toon.js';
 import { addOutline } from '../../render/materials/outline.js';
 import { roundedBox } from '../env/_geo.js';
@@ -158,9 +159,22 @@ export function createCow(seedIndex = 0) {
     root,
     seed: seedIndex,
     length: PROP.cow.length,
-    update({ eating = false, phase = 0 } = {}, t = 0) {
+    update({ eating = false, phase = 0, mealProgress, mouthOffset = 0 } = {}, t = 0) {
       const tau = Math.PI * 2;
-      if (eating) {
+      neck.position.set(...NECK);
+      if (mealProgress != null) {
+        const lean = smoothstep(0, 0.27, mealProgress) * (1 - smoothstep(0.78, 1, mealProgress));
+        const chewWeight = smoothstep(0.26, 0.36, mealProgress) * (1 - smoothstep(0.76, 0.94, mealProgress));
+        const chew = (0.5 - 0.5 * Math.cos(mealProgress * tau * 4.2)) * chewWeight;
+        const idlePitch = -4 * DEG + Math.sin(t * 1.3 + lookOff) * 3 * DEG;
+        const idleYaw = Math.sin(t * 0.5 + lookOff) * 10 * DEG;
+        const aim = Math.atan2(mouthOffset, 0.48) * 0.46;
+        neck.rotation.set(idlePitch * (1 - lean) + (23 + 3 * chew) * DEG * lean, idleYaw * (1 - lean) + aim * lean, 0);
+        neck.position.y -= 0.045 * lean;
+        neck.position.z += 0.06 * lean;
+        jaw.rotation.set(9 * DEG * chew, 3 * DEG * Math.sin(mealProgress * tau * 4.2) * chewWeight, 0);
+        jaw.position.y = -H.h * 0.22 - 0.032 * chew;
+      } else if (eating) {
         // 点头：phase 0→1 一次，先低下去再抬回，低头段短、抬头段慢。
         const dip = Math.sin(Math.PI * Math.min(1, phase / 0.7)) ** 2;
         neck.rotation.set(EAT_PITCH + dip * NOD, Math.sin(t * 0.9 + lookOff) * 3 * DEG, 0);

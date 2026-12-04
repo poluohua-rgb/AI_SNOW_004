@@ -19,18 +19,6 @@ import { GLOVE } from './hand.js';
 import { DISCLAIMER, endcardPose } from './pose.js';
 import { makeQuad, placeQuad } from '../ui/overlay.js';
 
-/** 试玩的结算不跟片长时间走。旗帜亮了就用牌面、按钮都已稳住的那一帧。 */
-export function endcardClock(t, world) {
-  if (world?.mode === 'play' && world.flags?.endcard) return 76.5;
-  return t;
-}
-
-function endcardOpen(world) {
-  if (!world) return false;
-  if (world.mode === 'play') return world.flags.endcard === true;
-  return world.t >= 72.1;
-}
-
 const basic = (map) => new THREE.MeshBasicMaterial({
   map,
   transparent: true,
@@ -170,7 +158,12 @@ export function createEndcard(overlay) {
     quads: [root],
     update(t, world) {
       worldRef = world;
-      const pose = endcardPose(endcardClock(t, world), world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
+      if (world.mode === 'play') {
+        root.visible = false;
+        pointer = null;
+        return;
+      }
+      const pose = endcardPose(t);
       root.visible = pose.on;
       if (!pose.on) return;
       if (!staticPainted) paintStatic();
@@ -265,7 +258,6 @@ export function createEndcard(overlay) {
   });
 
   let worldRef = null;
-  let userIndex = null;
   let pointer = null;
   let logoStamp = -1;
 
@@ -273,39 +265,18 @@ export function createEndcard(overlay) {
   if (canvas) {
     canvas.addEventListener('pointerdown', (ev) => {
       const world = worldRef;
-      if (!endcardOpen(world)) return;
+      if (!world || world.mode === 'play' || world.t < 72.1) return;
       const pt = localPoint(canvas, ev);
-      const pose = endcardPose(endcardClock(world.t, world), world.mode === 'play' && userIndex != null ? { center: userIndex } : {});
+      const pose = endcardPose(world.t);
       if (pose.cta.alpha > 0.8 && hit(pt, pose.cta)) {
-        pointer = { kind: 'cta', x: pt.x, y: pt.y };
-        return;
+        pointer = pt;
       }
-      if (world.mode !== 'play') return;
-      if (pose.cards.some((box) => box.alpha > 0.4 && hit(pt, box))) {
-        pointer = { kind: 'drag', x: pt.x, index: userIndex ?? pose.center };
-      }
-    });
-    canvas.addEventListener('pointermove', (ev) => {
-      if (!pointer || pointer.kind !== 'drag') return;
-      const pt = localPoint(canvas, ev);
-      const next = pointer.index + (pointer.x - pt.x) / 150;
-      userIndex = Math.max(0, Math.min(4, next));
     });
     const release = (ev) => {
       if (!pointer) return;
       const pt = localPoint(canvas, ev);
-      const moved = Math.hypot(pt.x - pointer.x, pt.y - (pointer.y ?? pt.y)) > 8;
-      if (pointer.kind === 'cta' && !moved && worldRef) {
-        userIndex = null;
-        if (worldRef.mode === 'play') {
-          worldRef.bus.emit('endcard:button', { t: worldRef.t });
-        } else {
-          worldRef.seek(0);
-        }
-      }
-      if (pointer.kind === 'drag' && userIndex != null) {
-        userIndex = Math.max(0, Math.min(4, Math.round(userIndex)));
-      }
+      const moved = Math.hypot(pt.x - pointer.x, pt.y - pointer.y) > 8;
+      if (!moved && worldRef?.mode !== 'play') worldRef?.seek(0);
       pointer = null;
     };
     canvas.addEventListener('pointerup', release);
@@ -315,9 +286,6 @@ export function createEndcard(overlay) {
   }
 
   return {
-    pose: (t, world) => endcardPose(
-      endcardClock(t, world),
-      world?.mode === 'play' && userIndex != null ? { center: userIndex } : {},
-    ),
+    pose: (t) => endcardPose(t),
   };
 }

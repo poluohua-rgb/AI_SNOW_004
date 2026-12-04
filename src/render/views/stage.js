@@ -7,9 +7,10 @@
 
 import * as THREE from 'three';
 import { backgroundState } from '../../endcard/background.js';
+import { GAMEPLAY } from '../../config/gameplay.js';
 import { PROP, PX_PER_UNIT_Y, STACK } from '../../config/units.js';
 import { Events } from '../../contracts.js';
-import { clamp } from '../../core/math.js';
+import { clamp, smoothstep } from '../../core/math.js';
 import { projectWorld } from '../../config/camera.js';
 import { sampleCameraTarget } from '../../timeline/loaders.js';
 import actorTracks from '../../timeline/data/actor-tracks.json' with { type: 'json' };
@@ -26,13 +27,16 @@ import {
   wheatTuftAsset,
 } from '../../models/index.js';
 import { assembleEnvironment } from '../../models/env/assemble.js';
+import { buildWheatField, TUFT_YAW } from '../../models/env/wheat.js';
+import { padProgressPaid } from '../../sim/pads.js';
+import { poolBottlePose } from '../../sim/poolScatter.js';
 import { stackSlotPos } from '../../sim/stacks.js';
 import { syncOutline } from '../materials/outline.js';
 import { addOutline } from '../materials/outline.js';
 import { createDynamicTexture } from '../../textures/texCache.js';
 import { footRingTexture } from '../../textures/characters/tools.js';
 import { PAD_DECAL, paintPadFace, paintZoneDecal, zoneDecalSize } from '../../textures/ui/paint.js';
-import { createWorldFx } from '../vfx/worldFx.js';
+import { createWorldFx, mountToolTrail } from '../vfx/worldFx.js';
 import { facingView, toolView } from './actorView.js';
 import { chickenView, cowView } from './animalView.js';
 import { filmedTuftScale } from '../../timeline/wheatTrack.js';
@@ -45,8 +49,6 @@ const ARROW_NUDGE = Object.freeze({
   fieldEntrance: [0.108, 0.136],
   feed1: [-0.240, 0.314],
   sell1: [-0.282, 0.653],
-  // cash1 垫心改到原片钞票之后，箭头精灵仍停在原来对准原片的位置。
-  cash1: [-0.066, -0.220],
   // t=18 箭头中心反投，相对新的 hire1 垫心。
   hire1: [0.150, -0.133],
 });
@@ -73,45 +75,25 @@ function growthAt(field, index, t) {
   return clamp(g, 0, 1);
 }
 
-function linkWheat(meshes, fields) {
-  const links = [];
-  for (const mesh of meshes ?? []) {
-    const id = String(mesh.name).startsWith('wheat:') ? mesh.name.slice(6) : mesh.name;
-    const field = (fields ?? []).find((item) => item.id === id) ?? null;
-    const positions = mesh.userData.positions ?? [];
-    const map = new Int32Array(positions.length);
-    map.fill(-1);
-    if (field) {
-      const reach = Math.max(field.step, 0.45);
-      const reach2 = reach * reach;
-      for (let i = 0; i < positions.length; i += 1) {
-        let best = -1;
-        let bestD = reach2;
-        const x = positions[i].x;
-        const z = positions[i].z;
-        const ix0 = Math.max(0, Math.floor((x - reach - field.origin[0]) / field.step));
-        const ix1 = Math.min(field.nx - 1, Math.ceil((x + reach - field.origin[0]) / field.step));
-        const iz0 = Math.max(0, Math.floor((z - reach - field.origin[1]) / field.step));
-        const iz1 = Math.min(field.nz - 1, Math.ceil((z + reach - field.origin[1]) / field.step));
-        for (let iz = iz0; iz <= iz1; iz += 1) {
-          for (let ix = ix0; ix <= ix1; ix += 1) {
-            const c = iz * field.nx + ix;
-            if (!field.polygonMask[c]) continue;
-            const cx = field.origin[0] + ix * field.step + field.jitter[c * 2];
-            const cz = field.origin[1] + iz * field.step + field.jitter[c * 2 + 1];
-            const d = (cx - x) ** 2 + (cz - z) ** 2;
-            if (d < bestD) {
-              bestD = d;
-              best = c;
-            }
-          }
-        }
-        map[i] = best;
-      }
+function makeGroupedWheat(field) {
+  const positions = [];
+  const inset = field.step * 0.19;
+  for (let z = 0; z < field.nz; z += 1) {
+    for (let x = 0; x < field.nx; x += 1) {
+      const cell = z * field.nx + x;
+      if (!field.polygonMask[cell]) continue;
+      positions.push({
+        x: field.origin[0] + x * field.step + (x % 2 ? -inset : inset),
+        z: field.origin[1] + z * field.step + (z % 2 ? -inset : inset),
+        rotY: TUFT_YAW,
+        scale: 1,
+        cell,
+      });
     }
-    links.push({ mesh, field, map, positions });
   }
-  return links;
+  const mesh = buildWheatField(field, { positions });
+  mesh.name = `play-wheat:${field.id}`;
+  return mesh;
 }
 
 function rememberBase(obj) {
@@ -232,7 +214,7 @@ function payingExpandPoint(world) {
  * 落到扩建垫上。拱顶不再往上加，避免贴死画面顶边。
  */
 function cashArchPose(world, stack, item, p, rot) {
-  if (stack.type !== 'cash' || stack.anchor?.kind !== 'actor') return null;
+  if (world.mode === 'play' || stack.type !== 'cash' || stack.anchor?.kind !== 'actor') return null;
   const upright = 56;
   const i = item.slot ?? 0;
   if (i < upright) return null;
@@ -274,7 +256,7 @@ function itemPose(world, item, byId) {
         const vx = actor?.vel?.[0] ?? 0;
         const vz = actor?.vel?.[1] ?? 0;
         const speed = Math.hypot(vx, vz);
-        if (speed > 1e-3 && lag) {
+        if (world.mode !== 'play' && speed > 1e-3 && lag) {
           p[0] -= (vx / speed) * lag;
           p[2] -= (vz / speed) * lag;
         }
@@ -286,12 +268,10 @@ function itemPose(world, item, byId) {
       if (stack.stationId && String(stack.id).startsWith('pool:')) {
         const y = byId[stack.stationId]?.userData?.surfaceY;
         if (Number.isFinite(y)) p[1] = y + 0.02;
-        const pts = stack.layout?.points;
-        const pt = pts?.length ? pts[(item.slot ?? 0) % pts.length] : null;
-        const lift = pt?.[3] ?? 0;
+        const { yaw, lift } = poolBottlePose(world, stack, item.slot ?? 0);
         p[1] += lift;
         // 先躺倒再绕世界 Y 转，yaw 才是瓶口在地面上的朝向；压在邻瓶上的那几只再斜一点。
-        return { p, rot: pt?.[2] ?? rot, rotX: Math.PI / 2 - (lift ? 0.3 : 0), order: 'YXZ' };
+        return { p, rot: yaw, rotX: Math.PI / 2 - (lift ? 0.3 : 0), order: 'YXZ' };
       }
       const carried = cashArchPose(world, stack, item, p, rot);
       if (carried) return carried;
@@ -406,8 +386,11 @@ export function createStage(scene, layout) {
   for (const zone of zones) scene.add(zone.mesh);
   const wheatAsset = wheatTuftAsset();
   const dummy = new THREE.Object3D();
-  let wheatLinks = null;
-  let wheatToken = null;
+  let playWheat = null;
+  const counters = (layout?.stations ?? [])
+    .filter((station) => station.type === 'counter')
+    .map(({ id }) => ({ id, host: env.byId[id], basket: env.byId[id].userData.basket }))
+    .map((counter) => ({ ...counter, base: counter.basket.position.clone() }));
 
   function ensureRig(actor) {
     let rig = rigs.get(actor.id);
@@ -422,28 +405,44 @@ export function createStage(scene, layout) {
   }
 
   function syncWheat(world) {
-    if (wheatToken !== world.fields) {
-      wheatLinks = linkWheat(env.wheat, world.fields);
-      wheatToken = world.fields;
+    const play = world.mode === 'play';
+    if (play && !playWheat) {
+      playWheat = world.fields.map((field) => makeGroupedWheat(field));
+      env.root.add(...playWheat);
     }
     wheatAsset.setTime?.(world.t);
-    for (const link of wheatLinks ?? []) {
-      const { mesh, field, map, positions } = link;
+    for (const mesh of env.wheat) mesh.visible = !play;
+    for (const mesh of playWheat ?? []) mesh.visible = play;
+    const meshes = play ? playWheat : env.wheat;
+    for (const [fieldIndex, mesh] of meshes.entries()) {
+      const field = world.fields[fieldIndex];
+      const positions = mesh.userData.positions;
       for (let i = 0; i < positions.length; i += 1) {
         const p = positions[i];
-        // 回放和定格按原片逐丛时间表画（下标就是 layout 的 tufts 下标）。
-        // 试玩仍走模拟的生长度，割麦半径和出捆规则不动，丛的位置两边一样。
-        const g = world.mode === 'play'
-          ? wheatAsset.sproutScale(growthAt(field, map[i], world.t))
+        const g = play
+          ? wheatAsset.sproutScale(growthAt(field, p.cell, world.t))
           : filmedTuftScale(i, world.t);
-        const s = (p.scale ?? 1) * g;
+        const s = g > 0.02 ? (p.scale ?? 1) * g : 0;
         dummy.position.set(p.x, 0, p.z);
         dummy.rotation.set(0, p.rotY ?? 0, 0);
-        dummy.scale.setScalar(s > 0.02 ? s : 0);
+        const width = play ? s * 0.74 : s;
+        dummy.scale.set(width, s, width);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  function syncBaskets(world) {
+    for (const { id, host, basket, base } of counters) {
+      const batch = world.saleBatches?.get(id);
+      if (batch && batch.handoffAt != null) {
+        basket.position.fromArray(batch.basket.anchor.pos);
+        host.worldToLocal(basket.position);
+      } else {
+        basket.position.copy(base);
+      }
     }
   }
 
@@ -460,16 +459,18 @@ export function createStage(scene, layout) {
       rig.root.rotation.set(0, face, 0);
       const shown = toolView(world, actor);
       if (rig._tool !== shown.tool) {
-        rig.setTool(shown.tool);
+        const tool = rig.setTool(shown.tool);
+        rig.toolTrail = tool ? mountToolTrail(tool) : null;
         rig._tool = shown.tool;
       }
+      if (rig.toolTrail) rig.toolTrail.visible = shown.tool === 'mower4' || shown.mode === 'harvest';
       rig.setGlow?.(actor.glow ?? 0);
       rig.update({
         mode: shown.mode,
         phase: actor.anim.phase,
         speed: actor.anim.speed,
         carrying: actor.anim.carrying,
-        tool: actor.tool,
+        tool: shown.tool,
         toolSpin: actor.toolSpin,
       }, world.t);
       if (actor.id === 'hero') {
@@ -522,13 +523,22 @@ export function createStage(scene, layout) {
     }
     for (const item of world.items ?? []) {
       if (!item || item.state === 'consumed') continue;
+      if (item.flight && item.flight.t0 > world.t) continue;
       const view = items.views[item.type] ?? items.views.bale;
       const n = counts[item.type] ?? 0;
       if (n >= ITEM_CAP) continue;
       let { p, rot, rotX, roll: posedRoll, order } = itemPose(world, item, env.byId);
       let pitch = rotX ?? 0;
       let roll = posedRoll ?? 0;
+      let barrelRoll = 0;
+      let size = 1;
       let lift = rotX ? view.height * 0.15 : view.height / 2;
+      const meal = item.cowMealKey ? world.cowMeals.get(item.cowMealKey) : null;
+      if (meal) {
+        const u = (world.t - meal.startsAt) / (meal.finishAt - meal.startsAt);
+        size = 1 - 0.48 * smoothstep(0.43, 0.56, u) - 0.52 * smoothstep(0.66, 1, u);
+        lift *= size;
+      }
       if (padPx && billAimsAtExpand(item, pad)) {
         const u = clamp((world.t - item.flight.t0) / Math.max(item.flight.dur, 1 / 60), 0, 1);
         const [dx, dy] = archFromLaunch(u, launchOff);
@@ -541,6 +551,41 @@ export function createStage(scene, layout) {
         pitch = clamp(Math.sin(ang) * 0.35, -0.5, 0.5);
         roll = clamp((ang - Math.PI / 2) * 1.05 + wobble, -1.1, 1.1);
         lift = 0;
+      } else if (item.flight?.animatedPayment) {
+        const u = clamp((world.t - item.flight.t0) / item.flight.dur, 0, 1);
+        pitch = Math.sin(Math.PI * u) * 0.95;
+        roll = Math.sin(Math.PI * u * 2) * 0.35;
+        rot += u * Math.PI / 2;
+      } else if (item.flight?.context === 'milkRoll') {
+        const u = clamp((world.t - item.flight.t0) / item.flight.dur, 0, 1);
+        pitch = Math.PI / 2 + Math.sin(u * Math.PI * 3) * 0.10;
+        rot = item.rotY;
+        barrelRoll = u * Math.PI * 4;
+        order = 'YXZ';
+        lift = view.height * 0.25;
+      } else if (item.flight?.context === 'carryPickup') {
+        const { t0, dur, toStackId } = item.flight;
+        const u = clamp((world.t - t0) / dur, 0, 1);
+        const upright = u * u * (3 - 2 * u);
+        const actorId = world.stack(toStackId)?.anchor?.actorId;
+        const facing = world.actor(actorId)?.facing ?? rot;
+        const turn = Math.atan2(Math.sin(facing - rot), Math.cos(facing - rot));
+        rot += turn * upright;
+        roll = Math.sin(Math.PI * u) * 0.18;
+        order = 'YXZ';
+        if (item.type === 'milk') {
+          pitch = (1 - upright) * Math.PI / 2;
+          lift = view.height * (0.15 + 0.35 * upright);
+        } else {
+          pitch = Math.sin(Math.PI * u) * (item.type === 'cash' ? 0.65 : 0.35);
+        }
+      } else if (item.flight?.context === 'feed' && item.type === 'bale') {
+        const u = clamp((world.t - item.flight.t0) / item.flight.dur, 0, 1);
+        pitch = Math.sin(Math.PI * u) * 0.55;
+        rot += Math.sin(Math.PI * u) * 0.45;
+      } else if (item.flight?.context === 'basket') {
+        const u = clamp((world.t - item.flight.t0) / item.flight.dur, 0, 1);
+        pitch = Math.sin(u * Math.PI) * 0.55;
       } else if (item.state === 'flying' && item.flight?.path) {
         pitch = Math.PI / 2;
         rot = item.rotY ?? rot;
@@ -553,7 +598,8 @@ export function createStage(scene, layout) {
       }
       items.dummy.position.set(p[0], p[1] + lift, p[2]);
       items.dummy.rotation.set(pitch, rot, roll, order ?? 'XYZ');
-      items.dummy.scale.set(1, 1, 1);
+      if (barrelRoll) items.dummy.rotateY(barrelRoll);
+      items.dummy.scale.setScalar(size);
       items.dummy.updateMatrix();
       view.mesh.setMatrixAt(n, items.dummy.matrix);
       counts[item.type] = n + 1;
@@ -579,9 +625,17 @@ export function createStage(scene, layout) {
         const u = clamp((world.t - (pad.spawnT ?? world.t)) / 0.25, 0, 1);
         scale = 1 - (1 - u) ** 2;
       }
-      view.mesh.scale.setScalar(Math.max(scale, 0.001));
       const occupied = padOccupied(world, pad);
-      const progress = pad.cost > 0 ? clamp(pad.paid / pad.cost, 0, 1) : 0;
+      const progress = pad.cost > 0 ? clamp(padProgressPaid(world, pad) / pad.cost, 0, 1) : 0;
+      if (pad.lastPaymentT != null) {
+        const age = world.t - pad.lastPaymentT;
+        const charging = pad.icon === 'tool' && pad.state === 'paying' && progress === 1;
+        const pulse = charging
+          ? Math.sin(Math.PI * clamp(age / GAMEPLAY.toolPayment.settle, 0, 1))
+          : clamp(1 - age / 0.12, 0, 1);
+        scale *= 1 + pulse * (charging ? 0.19 : 0.09);
+      }
+      view.mesh.scale.setScalar(Math.max(scale, 0.001));
       const key = `${pad.state}|${pad.display}|${progress.toFixed(2)}|${occupied ? 1 : 0}`;
       if (key !== view.key) {
         view.key = key;
@@ -652,6 +706,7 @@ export function createStage(scene, layout) {
       syncWheat(world);
       syncActors(world);
       syncAnimals(world);
+      syncBaskets(world);
       syncItems(world);
       syncMarkers(world);
       fx.sync(world);

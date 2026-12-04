@@ -19,6 +19,7 @@ const MIME = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png',
+  '.wav': 'audio/wav',
 };
 
 function handler(req, res) {

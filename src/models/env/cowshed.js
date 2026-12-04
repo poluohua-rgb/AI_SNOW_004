@@ -1,7 +1,7 @@
 /**
  * OWNER: WP05
  * createCowshed() -> Object3D
- *   敞开式双层木台，占地 1.98（局部 X）× 2.38（局部 Z），围栏高 0.52。
+ *   两层牛栏架在底部出奶通道上，占地 1.98（局部 X）× 2.38（局部 Z）。
  *   原点留在 layout 的 pos（旧中心）。结构从局部 zBack 向 +Z 铺满 2.38，前槽贴着前挡板，槽和动物不平移。
  *   后层（-Z）高、前层（+Z）低，每层前沿架一条淡蓝饲料槽（1.85 × 0.25 × 0.36，沿 X），
  *   圆角厚木板做两端侧墙、后墙和前挡板。牛面朝 +Z。
@@ -70,6 +70,7 @@ function trough(length, height, depth, hex) {
  * @param {number} [o.shelfY] 有值时在台面下加一层隔板，-Z 面敞开、-X 端只有立柱和横栏，露出隔板
  * @param {number} [o.endWallLow] -X 端侧墙高（缺省同 height）
  * @param {boolean} [o.openLowEnd] 有隔板时 -X 端不立墙板，只留两根角柱和台面、隔板两道横栏
+ * @param {{ x: number, width: number }} [o.outlet] 前台面下贯通前挡板的出奶口
  */
 export function tieredStall(o) {
   const root = new THREE.Group();
@@ -86,6 +87,7 @@ export function tieredStall(o) {
   const frontD = zFront - o.split;
   const deckT = 0.06;
   const inner = W - 2 * t;
+  const opening = o.outlet;
   // 台面是一层木板，下方用木箱体托住（前层前沿由挡板遮住）。
   addMesh(root, roundedBox(inner, deckT, backD - t, 0.01), wood, { y: backY - deckT / 2, z: zBack + t + (backD - t) / 2, name: 'deck-back' });
   addMesh(root, roundedBox(inner, deckT, frontD - t, 0.01), wood, { y: frontY - deckT / 2, z: o.split + (frontD - t) / 2, name: 'deck-front' });
@@ -93,7 +95,9 @@ export function tieredStall(o) {
   if (o.shelfY != null) {
     addMesh(root, roundedBox(inner, 0.05, D - 2 * t, 0.01), wood, { y: o.shelfY, name: 'shelf' });
   } else {
-    addMesh(root, new THREE.BoxGeometry(inner, frontY - deckT, D - 2 * t), wood, { y: (frontY - deckT) / 2, z: (zBack + zFront) / 2, outline: false, name: 'base' });
+    const baseEnd = opening ? o.split : zFront - t;
+    const baseStart = zBack + t;
+    addMesh(root, new THREE.BoxGeometry(inner, frontY - deckT, baseEnd - baseStart), wood, { y: (frontY - deckT) / 2, z: (baseStart + baseEnd) / 2, outline: false, name: 'base' });
     addMesh(root, new THREE.BoxGeometry(inner, backY - deckT, backD - t), wood, { y: (backY - deckT) / 2, z: zBack + t + (backD - t) / 2, outline: false, name: 'base-back' });
   }
   if (o.shelfY == null) {
@@ -121,7 +125,25 @@ export function tieredStall(o) {
     addMesh(root, roundedBox(t, tall, backD, r), wood, { x, y: tall / 2, z: zBack + backD / 2, name: `wall-end-back-${side}` });
     addMesh(root, roundedBox(t, o.frontWall, frontD, r), wood, { x, y: o.frontWall / 2, z: o.split + frontD / 2, name: `wall-end-front-${side}` });
   }
-  addMesh(root, roundedBox(W, o.fascia, t, r), wood, { y: o.fascia / 2, z: zFront - t / 2, name: 'fascia' });
+  if (opening) {
+    const clearance = frontY - deckT;
+    const left = opening.x - opening.width / 2;
+    const right = opening.x + opening.width / 2;
+    for (const [x0, x1] of [[-W / 2, left], [right, W / 2]]) {
+      if (x1 <= x0) continue;
+      addMesh(root, roundedBox(x1 - x0, clearance, frontD, r), wood, {
+        x: (x0 + x1) / 2,
+        y: clearance / 2,
+        z: o.split + frontD / 2,
+        name: 'outlet-wall',
+      });
+    }
+    addMesh(root, roundedBox(W, o.fascia - clearance, t, r), wood, {
+      y: (o.fascia + clearance) / 2, z: zFront - t / 2, name: 'outlet-lintel',
+    });
+  } else {
+    addMesh(root, roundedBox(W, o.fascia, t, r), wood, { y: o.fascia / 2, z: zFront - t / 2, name: 'fascia' });
+  }
 
   const troughs = [];
   const animals = [];
@@ -150,7 +172,7 @@ export function tieredStall(o) {
 }
 
 export function createCowshed() {
-  const { width, depth, height } = DIMS.cowshed;
+  const { width, depth, height, deckY, troughLedge, outletX, outletWidth } = DIMS.cowshed;
   const tr = DIMS.trough;
   return tieredStall({
     name: 'cowshed',
@@ -165,11 +187,12 @@ export function createCowshed() {
     // layout.json：槽中心在 shed1.pos 的 z -0.07 和 +0.93。
     troughZ: [-0.07, 0.93],
     split: 0.13,
-    deckY: [0.24, 0.1],
-    ledge: 0.1,
-    frontWall: 0.42,
-    fascia: 0.3,
-    animalX: [-0.6, 0, 0.6],
+    deckY,
+    ledge: troughLedge,
+    frontWall: 0.68,
+    fascia: 0.46,
+    outlet: { x: outletX, width: outletWidth },
+    animalX: DIMS.cowshed.animalX,
     animalBack: 0.5,
     capacity: 8,
   });

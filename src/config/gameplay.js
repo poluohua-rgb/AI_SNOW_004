@@ -21,25 +21,28 @@ export const GAMEPLAY = Object.freeze({
   flightDur: 0.2,
   launchGap: 0.04,
   arcHeight: 1.05,
+  carryPickup: Object.freeze({ gap: 1 / 12, dur: 0.34, arc: 0.72 }),
+  baleFeed: Object.freeze({ gap: 0.14, dur: 0.46, arc: 0.78 }),
+  porterMilkCapacity: 12,
+  hirePayment: Object.freeze({ dur: 0.44, arc: 0.9, settle: 0.12 }),
+  toolPayment: Object.freeze({ gap: 0.07, dur: 0.48, arc: 0.95, settle: 0.48 }),
   /** 普通垫的钞票拱。扩建垫的高拱在 launchCashToPad 里单独加高。 */
   cashArcHeight: 0.85,
-  /** 捡钞大约 30–45 张/秒。 */
-  cashPickupRate: 37,
   /** 可玩模式默认售卖节奏。顾客表里有 serviceCadenceSec 时以表为准。 */
   saleInterval: 1.0,
   saleMilk: 4,
   salePay: 4,
   /** 每头牛吃一捆的间隔。 */
   eatInterval: 0.5,
+  cowMeal: Object.freeze({ settle: 0.18, chew: 0.76, milkDelay: 0.18 }),
   /** 100 垫大约 50–60 张/秒。20/25 垫按「张数 / 1 秒」付完。 */
   expandPayRate: 55,
-  /** 解锁扩展区之后进入结算页的延迟。 */
-  endcardDelay: 1.9,
   glowSec: 0.8,
   /** 栈板 4×2 占地，最多 4 层（32 捆）。原片满板是 4×2×4。 */
   palletNx: 4,
   palletNz: 2,
   palletLayers: 4,
+  playPalletLayers: 8,
   followHalfLife: 0.17,
   /**
    * 规格里的垫价格。运行时读 layout.pads，缺字段时才退回这里。

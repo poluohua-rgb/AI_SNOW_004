@@ -30,13 +30,12 @@ export function createSfxState() {
   return {
     cues: [],
     mower: false,
-    lastSwish: -10,
-    lastWhir: -10,
+    lastSnip: -10,
     lastPop: -10,
+    lastGlass: -10,
     popRun: 0,
     lastBell: -10,
     lastClick: -10,
-    lastWhoosh: -10,
   };
 }
 
@@ -62,15 +61,35 @@ export function ingest(state, name, payload = {}) {
     return;
   }
   if (name === Events.WHEAT_CUT) {
-    if (state.mower) {
-      if (t - state.lastWhir >= 0.045) {
-        state.lastWhir = t;
-        state.cues.push({ voice: 'whir', t });
-      }
-    } else if (t - state.lastSwish >= 0.11) {
-      state.lastSwish = t;
-      state.cues.push({ voice: 'swish', t });
+    if (t - state.lastSnip >= 0.085) {
+      state.lastSnip = t;
+      state.cues.push({ voice: 'snip', t, light: payload.tool === 'mower4' || (!payload.tool && state.mower) });
     }
+    return;
+  }
+  if (name === Events.ITEM_LAUNCH && payload.type === 'milk' && payload.context === 'milkRoll') {
+    if (t - state.lastGlass < 0.045) return;
+    state.lastGlass = t;
+    state.cues.push({ voice: 'glassRoll', t, step: (payload.slot ?? 0) % 4 });
+    return;
+  }
+  if (name === Events.ITEM_LAND && payload.type === 'milk' && payload.context === 'basket') {
+    state.cues.push({ voice: 'basket', t, step: (payload.slot ?? 0) % 4 });
+    return;
+  }
+  if (name === Events.ITEM_LAND && payload.context === 'carryPickup' && payload.carrierId
+    && (payload.type === 'milk' || payload.type === 'bale' || payload.type === 'cash')) {
+    const voice = { milk: 'glassCarry', bale: 'baleCarry', cash: 'cashPickup' }[payload.type];
+    state.cues.push({ voice, t, step: (payload.slot ?? 0) % 4 });
+    return;
+  }
+  if (name === Events.ITEM_LAND && payload.type === 'bale'
+    && (payload.context === 'feed' || (payload.context === 'carryPickup' && !payload.carrierId))) {
+    state.cues.push({ voice: 'balePlace', t });
+    return;
+  }
+  if (name === Events.PAD_PAY_LAND) {
+    state.cues.push({ voice: 'cashPayment', t });
     return;
   }
   if (name === Events.ITEM_LAUNCH && payload.type === 'milk' && payload.context === 'pickup') {
@@ -83,30 +102,29 @@ export function ingest(state, name, payload = {}) {
     return;
   }
   if (name === Events.ITEM_LAND && payload.type === 'cash') {
+    if (payload.context === 'sale') return;
     if (t - state.lastBell < 0.2) return;
     state.lastBell = t;
     state.cues.push({ voice: 'bell', t });
     return;
   }
   if (name === Events.SALE) {
-    state.cues.push({ voice: 'cha', t });
+    if (payload.packaged) {
+      state.cues.push({ voice: 'handoff', t });
+      state.cues.push({ voice: 'register', t: t + 0.11 });
+    } else {
+      state.cues.push({ voice: 'cha', t });
+    }
     return;
   }
-  if (name === Events.PAD_PAY_TICK || name === 'endcard:button') {
+  if (name === 'endcard:button') {
     if (t - state.lastClick < 0.09) return;
     state.lastClick = t;
     state.cues.push({ voice: 'click', t });
     return;
   }
-  if (name === Events.BALE_SPAWN || (name === Events.ITEM_LAUNCH && payload.context === 'feed')) {
+  if (name === Events.BALE_SPAWN && !payload.context) {
     state.cues.push({ voice: 'suck', t });
-    return;
-  }
-  if (name === Events.ZONE_ENTER && payload.zoneId === 'feed1') {
-    if (t - state.lastWhoosh < 0.8) return;
-    state.lastWhoosh = t;
-    state.cues.push({ voice: 'whoosh', t });
-    state.cues.push({ voice: 'moo', t: t + 0.12 });
     return;
   }
   if (name === Events.PAD_SPAWN || name === 'pad:spawn' || name === Events.PAD_COMPLETE) {
@@ -129,6 +147,19 @@ export function ingest(state, name, payload = {}) {
   if (name === 'video:end') return;
 }
 
+/** 一段周期波形，循环时首尾相接。切麦瞬态会另外叠上去。 */
+export function mowerLoop(sampleRate) {
+  const samples = new Float32Array(Math.round(sampleRate * 0.4));
+  for (let i = 0; i < samples.length; i += 1) {
+    const cycle = 2 * Math.PI * i / samples.length;
+    const phase = cycle * 73 + 0.7 * Math.sin(cycle * 3) + 0.17 * Math.sin(cycle * 17);
+    const teeth = 0.53 * Math.sin(phase) + 0.25 * Math.sin(phase * 3)
+      + 0.15 * Math.sin(phase * 5) + 0.07 * Math.sin(phase * 9);
+    samples[i] = teeth * (0.8 + 0.2 * Math.cos(cycle * 11));
+  }
+  return samples;
+}
+
 /**
  * @param {{ sampleRate: number, n: number, l: Float32Array, r: Float32Array }} mix
  * @param {{ voice: string, t: number, step?: number, high?: boolean, light?: boolean }[]} cues
@@ -146,21 +177,58 @@ export function renderCues(mix, cues, rng) {
     const { t, voice } = item;
     if (voice === 'swish') mixMono(mix, t, swish, 0.1, 0);
     else if (voice === 'whir') mixMono(mix, t, whir, 0.035, 0.05);
-    else if (voice === 'pop') {
+    else if (voice === 'snip') {
+      const level = item.light ? 0.68 : 1;
+      mixMono(mix, t, click, level * 0.17);
+      mixMono(mix, t + 0.018, swish, level * 0.12);
+      mixMono(mix, t + 0.035, click, level * 0.11);
+      addTone(mix, t + 0.014, 1860, 0.031, level * 0.025, 0, 105);
+    } else if (voice === 'baleCarry') {
+      const root = 355 + (item.step ?? 0) * 22;
+      addTone(mix, t, 190, 0.045, 0.10, 0, 57);
+      addTone(mix, t + 0.013, root, 0.085, 0.095, 0, 27);
+      addTone(mix, t + 0.029, root * 1.67, 0.065, 0.072, 0, 32);
+    } else if (voice === 'glassRoll') {
+      const f = 1810 + 46 * (item.step ?? 0);
+      addTone(mix, t, f, 0.085, 0.12, -0.07, 38);
+      addTone(mix, t, f * 1.61, 0.05, 0.045, 0.07, 57);
+      addTone(mix, t + 0.028, f * 0.89, 0.055, 0.052, 0.11, 60);
+      mixMono(mix, t, click, 0.07);
+    } else if (voice === 'glassCarry') {
+      const f = 2220 + 85 * (item.step ?? 0);
+      addTone(mix, t, f, 0.095, 0.13, -0.06, 28);
+      addTone(mix, t + 0.009, f * 1.43, 0.052, 0.064, 0.06, 54);
+      addTone(mix, t, f * 0.51, 0.045, 0.069, 0, 62);
+    } else if (voice === 'basket') {
+      const f = [585, 698, 832, 990][item.step ?? 0] ?? 585;
+      addTone(mix, t, f, 0.073, 0.14, 0, 39);
+      addTone(mix, t + 0.008, f * 2.64, 0.047, 0.063, 0, 57);
+      mixMono(mix, t, click, 0.09);
+    } else if (voice === 'handoff') {
+      mixMono(mix, t, swish, 0.08);
+      addTone(mix, t + 0.018, 245, 0.055, 0.13, 0, 45);
+      addTone(mix, t + 0.022, 1260, 0.045, 0.065, 0, 64);
+    } else if (voice === 'register') {
+      mixMono(mix, t, click, 0.19);
+      mixMono(mix, t + 0.024, click, 0.12);
+      addTone(mix, t + 0.034, 1560, 0.16, 0.14, 0, 16);
+      addTone(mix, t + 0.034, 2940, 0.09, 0.070, 0, 29);
+      addTone(mix, t + 0.065, 2080, 0.15, 0.11, 0, 18);
+    } else if (voice === 'pop') {
       // 原片敲击主音约 700 Hz，第二分音约 1.67 倍（1170 Hz），40 ms 内收掉。
       const freq = 700 * 1.04 ** (item.step ?? 0);
       addTone(mix, t, freq, 0.045, 0.14, 0, 28);
       addTone(mix, t, freq * 1.67, 0.028, 0.035, 0, 42);
     } else if (voice === 'cha') addTone(mix, t, 340, 0.06, 0.05, 0, 30);
-    else if (voice === 'bell') {
+    else if (voice === 'bell' || voice === 'cashPickup') {
       // 原片硬币是 700 / 2220 / 3400 Hz，没有 4.8 kHz 那层亮音。
       addTone(mix, t, 700, 0.08, 0.13, 0, 26);
       addTone(mix, t, 2220, 0.05, 0.08, 0, 34);
       addTone(mix, t, 3400, 0.035, 0.045, 0, 44);
-    } else if (voice === 'thud') {
+    } else if (voice === 'thud' || voice === 'balePlace') {
       addTone(mix, t, 210, 0.08, 0.1, 0, 14);
       mixMono(mix, t, click, 0.05, 0);
-    } else if (voice === 'click') {
+    } else if (voice === 'click' || voice === 'cashPayment') {
       mixMono(mix, t, click, 0.1, 0);
     } else if (voice === 'suck') {
       const len = Math.floor(0.18 * sr);
