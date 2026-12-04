@@ -11,7 +11,7 @@
  *   脸     皮肤 #F3D9C8，霜白八字眉、上翘大胡子和络腮胡（#E2DCDA / #E7E1DF），深色闭眼笑弧和咧嘴笑口。
  *   皮件   #8A5435（暗 #6E4128）粒面、压线、铜扣。
  *   手套   #6A5B51 暖灰褐针织；靴 #493D37 皮面与系带；绑腿暗棕。
- * helper1 加黄色领巾 #F2C230（画在 EXTRA）和左胸原创小徽章。
+ * helper1 与主角同一张图集内容（原片没有领巾和徽章）。
  * helper2 是青色光面短棉袄 #14AED3：无绗缝，拉链、插袋、下摆罗纹、浅褶明暗；额前白头带画在 EXTRA。
  */
 
@@ -250,7 +250,6 @@ function paintCoat(ctx, rng, variant) {
     line(ctx, [[x + 5, ph / 2 + 3], [x - 5, ph / 2 + 13]], tone(STOUT.strap, 0.85), 2);
   }
   ctx.restore();
-  if (variant === 'helper1') paintBadge(ctx, bodyX(0.885), bodyY(0.6));
 }
 
 function rivet(ctx, x, y) {
@@ -263,43 +262,6 @@ function rivet(ctx, x, y) {
   ctx.beginPath();
   ctx.arc(x - 1.6, y - 1.6, 2, 0, Math.PI * 2);
   ctx.fill();
-}
-
-/** helper1 的原创徽章：金边圆章，里面一株三叶麦穗。 */
-function paintBadge(ctx, x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  softBlob(ctx, 2, 4, 30, 30, 'rgba(0,20,40,0.45)');
-  ctx.fillStyle = '#B8861A';
-  ctx.beginPath();
-  ctx.arc(0, 0, 24, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = HEX.scarf;
-  ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#1D6FA8';
-  ctx.beginPath();
-  ctx.arc(0, 0, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#FFE9A0';
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 10);
-  ctx.lineTo(0, -10);
-  ctx.stroke();
-  for (const [dy, s] of [[-8, 1], [-3, -1], [2, 1]]) {
-    ctx.beginPath();
-    ctx.ellipse(s * 4, dy, 4.5, 2.2, s * -0.7, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFE9A0';
-    ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.beginPath();
-  ctx.arc(-8, -9, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
 }
 
 function paintSleeve(ctx, rng, variant) {
@@ -689,16 +651,6 @@ function paintMaskedFace(ctx, rng) {
   });
 }
 
-function paintScarf(ctx, rng) {
-  const R = REGION.EXTRA;
-  knitRibs(ctx, rng, R, { hex: HEX.scarf, ribW: 16, vStep: 10, depth: 0.16 });
-  for (let x = R.x; x < R.x + R.w; x += 64) {
-    ctx.fillStyle = tone(HEX.scarf, 0.82, 0.55);
-    ctx.fillRect(x, R.y, 16, R.h);
-  }
-  verticalShade(ctx, R, [[0, 'rgba(120,80,0,0.25)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(120,80,0,0.25)']]);
-}
-
 /** helper2 的 EXTRA：额前白针织头带。 */
 function paintHelper2Extra(ctx, rng) {
   const R = REGION.EXTRA;
@@ -723,7 +675,6 @@ function painter(variant) {
     paintLeg(ctx, rng, variant);
     if (variant === 'helper2') paintMaskedFace(ctx, rng);
     else paintFace(ctx, rng);
-    if (variant === 'helper1') paintScarf(ctx, rng);
     if (variant === 'helper2') paintHelper2Extra(ctx, rng);
   };
 }

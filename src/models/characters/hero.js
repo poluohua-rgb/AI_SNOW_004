@@ -7,7 +7,7 @@
  *
  * 比例表：约 0.78 × 0.95 × 0.46（含外张的袖子）。矮壮宽肩蓝袄：贴肩圆顶兜帽顶约 0.95，白毛脸圈连着垂到腰包的霜白大胡子，
  * 大腿中段的白毛下摆（下面露出绑腿和皮靴），正面斜挎带（子弹环）+ 一条竖背带 + 腰前一大一小棕皮包，背后 X 形背带 + 米色补丁（贴图），棕色绑腿和皮靴，深灰大手套。
- * helper1 同体型，多一条黄色针织领巾、肩上一枚原创徽记，没有脚环。
+ * helper1 和主角同一身打扮（原片 t20.5–53 共 12 个时刻都没有领巾和徽记），只是没有脚环。
  * helper2（柜台收银）是缩到 slim 身高 0.85 的修身版：胯下短款青色光面棉袄（青罗纹袖口）、额前宽白针织头带、灰裤、深棕手套，
  * 没有毛下摆、背带和腰包（t61.00）。
  * 模型只用车床体 / 球 / 圆环 / 圆角盒，细节全在 1024×1280 图集里（textures/characters/hero.js）。
@@ -72,11 +72,6 @@ function torsoGeometry(variant) {
   if (variant !== 'helper2') parts.push(toRegion(place(box(0.18, 0.13, 0.07, 0.026, 2), { pos: [-0.035, 0.39, 0.2], rot: [0.1, -0.18, 0.04] }), REGION.LEATHER));
   if (variant !== 'helper2') parts.push(toRegion(place(box(0.08, 0.08, 0.045, 0.018, 2), { pos: [0.1, 0.395, 0.18], rot: [0.06, 0.48, -0.04] }), REGION.LEATHER));
 
-  if (variant === 'helper1') {
-    parts.push(toRegion(place(torus(0.16, 0.04, 5, 18), { pos: [0, 0.655, 0.006], rot: [Math.PI / 2 - 0.12, 0, 0], scale: [1, 0.9, 1] }), REGION.EXTRA));
-    const tail = box(0.06, 0.13, 0.03, 0.012, 1);
-    parts.push(toRegion(place(tail, { pos: [0.06, 0.6, 0.168], rot: [0.25, 0.2, 0.18] }), REGION.EXTRA));
-  }
   return merge(parts);
 }
 
