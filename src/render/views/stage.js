@@ -6,6 +6,8 @@
  */
 
 import * as THREE from 'three';
+import { dressMerchant } from '../../models/characters/merchant.js';
+import { dressMarketCustomer } from '../../models/characters/marketCustomer.js';
 import { backgroundState } from '../../endcard/background.js';
 import { GAMEPLAY } from '../../config/gameplay.js';
 import { PROP, PX_PER_UNIT_Y, STACK } from '../../config/units.js';
@@ -392,10 +394,13 @@ export function createStage(scene, layout) {
     .map(({ id }) => ({ id, host: env.byId[id], basket: env.byId[id].userData.basket }))
     .map((counter) => ({ ...counter, base: counter.basket.position.clone() }));
 
-  function ensureRig(actor) {
+  function ensureRig(actor, world) {
     let rig = rigs.get(actor.id);
     if (!rig) {
       rig = makeRig(actor);
+      if (actor.id === 'hero') dressMerchant(rig).catch(console.error);
+      const customer = world.customerById.get(actor.id);
+      if (customer?.queueId) dressMarketCustomer(rig, customer.queueIndex).catch(console.error);
       rig.root.name = `actor:${actor.id}`;
       rig._tool = 'none';
       scene.add(rig.root);
@@ -450,7 +455,7 @@ export function createStage(scene, layout) {
     const live = new Set();
     for (const actor of world.actors ?? []) {
       live.add(actor.id);
-      const rig = ensureRig(actor);
+      const rig = ensureRig(actor, world);
       rig.root.visible = actor.trackHidden !== true;
       const px = actor.pos[0];
       const pz = actor.pos[1];

@@ -98,6 +98,7 @@ export function buildRig(def) {
     height: spec.height,
     handAnchor,
     backAnchor,
+    get currentTool() { return tool; },
     setTool(kind) {
       if (tool) handAnchor.remove(tool.root);
       tool = null;

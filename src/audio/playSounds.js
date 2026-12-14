@@ -1,7 +1,7 @@
 const clips = {
-  snip: { files: ['wheat-cut-a', 'wheat-cut-b'], gain: 0.50, gap: 0.14 },
-  glassRoll: { files: ['glass-roll'], gain: 0.42, gap: 0.90 },
-  glassCarry: { files: ['glass-pickup'], gain: 0.34, gap: 0.07 },
+  snip: { files: ['wheat-cut-a', 'wheat-cut-b'], gain: 0.19, gap: 0.14 },
+  glassRoll: { files: ['glass-roll'], gain: 0.32, gap: 0.90 },
+  glassCarry: { files: ['glass-pickup'], gain: 0.13, gap: 0.07 },
   baleCarry: { files: ['bale-pickup'], gain: 0.38, gap: 0.09 },
   balePlace: { files: ['bale-place'], gain: 0.42, gap: 0.08 },
   cashPickup: { files: ['cash-pickup'], gain: 0.22, gap: 0.075 },
